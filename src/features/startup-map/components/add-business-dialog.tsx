@@ -126,10 +126,10 @@ export function AddBusinessDialog({
               <Building2 className="size-5" />
             </div>
             <div>
-              <p className="font-mono text-xs font-semibold uppercase text-[#63d2c6]">
+              <p className="startup-kicker text-[#63d2c6]">
                 Self-service intake
               </p>
-              <h2 className="mt-2 font-heading text-2xl font-semibold uppercase tracking-normal text-white">
+              <h2 className="startup-profile-title mt-2 text-white">
                 Add a missing business
               </h2>
             </div>
@@ -150,7 +150,7 @@ export function AddBusinessDialog({
         >
           <div className="grid gap-5 md:grid-cols-2">
             <label className="md:col-span-2">
-              <span className="font-mono text-[11px] font-semibold uppercase text-slate-500">
+              <span className="startup-label text-slate-500">
                 Company name *
               </span>
               <input
@@ -163,9 +163,7 @@ export function AddBusinessDialog({
             </label>
 
             <label>
-              <span className="font-mono text-[11px] font-semibold uppercase text-slate-500">
-                Website *
-              </span>
+              <span className="startup-label text-slate-500">Website *</span>
               <input
                 className="mt-2 h-11 w-full border border-white/10 bg-white/[0.04] px-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-[#63d2c6]"
                 name="websiteUrl"
@@ -176,9 +174,7 @@ export function AddBusinessDialog({
             </label>
 
             <label>
-              <span className="font-mono text-[11px] font-semibold uppercase text-slate-500">
-                LinkedIn
-              </span>
+              <span className="startup-label text-slate-500">LinkedIn</span>
               <input
                 className="mt-2 h-11 w-full border border-white/10 bg-white/[0.04] px-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-[#63d2c6]"
                 name="linkedinUrl"
@@ -188,9 +184,7 @@ export function AddBusinessDialog({
             </label>
 
             <label>
-              <span className="font-mono text-[11px] font-semibold uppercase text-slate-500">
-                Sector *
-              </span>
+              <span className="startup-label text-slate-500">Sector *</span>
               <select
                 className="mt-2 h-11 w-full border border-white/10 bg-[#0b151b] px-3 text-sm text-white outline-none transition focus:border-[#63d2c6]"
                 name="sectorSlugs"
@@ -206,9 +200,7 @@ export function AddBusinessDialog({
             </label>
 
             <label>
-              <span className="font-mono text-[11px] font-semibold uppercase text-slate-500">
-                Stage
-              </span>
+              <span className="startup-label text-slate-500">Stage</span>
               <select
                 className="mt-2 h-11 w-full border border-white/10 bg-[#0b151b] px-3 text-sm text-white outline-none transition focus:border-[#63d2c6]"
                 name="stageSlug"
@@ -223,9 +215,7 @@ export function AddBusinessDialog({
             </label>
 
             <label>
-              <span className="font-mono text-[11px] font-semibold uppercase text-slate-500">
-                City *
-              </span>
+              <span className="startup-label text-slate-500">City *</span>
               <input
                 className="mt-2 h-11 w-full border border-white/10 bg-white/[0.04] px-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-[#63d2c6]"
                 name="city"
@@ -235,9 +225,7 @@ export function AddBusinessDialog({
             </label>
 
             <label>
-              <span className="font-mono text-[11px] font-semibold uppercase text-slate-500">
-                County
-              </span>
+              <span className="startup-label text-slate-500">County</span>
               <select
                 className="mt-2 h-11 w-full border border-white/10 bg-[#0b151b] px-3 text-sm text-white outline-none transition focus:border-[#63d2c6]"
                 name="county"
@@ -252,9 +240,7 @@ export function AddBusinessDialog({
             </label>
 
             <label>
-              <span className="font-mono text-[11px] font-semibold uppercase text-slate-500">
-                Founded
-              </span>
+              <span className="startup-label text-slate-500">Founded</span>
               <input
                 className="mt-2 h-11 w-full border border-white/10 bg-white/[0.04] px-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-[#63d2c6]"
                 max="2026"
@@ -266,7 +252,7 @@ export function AddBusinessDialog({
             </label>
 
             <label>
-              <span className="font-mono text-[11px] font-semibold uppercase text-slate-500">
+              <span className="startup-label text-slate-500">
                 Employee band
               </span>
               <select
@@ -283,7 +269,7 @@ export function AddBusinessDialog({
             </label>
 
             <label className="md:col-span-2">
-              <span className="font-mono text-[11px] font-semibold uppercase text-slate-500">
+              <span className="startup-label text-slate-500">
                 Description *
               </span>
               <textarea
@@ -296,9 +282,7 @@ export function AddBusinessDialog({
             </label>
 
             <label>
-              <span className="font-mono text-[11px] font-semibold uppercase text-slate-500">
-                Your name *
-              </span>
+              <span className="startup-label text-slate-500">Your name *</span>
               <input
                 className="mt-2 h-11 w-full border border-white/10 bg-white/[0.04] px-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-[#63d2c6]"
                 name="submittedByName"
@@ -308,9 +292,7 @@ export function AddBusinessDialog({
             </label>
 
             <label>
-              <span className="font-mono text-[11px] font-semibold uppercase text-slate-500">
-                Work email *
-              </span>
+              <span className="startup-label text-slate-500">Work email *</span>
               <input
                 className="mt-2 h-11 w-full border border-white/10 bg-white/[0.04] px-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-[#63d2c6]"
                 name="submittedByEmail"
@@ -321,9 +303,7 @@ export function AddBusinessDialog({
             </label>
 
             <label>
-              <span className="font-mono text-[11px] font-semibold uppercase text-slate-500">
-                Your title
-              </span>
+              <span className="startup-label text-slate-500">Your title</span>
               <input
                 className="mt-2 h-11 w-full border border-white/10 bg-white/[0.04] px-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-[#63d2c6]"
                 name="submitterTitle"
@@ -332,9 +312,7 @@ export function AddBusinessDialog({
             </label>
 
             <label>
-              <span className="font-mono text-[11px] font-semibold uppercase text-slate-500">
-                Evidence URL
-              </span>
+              <span className="startup-label text-slate-500">Evidence URL</span>
               <input
                 className="mt-2 h-11 w-full border border-white/10 bg-white/[0.04] px-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-[#63d2c6]"
                 name="evidenceUrl"
@@ -347,12 +325,12 @@ export function AddBusinessDialog({
           </div>
 
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5">
-            <p className="max-w-xl text-sm leading-6 text-slate-400">
+            <p className="startup-body max-w-xl text-slate-400">
               Submissions enter a review queue before they appear on the public
               map. Domain email and evidence URLs make approval faster.
             </p>
             <button
-              className="inline-flex h-12 min-w-44 items-center justify-center gap-2 bg-[#f7c948] px-5 font-mono text-sm font-semibold uppercase text-[#071015] transition hover:bg-[#ffd66e] disabled:cursor-wait disabled:opacity-70"
+              className="startup-action-label inline-flex h-11 min-w-44 items-center justify-center gap-2 bg-[#f7c948] px-5 text-[#071015] transition hover:bg-[#ffd66e] disabled:cursor-wait disabled:opacity-70"
               disabled={isSubmitting}
               type="submit"
             >
@@ -362,13 +340,13 @@ export function AddBusinessDialog({
           </div>
 
           {submissionState.status === "success" ? (
-            <div className="mt-4 border border-[#63d2c6]/40 bg-[#63d2c6]/10 px-4 py-3 font-mono text-xs text-[#63d2c6]">
+            <div className="startup-meta mt-4 border border-[#63d2c6]/40 bg-[#63d2c6]/10 px-4 py-3 text-[#63d2c6]">
               Submission received. Review ID {submissionState.id.slice(0, 8)}.
             </div>
           ) : null}
 
           {submissionState.status === "error" ? (
-            <div className="mt-4 border border-[#ff8a4c]/40 bg-[#ff8a4c]/10 px-4 py-3 font-mono text-xs text-[#ffb08a]">
+            <div className="startup-meta mt-4 border border-[#ff8a4c]/40 bg-[#ff8a4c]/10 px-4 py-3 text-[#ffb08a]">
               {submissionState.message}
             </div>
           ) : null}

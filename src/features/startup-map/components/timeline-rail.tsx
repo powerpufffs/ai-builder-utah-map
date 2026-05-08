@@ -159,12 +159,10 @@ function LegendItem({
       <span className={`grid size-5 place-items-center ${color}`}>
         <Check className="size-3 text-[#071015]" />
       </span>
-      <span
-        className={`truncate font-mono text-xs font-semibold uppercase ${textColor}`}
-      >
+      <span className={`startup-action-label truncate ${textColor}`}>
         {label}
       </span>
-      <span className="text-right font-mono text-xs font-semibold text-slate-500">
+      <span className="startup-meta text-right font-semibold text-slate-500">
         {value}
       </span>
     </div>
@@ -261,7 +259,7 @@ function TimelineRailComponent({
 
         <div className="grid gap-3">
           <button
-            className="flex h-12 w-24 items-center justify-center gap-3 border border-white/15 bg-white/[0.035] font-mono text-sm font-semibold text-slate-300"
+            className="startup-action-label flex h-11 w-24 items-center justify-center gap-3 border border-white/15 bg-white/[0.035] text-slate-300"
             type="button"
           >
             1x
@@ -289,7 +287,7 @@ function TimelineRailComponent({
       </div>
 
       <div className="min-w-0 px-8 py-5">
-        <div className="flex min-w-0 items-center gap-5 overflow-hidden font-mono text-xs font-semibold uppercase text-slate-200 2xl:text-sm">
+        <div className="startup-action-label flex min-w-0 items-center gap-5 overflow-hidden text-slate-200">
           <span className="shrink-0">CY {year}</span>
           <span className="shrink-0 text-slate-500">·</span>
           <span className="shrink-0">
@@ -331,7 +329,7 @@ function TimelineRailComponent({
               className="pointer-events-none absolute bottom-[-1.35rem] top-[-2.2rem] z-20"
               style={{ left: `${selectedProgress}%` }}
             >
-              <span className="absolute left-1/2 top-0 -translate-x-1/2 rounded border border-[#f7c948]/70 bg-[#f7c948] px-2 py-1 font-mono text-sm font-semibold text-[#071015]">
+              <span className="startup-action-label absolute left-1/2 top-0 -translate-x-1/2 rounded border border-[#f7c948]/70 bg-[#f7c948] px-2 py-1 text-[#071015]">
                 {year}
               </span>
               <span className="absolute bottom-0 top-7 w-0.5 -translate-x-1/2 bg-[#f7c948]" />
@@ -350,7 +348,7 @@ function TimelineRailComponent({
             />
           </div>
 
-          <div className="absolute inset-x-8 bottom-0 flex justify-between font-mono text-xs font-semibold text-slate-500">
+          <div className="startup-meta absolute inset-x-8 bottom-0 flex justify-between font-semibold text-slate-500">
             {yearTicks.map((tick) => (
               <button
                 className="relative pt-4 transition hover:text-[#f7c948]"
@@ -365,7 +363,7 @@ function TimelineRailComponent({
           </div>
         </div>
 
-        <p className="mt-1 font-mono text-[10px] uppercase text-slate-600">
+        <p className="startup-kicker mt-1 text-slate-600">
           {selectedBucket?.eventCount ?? 0} dated events in selected year
         </p>
       </div>

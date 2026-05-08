@@ -54,9 +54,9 @@ function MapHeaderComponent({
           <FileText className="size-5" />
         </div>
         <div className="min-w-0">
-          <p className="truncate font-heading text-lg font-semibold text-white">
+          <p className="startup-brand truncate text-white">
             STARTUP STATE
-            <span className="ml-2 align-middle font-mono text-xs text-[#f7c948]">
+            <span className="startup-kicker ml-2 align-middle text-[#f7c948]">
               MAP
             </span>
           </p>
@@ -70,7 +70,7 @@ function MapHeaderComponent({
           return (
             <button
               className={[
-                "relative inline-flex h-11 min-w-28 items-center justify-center px-4 font-heading text-sm font-semibold uppercase transition",
+                "startup-nav-label relative inline-flex h-11 min-w-28 items-center justify-center px-4 transition",
                 active ? "text-[#f7c948]" : "text-slate-400 hover:text-white",
               ].join(" ")}
               key={option.value}
@@ -93,7 +93,7 @@ function MapHeaderComponent({
             value={q}
             onChange={(event) => onSearchChange(event.target.value)}
           />
-          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[10px] text-slate-500">
+          <span className="startup-kicker pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-500">
             CMD K
           </span>
         </label>
@@ -110,7 +110,7 @@ function MapHeaderComponent({
         <button
           aria-label="Admin menu"
           className={[
-            "inline-flex h-10 shrink-0 items-center justify-center gap-2 border px-3 font-mono text-xs font-semibold transition max-xl:px-2 max-lg:hidden",
+            "startup-action-label inline-flex h-10 shrink-0 items-center justify-center gap-2 border px-3 transition max-xl:px-2 max-lg:hidden",
             view === "admin"
               ? "border-[#f7c948]/80 text-[#f7c948]"
               : "border-white/10 text-slate-300 hover:border-white/20 hover:text-white",

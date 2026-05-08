@@ -194,10 +194,8 @@ export function buildTimelineItems(
 export function DetailStat({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0 border-r border-white/10 px-4 py-4 last:border-r-0 max-xl:px-3">
-      <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
-        {label}
-      </p>
-      <p className="mt-2 truncate font-mono text-lg font-semibold uppercase text-slate-100 max-xl:text-base">
+      <p className="startup-label text-slate-500">{label}</p>
+      <p className="startup-metric-value mt-2 truncate text-slate-100">
         {value}
       </p>
     </div>
@@ -221,7 +219,7 @@ export function StatusBadge({
   return (
     <span
       className={cn(
-        "inline-flex min-h-8 items-center border px-3 font-mono text-[11px] font-semibold uppercase",
+        "startup-kicker inline-flex min-h-7 items-center border px-3",
         toneClass,
       )}
     >
@@ -240,7 +238,7 @@ export function ProfileLogo({ name }: { name: string }) {
 
   return (
     <div
-      className="relative grid size-20 shrink-0 place-items-center border border-white/15 bg-black/30 p-1 shadow-[0_0_34px_rgba(99,210,198,0.16)]"
+      className="relative grid size-16 shrink-0 place-items-center border border-white/15 bg-black/30 p-1 shadow-[0_0_34px_rgba(99,210,198,0.16)]"
       style={{
         clipPath: "polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0 50%)",
       }}
@@ -255,13 +253,13 @@ export function ProfileLogo({ name }: { name: string }) {
         }}
       />
       <div
-        className="absolute inset-[9px] grid place-items-center border border-white/20 bg-[#071015]"
+        className="absolute inset-[7px] grid place-items-center border border-white/20 bg-[#071015]"
         style={{
           clipPath:
             "polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0 50%)",
         }}
       >
-        <span className="font-heading text-xl font-semibold text-[#f7c948]">
+        <span className="startup-metric-value text-[#f7c948]">
           {initials || "UT"}
         </span>
       </div>
@@ -279,7 +277,7 @@ export function ProfileLink({
   label: string;
 }) {
   const className =
-    "inline-flex h-12 min-w-0 items-center justify-center gap-2 border border-white/15 px-3 font-mono text-xs font-semibold uppercase text-slate-200 transition";
+    "startup-action-label inline-flex h-11 min-w-0 items-center justify-center gap-2 border border-white/15 px-3 text-slate-200 transition";
 
   if (!href) {
     return (
@@ -324,32 +322,30 @@ export function TimelineRow({
         ) : null}
       </div>
       <div className="min-w-0 pb-4">
-        <div className="grid grid-cols-[minmax(0,1fr)_4.75rem_4rem_5.5rem] items-start gap-2 max-xl:grid-cols-[minmax(0,1fr)_4rem]">
-          <p className="truncate font-mono text-sm font-semibold text-slate-100">
+        <div className="grid grid-cols-[minmax(0,1fr)_4.25rem_3.75rem_5rem] items-start gap-2 max-xl:grid-cols-[minmax(0,1fr)_4rem]">
+          <p className="startup-meta truncate font-semibold text-slate-100">
             {item.title}
           </p>
-          <p className="font-mono text-xs text-slate-500 max-xl:text-right">
+          <p className="startup-meta text-slate-500 max-xl:text-right">
             {item.dateLabel}
           </p>
           <p
             className={cn(
-              "font-mono text-xs font-semibold max-xl:hidden",
+              "startup-meta font-semibold max-xl:hidden",
               confidenceClass(item.confidenceLabel),
             )}
           >
             {item.confidenceLabel}
           </p>
-          <p className="truncate text-right font-mono text-xs text-slate-500 max-xl:hidden">
+          <p className="startup-meta truncate text-right text-slate-500 max-xl:hidden">
             {item.sourceLabel}
           </p>
         </div>
         {item.amountLabel ? (
-          <p className="mt-1 font-mono text-xs text-[#f7c948]">
-            {item.amountLabel}
-          </p>
+          <p className="startup-meta mt-1 text-[#f7c948]">{item.amountLabel}</p>
         ) : null}
         {item.summary ? (
-          <p className="mt-1 text-xs leading-5 text-slate-500">
+          <p className="startup-body-compact mt-1 text-slate-500">
             {item.summary}
           </p>
         ) : null}

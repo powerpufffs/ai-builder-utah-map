@@ -82,11 +82,11 @@ function ProfilePanelComponent({
               <ProfileLogo name={selectedCompany.name} />
               <div className="min-w-0 flex-1">
                 <div className="flex min-w-0 items-center gap-3">
-                  <h1 className="truncate font-heading text-4xl font-semibold uppercase text-white max-xl:text-3xl">
+                  <h1 className="startup-profile-title line-clamp-2 min-w-0 flex-1 text-white">
                     {selectedCompany.name}
                   </h1>
                   {isVerified ? (
-                    <CheckCircle2 className="size-6 shrink-0 fill-[#63d2c6] text-[#071015]" />
+                    <CheckCircle2 className="size-5 shrink-0 fill-[#63d2c6] text-[#071015]" />
                   ) : null}
                 </div>
 
@@ -103,10 +103,10 @@ function ProfilePanelComponent({
                   </StatusBadge>
                 </div>
 
-                <p className="mt-5 font-mono text-sm font-semibold uppercase text-slate-400">
+                <p className="startup-label mt-5 text-slate-400">
                   {formatUpper(selectedCompany.sectors[0]?.name)}
                 </p>
-                <p className="mt-3 inline-flex items-center gap-2 font-mono text-sm font-semibold uppercase text-slate-300">
+                <p className="startup-label mt-3 inline-flex items-center gap-2 text-slate-300">
                   <MapPin className="size-4 text-slate-500" />
                   {selectedCompany.city ?? "Utah"}, {selectedCompany.state}, USA
                 </p>
@@ -130,20 +130,16 @@ function ProfilePanelComponent({
 
             <div className="grid grid-cols-2 border-b border-white/10 bg-[#071015]/45 max-sm:grid-cols-1">
               <div className="border-r border-white/10 px-4 py-4 max-sm:border-b max-sm:border-r-0">
-                <p className="font-mono text-[10px] font-semibold uppercase text-slate-500">
-                  Hiring now
-                </p>
-                <div className="mt-2 inline-flex min-w-32 border border-[#63d2c6]/30 bg-[#63d2c6]/10 px-4 py-1.5">
-                  <span className="font-mono text-sm font-semibold text-[#63d2c6]">
+                <p className="startup-label text-slate-500">Hiring now</p>
+                <div className="mt-2 inline-flex min-w-28 border border-[#63d2c6]/30 bg-[#63d2c6]/10 px-3 py-1.5">
+                  <span className="startup-metric-value text-[#63d2c6]">
                     {hiringLabel(selectedCompany.hiringStatus)}
                   </span>
                 </div>
               </div>
               <div className="px-4 py-4">
-                <p className="font-mono text-[10px] font-semibold uppercase text-slate-500">
-                  Last confirmed
-                </p>
-                <p className="mt-2 inline-flex items-center gap-2 font-mono text-sm font-semibold text-slate-100">
+                <p className="startup-label text-slate-500">Last confirmed</p>
+                <p className="startup-metric-value mt-2 inline-flex items-center gap-2 text-slate-100">
                   {formatProfileDate(selectedCompany.lastConfirmedAt)}
                   {isRecentlyConfirmed ? (
                     <CheckCircle2 className="size-4 text-[#63d2c6]" />
@@ -170,7 +166,7 @@ function ProfilePanelComponent({
 
       {selectedCompany ? (
         <div className="relative min-h-0 flex-1 overflow-y-auto px-6 py-6 max-lg:flex-none max-lg:overflow-visible">
-          <div className="mb-6 grid grid-cols-4 border-b border-white/10 font-heading text-sm font-semibold uppercase text-slate-500">
+          <div className="startup-tab-label mb-6 grid grid-cols-4 border-b border-white/10 text-slate-500">
             <button
               className="border-b-2 border-[#f7c948] px-2 pb-3 text-left text-[#f7c948]"
               type="button"
@@ -182,7 +178,7 @@ function ProfilePanelComponent({
               type="button"
             >
               Jobs
-              <span className="ml-2 rounded bg-white/10 px-1.5 font-mono text-[10px] text-slate-300">
+              <span className="startup-kicker ml-2 rounded bg-white/10 px-1.5 text-slate-300">
                 {selectedCompany.hiringStatus === "hiring" ? "1" : "0"}
               </span>
             </button>
@@ -202,10 +198,8 @@ function ProfilePanelComponent({
 
           <div className="space-y-5">
             <section>
-              <p className="font-mono text-xs font-semibold uppercase text-slate-500">
-                About
-              </p>
-              <p className="mt-3 line-clamp-3 text-[15px] leading-7 text-slate-300">
+              <p className="startup-label text-slate-500">About</p>
+              <p className="startup-body mt-3 line-clamp-3 text-slate-300">
                 {selectedCompany.description ??
                   "This seed profile is waiting for a founder-confirmed description."}
               </p>
@@ -213,11 +207,9 @@ function ProfilePanelComponent({
 
             <section className="border-t border-white/10 pt-5">
               <div className="flex items-center justify-between gap-4">
-                <p className="font-mono text-xs font-semibold uppercase text-slate-500">
-                  Timeline
-                </p>
+                <p className="startup-label text-slate-500">Timeline</p>
                 {timelineEvents.length === 0 ? (
-                  <span className="font-mono text-[10px] font-semibold uppercase text-[#ff8a4c]">
+                  <span className="startup-kicker text-[#ff8a4c]">
                     No sourced events loaded
                   </span>
                 ) : null}
@@ -234,20 +226,18 @@ function ProfilePanelComponent({
             </section>
 
             <section className="border-t border-white/10 pt-5">
-              <p className="font-mono text-xs font-semibold uppercase text-slate-500">
-                Evidence
-              </p>
+              <p className="startup-label text-slate-500">Evidence</p>
               <div className="mt-4 grid grid-cols-2 gap-2">
                 {evidence.map((item) => (
                   <span
-                    className="min-w-0 truncate border border-white/15 bg-[#071015]/70 px-3 py-2 text-center font-mono text-[11px] font-semibold text-slate-300"
+                    className="startup-kicker min-w-0 truncate border border-white/15 bg-[#071015]/70 px-3 py-2 text-center text-slate-300"
                     key={item}
                   >
                     {item}
                   </span>
                 ))}
               </div>
-              <p className="mt-5 font-mono text-[10px] font-semibold uppercase text-slate-500">
+              <p className="startup-kicker mt-5 text-slate-500">
                 All times Mountain Time (MT)
               </p>
             </section>
@@ -258,21 +248,21 @@ function ProfilePanelComponent({
       <div className="relative border-t border-white/10 p-6">
         <div className="grid gap-3">
           <button
-            className="flex h-12 w-full items-center justify-center gap-2 bg-[#f7c948] px-4 font-mono text-sm font-semibold uppercase text-[#071015] transition hover:bg-[#ffd66e]"
+            className="startup-action-label flex h-11 w-full items-center justify-center gap-2 bg-[#f7c948] px-4 text-[#071015] transition hover:bg-[#ffd66e]"
             type="button"
           >
             <BriefcaseBusiness className="size-4" />
             Claim / update profile
           </button>
           <button
-            className="flex h-12 w-full items-center justify-center gap-2 border border-[#f7c948]/70 px-4 font-mono text-sm font-semibold uppercase text-[#f7c948] transition hover:bg-[#f7c948]/10"
+            className="startup-action-label flex h-11 w-full items-center justify-center gap-2 border border-[#f7c948]/70 px-4 text-[#f7c948] transition hover:bg-[#f7c948]/10"
             type="button"
           >
             <ShieldCheck className="size-4" />
             Suggest correction
           </button>
           <button
-            className="flex h-12 w-full items-center justify-center gap-2 border border-[#63d2c6]/60 px-4 font-mono text-sm font-semibold uppercase text-[#63d2c6] transition hover:bg-[#63d2c6]/10"
+            className="startup-action-label flex h-11 w-full items-center justify-center gap-2 border border-[#63d2c6]/60 px-4 text-[#63d2c6] transition hover:bg-[#63d2c6]/10"
             type="button"
             onClick={onAddBusiness}
           >

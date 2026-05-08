@@ -205,6 +205,102 @@
   font-variant-numeric: tabular-nums;
 }
 
+.startup-brand {
+  font-family: var(--font-space-grotesk);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.25rem;
+}
+
+.startup-nav-label {
+  font-family: var(--font-space-grotesk);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1rem;
+  text-transform: uppercase;
+}
+
+.startup-kicker {
+  font-family: var(--font-plex-mono);
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 0.875rem;
+  text-transform: uppercase;
+}
+
+.startup-label {
+  font-family: var(--font-plex-mono);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 0.9375rem;
+  text-transform: uppercase;
+}
+
+.startup-meta {
+  font-family: var(--font-plex-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1rem;
+}
+
+.startup-section-title {
+  font-family: var(--font-space-grotesk);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.125rem;
+}
+
+.startup-profile-title {
+  font-family: var(--font-space-grotesk);
+  font-size: 1.875rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 2.125rem;
+  text-transform: uppercase;
+}
+
+.startup-metric-value {
+  font-family: var(--font-space-grotesk);
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.375rem;
+  text-transform: uppercase;
+}
+
+.startup-tab-label {
+  font-family: var(--font-space-grotesk);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.125rem;
+}
+
+.startup-action-label {
+  font-family: var(--font-plex-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1rem;
+  text-transform: uppercase;
+}
+
+.startup-body {
+  font-size: 0.875rem;
+  line-height: 1.625rem;
+}
+
+.startup-body-compact {
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+}
+
 .startup-map-grid-overlay {
   background-image:
     linear-gradient(var(--map-grid-line) 1px, transparent 1px),
