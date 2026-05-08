@@ -11,6 +11,8 @@ import {
 } from "lucide-react";
 import { throttle, useQueryStates } from "nuqs";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { AddBusinessDialog } from "./add-business-dialog";
+import { AdminView } from "./admin-view";
 import { DeckMap, type CameraState } from "./deck-map";
 import { FilterPanel } from "./filter-panel";
 import { ProfilePanel } from "./profile-panel";
@@ -95,6 +97,7 @@ export function StartupMapApp() {
   });
   const { bearing, county, lat, lng, pitch, q, sector, stage, z } = urlState;
   const [copied, setCopied] = useState(false);
+  const [isAddBusinessOpen, setIsAddBusinessOpen] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const apiUrl = useMemo(
     () => buildMapDataUrl({ county, q, sector, stage }),
@@ -186,6 +189,14 @@ export function StartupMapApp() {
     () => setIsPlaying((value) => !value),
     [],
   );
+  const handleOpenAddBusiness = useCallback(
+    () => setIsAddBusinessOpen(true),
+    [],
+  );
+  const handleCloseAddBusiness = useCallback(
+    () => setIsAddBusinessOpen(false),
+    [],
+  );
 
   function handleShare() {
     void navigator.clipboard.writeText(window.location.href).then(() => {
@@ -196,6 +207,10 @@ export function StartupMapApp() {
   }
 
   function renderWorkspace() {
+    if (urlState.view === "admin") {
+      return <AdminView onOpenAddBusiness={handleOpenAddBusiness} />;
+    }
+
     if (mapQuery.isError) {
       return (
         <div className="grid h-full place-items-center bg-[#071015] p-8">
@@ -233,8 +248,11 @@ export function StartupMapApp() {
     );
   }
 
+  const showMapChrome = urlState.view !== "admin";
+  const showTimelineRail = urlState.view !== "admin";
+
   return (
-    <main className="flex h-screen min-h-[760px] flex-col overflow-hidden bg-[#071015] text-slate-100 max-lg:h-auto max-lg:min-h-screen max-lg:overflow-y-auto">
+    <main className="flex h-screen w-screen min-h-[760px] flex-col overflow-hidden bg-[#071015] text-slate-100 max-lg:h-auto max-lg:min-h-screen max-lg:overflow-y-auto">
       <header className="flex h-16 shrink-0 items-stretch border-b border-white/10 bg-[#050b10] max-lg:h-auto max-lg:flex-col">
         <div className="flex w-[320px] shrink-0 items-center gap-4 border-r border-white/10 px-5 max-xl:w-[260px] max-lg:w-full max-lg:border-b max-lg:border-r-0 max-lg:py-4">
           <div className="relative grid size-9 place-items-center text-[#f7c948]">
@@ -307,9 +325,15 @@ export function StartupMapApp() {
           </button>
           <button
             aria-label="Admin menu"
-            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 border border-white/10 px-3 font-mono text-xs font-semibold text-slate-300 transition hover:border-white/20 hover:text-white max-xl:px-2 max-lg:hidden"
+            className={[
+              "inline-flex h-10 shrink-0 items-center justify-center gap-2 border px-3 font-mono text-xs font-semibold transition max-xl:px-2 max-lg:hidden",
+              urlState.view === "admin"
+                ? "border-[#f7c948]/80 text-[#f7c948]"
+                : "border-white/10 text-slate-300 hover:border-white/20 hover:text-white",
+            ].join(" ")}
             title="Admin menu"
             type="button"
+            onClick={() => void setUrlState({ view: "admin" })}
           >
             <UserRound className="size-4" />
             <span className="max-xl:hidden">ADMIN</span>
@@ -321,12 +345,14 @@ export function StartupMapApp() {
       <section
         className={[
           "grid min-h-0 flex-1 max-lg:flex-none max-lg:grid-cols-1",
-          urlState.view === "timeline"
-            ? "grid-cols-[320px_minmax(0,1fr)_420px] max-2xl:grid-cols-[260px_minmax(0,1fr)]"
-            : "grid-cols-[320px_minmax(0,1fr)_420px] max-xl:grid-cols-[260px_minmax(0,1fr)_400px]",
+          urlState.view === "admin"
+            ? "grid-cols-1"
+            : urlState.view === "timeline"
+              ? "grid-cols-[320px_minmax(0,1fr)_420px] max-2xl:grid-cols-[260px_minmax(0,1fr)]"
+              : "grid-cols-[320px_minmax(0,1fr)_420px] max-xl:grid-cols-[260px_minmax(0,1fr)_400px]",
         ].join(" ")}
       >
-        {mapQuery.data ? (
+        {showMapChrome && mapQuery.data ? (
           <FilterPanel
             facets={mapQuery.data.facets}
             state={filterState}
@@ -334,20 +360,22 @@ export function StartupMapApp() {
             visibleCompanies={mapQuery.data.summary.visibleCompanies}
             onToggleArray={handleToggleArray}
           />
-        ) : (
+        ) : showMapChrome ? (
           <div className="border-r border-white/10 bg-[#071015]" />
-        )}
+        ) : null}
 
         <div
           className={[
             "relative min-h-0 max-lg:order-1",
-            urlState.view === "timeline"
+            urlState.view === "admin"
               ? "max-lg:h-auto"
-              : "max-lg:h-[520px] max-sm:h-[440px]",
+              : urlState.view === "timeline"
+                ? "max-lg:h-auto"
+                : "max-lg:h-[520px] max-sm:h-[440px]",
           ].join(" ")}
         >
           {renderWorkspace()}
-          {mapQuery.isLoading ? (
+          {showMapChrome && mapQuery.isLoading ? (
             <div className="absolute inset-0 grid place-items-center bg-[#071015]/80">
               <div className="border border-white/10 bg-[#071015] px-5 py-3 font-mono text-sm text-[#f7c948]">
                 Loading map data
@@ -356,22 +384,38 @@ export function StartupMapApp() {
           ) : null}
         </div>
 
-        <ProfilePanel
-          className={
-            urlState.view === "timeline" ? "max-2xl:hidden" : undefined
-          }
-          company={selectedCompany}
-          fallbackCompany={companies[0] ?? null}
-          timelineEvents={mapQuery.data?.timeline.events ?? []}
-        />
+        {showMapChrome ? (
+          <ProfilePanel
+            className={
+              urlState.view === "timeline" ? "max-2xl:hidden" : undefined
+            }
+            company={selectedCompany}
+            fallbackCompany={companies[0] ?? null}
+            timelineEvents={mapQuery.data?.timeline.events ?? []}
+            onAddBusiness={handleOpenAddBusiness}
+          />
+        ) : null}
       </section>
 
-      <TimelineRail
-        data={mapQuery.data}
-        isPlaying={isPlaying}
-        year={urlState.year}
-        onPlayToggle={handlePlayToggle}
-        onYearChange={handleYearChange}
+      {showTimelineRail ? (
+        <TimelineRail
+          data={mapQuery.data}
+          isPlaying={isPlaying}
+          year={urlState.year}
+          onPlayToggle={handlePlayToggle}
+          onYearChange={handleYearChange}
+        />
+      ) : null}
+      <AddBusinessDialog
+        facets={
+          mapQuery.data?.facets ?? {
+            counties: [],
+            sectors: [],
+            stages: [],
+          }
+        }
+        open={isAddBusinessOpen}
+        onClose={handleCloseAddBusiness}
       />
     </main>
   );

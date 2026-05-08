@@ -37,6 +37,20 @@ export const changeRequestStatusEnum = pgEnum("change_request_status", [
   "superseded",
 ]);
 
+export const companySubmissionStatusEnum = pgEnum("company_submission_status", [
+  "pending",
+  "needs_info",
+  "approved",
+  "rejected",
+  "duplicate",
+]);
+
+export const workspaceRoleEnum = pgEnum("workspace_role", [
+  "owner",
+  "admin",
+  "reviewer",
+]);
+
 export const eventTypeEnum = pgEnum("event_type", [
   "founded",
   "incorporated",

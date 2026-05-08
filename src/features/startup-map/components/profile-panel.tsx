@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Building2,
   BriefcaseBusiness,
   CheckCircle2,
   ExternalLink,
@@ -30,12 +31,14 @@ type ProfilePanelProps = {
   company: StartupMapCompany | null;
   fallbackCompany: StartupMapCompany | null;
   timelineEvents?: StartupTimelineEvent[] | undefined;
+  onAddBusiness?: () => void;
 };
 
 function ProfilePanelComponent({
   className,
   company,
   fallbackCompany,
+  onAddBusiness,
   timelineEvents = [],
 }: ProfilePanelProps) {
   const selectedCompany = company ?? fallbackCompany;
@@ -267,6 +270,14 @@ function ProfilePanelComponent({
           >
             <ShieldCheck className="size-4" />
             Suggest correction
+          </button>
+          <button
+            className="flex h-12 w-full items-center justify-center gap-2 border border-[#63d2c6]/60 px-4 font-mono text-sm font-semibold uppercase text-[#63d2c6] transition hover:bg-[#63d2c6]/10"
+            type="button"
+            onClick={onAddBusiness}
+          >
+            <Building2 className="size-4" />
+            Add missing business
           </button>
         </div>
       </div>

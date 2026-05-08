@@ -1,5 +1,6 @@
 import {
   index,
+  integer,
   jsonb,
   pgTable,
   text,
@@ -11,7 +12,9 @@ import { companies } from "./catalog";
 import {
   changeRequestStatusEnum,
   claimStatusEnum,
+  companySubmissionStatusEnum,
   verificationStatusEnum,
+  workspaceRoleEnum,
 } from "./enums";
 import { timestamps } from "./shared";
 
@@ -99,6 +102,54 @@ export const companyClaims = pgTable(
   ],
 );
 
+export const companySubmissions = pgTable(
+  "company_submissions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    submittedByUserId: uuid("submitted_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    submittedByName: text("submitted_by_name"),
+    submittedByEmail: text("submitted_by_email").notNull(),
+    submitterTitle: text("submitter_title"),
+    companyName: text("company_name").notNull(),
+    legalName: text("legal_name"),
+    websiteUrl: text("website_url"),
+    linkedinUrl: text("linkedin_url"),
+    description: text("description"),
+    yearFounded: integer("year_founded"),
+    stageSlug: text("stage_slug"),
+    employeeBand: text("employee_band"),
+    city: text("city"),
+    county: text("county"),
+    state: text("state").default("UT").notNull(),
+    sectorSlugs: jsonb("sector_slugs").$type<string[]>().default([]).notNull(),
+    evidence: jsonb("evidence").$type<Record<string, unknown>>(),
+    status: companySubmissionStatusEnum("status").default("pending").notNull(),
+    reviewedByUserId: uuid("reviewed_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    reviewedByEmail: text("reviewed_by_email"),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    decisionNote: text("decision_note"),
+    approvedCompanyId: uuid("approved_company_id").references(
+      () => companies.id,
+      { onDelete: "set null" },
+    ),
+    duplicateCompanyId: uuid("duplicate_company_id").references(
+      () => companies.id,
+      { onDelete: "set null" },
+    ),
+    ...timestamps,
+  },
+  (table) => [
+    index("company_submissions_status_idx").on(table.status),
+    index("company_submissions_email_idx").on(table.submittedByEmail),
+    index("company_submissions_company_name_idx").on(table.companyName),
+    index("company_submissions_reviewed_at_idx").on(table.reviewedAt),
+  ],
+);
+
 export const verificationChallenges = pgTable(
   "verification_challenges",
   {
@@ -146,5 +197,33 @@ export const profileChangeRequests = pgTable(
   (table) => [
     index("profile_change_requests_company_idx").on(table.companyId),
     index("profile_change_requests_status_idx").on(table.status),
+  ],
+);
+
+export const workspaceAdmins = pgTable(
+  "workspace_admins",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    email: text("email").notNull(),
+    name: text("name"),
+    role: workspaceRoleEnum("role").default("reviewer").notNull(),
+    invitedByUserId: uuid("invited_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    invitedByEmail: text("invited_by_email"),
+    invitedAt: timestamp("invited_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex("workspace_admins_email_unique").on(table.email),
+    index("workspace_admins_role_idx").on(table.role),
+    index("workspace_admins_revoked_at_idx").on(table.revokedAt),
   ],
 );
