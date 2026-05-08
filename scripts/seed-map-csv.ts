@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { sql } from "drizzle-orm";
-import { db, dbPool } from "@/server/db/client";
+import { getDb, getDbPool } from "@/server/db/client";
 import {
   companies,
   companyLocations,
@@ -191,6 +191,7 @@ function seedRowValues(
 }
 
 async function main() {
+  const db = getDb();
   const csvPath =
     process.argv[2] ?? process.env.SEED_CSV_PATH ?? DEFAULT_CSV_PATH;
   const absolutePath = path.resolve(csvPath);
@@ -384,5 +385,5 @@ main()
     process.exitCode = 1;
   })
   .finally(async () => {
-    await dbPool.end();
+    await getDbPool().end();
   });

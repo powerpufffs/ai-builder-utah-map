@@ -58,6 +58,10 @@
     "default-case": "warn",
     "default-param-last": "warn",
     "dot-notation": "warn",
+    "jsx-no-new-array-as-prop": "off",
+    "jsx-no-new-function-as-prop": "off",
+    "jsx-no-new-object-as-prop": "off",
+    "jsx-no-jsx-as-prop": "off",
     "unicorn/prefer-optional-catch-binding": "warn",
     "unicorn/no-array-reduce": "warn",
     "no-prototype-builtins": "error"

@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "maplibre-gl/dist/maplibre-gl.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -19,6 +20,12 @@
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
   --color-chart-5: var(--chart-5);
+  --color-signal: var(--signal);
+  --color-signal-foreground: var(--signal-foreground);
+  --color-lake: var(--lake);
+  --color-copper: var(--copper);
+  --color-sage: var(--sage);
+  --color-salt: var(--salt);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
@@ -49,38 +56,44 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --background: oklch(0.13 0.018 238);
+  --foreground: oklch(0.97 0.006 95);
+  --card: oklch(0.17 0.02 235);
+  --card-foreground: oklch(0.97 0.006 95);
+  --popover: oklch(0.15 0.02 235);
+  --popover-foreground: oklch(0.97 0.006 95);
+  --primary: oklch(0.84 0.16 86);
+  --primary-foreground: oklch(0.13 0.018 238);
+  --secondary: oklch(0.24 0.025 235);
+  --secondary-foreground: oklch(0.93 0.012 95);
+  --muted: oklch(0.24 0.025 235);
+  --muted-foreground: oklch(0.72 0.018 238);
+  --accent: oklch(0.72 0.11 190);
+  --accent-foreground: oklch(0.08 0.018 238);
+  --destructive: oklch(0.63 0.18 35);
+  --border: oklch(1 0 0 / 12%);
+  --input: oklch(1 0 0 / 14%);
+  --ring: oklch(0.72 0.11 190);
+  --chart-1: oklch(0.84 0.16 86);
+  --chart-2: oklch(0.72 0.11 190);
+  --chart-3: oklch(0.65 0.14 35);
+  --chart-4: oklch(0.7 0.09 145);
+  --chart-5: oklch(0.78 0.055 95);
+  --signal: oklch(0.84 0.16 86);
+  --signal-foreground: oklch(0.13 0.018 238);
+  --lake: oklch(0.72 0.11 190);
+  --copper: oklch(0.65 0.14 35);
+  --sage: oklch(0.7 0.09 145);
+  --salt: oklch(0.92 0.025 95);
+  --radius: 0.25rem;
+  --sidebar: oklch(0.15 0.02 235);
+  --sidebar-foreground: oklch(0.97 0.006 95);
+  --sidebar-primary: oklch(0.84 0.16 86);
+  --sidebar-primary-foreground: oklch(0.13 0.018 238);
+  --sidebar-accent: oklch(0.24 0.025 235);
+  --sidebar-accent-foreground: oklch(0.97 0.006 95);
+  --sidebar-border: oklch(1 0 0 / 12%);
+  --sidebar-ring: oklch(0.72 0.11 190);
 }
 
 .dark {
@@ -127,4 +140,24 @@
   html {
     @apply font-sans;
   }
+}
+
+.maplibregl-ctrl-bottom-left,
+.maplibregl-ctrl-bottom-right {
+  color: rgb(203 213 225);
+}
+
+.maplibregl-ctrl-group {
+  border-radius: 0;
+  border: 1px solid rgb(255 255 255 / 12%);
+  background: rgb(7 16 21 / 86%);
+}
+
+.maplibregl-ctrl-group button {
+  color: rgb(226 232 240);
+}
+
+.maplibregl-ctrl-attrib {
+  background: rgb(7 16 21 / 72%) !important;
+  color: rgb(148 163 184) !important;
 }

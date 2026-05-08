@@ -1,18 +1,103 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { StartupMapApp } from "@/features/startup-map/components/startup-map-app";
+
+type PageProps = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+function getSearchParam(
+  params: Record<string, string | string[] | undefined>,
+  key: string,
+) {
+  const value = params[key];
+  return Array.isArray(value) ? value[0] : value;
+}
+
+function titleCaseSlug(value: string) {
+  return value
+    .split("-")
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
+export async function generateMetadata({
+  searchParams,
+}: PageProps): Promise<Metadata> {
+  const params = await searchParams;
+  const company = getSearchParam(params, "company");
+  const sector = getSearchParam(params, "sector");
+  const county = getSearchParam(params, "county");
+  const year = getSearchParam(params, "year") ?? "2026";
+  const title = company
+    ? `${titleCaseSlug(company)} | Startup State Map`
+    : "Startup State Map | Utah Startup Ecosystem";
+  const description = [
+    "Explore Utah startups by geography, sector, stage, and ecosystem signal.",
+    sector ? `Sector: ${titleCaseSlug(sector)}.` : "",
+    county ? `County: ${titleCaseSlug(county)}.` : "",
+    `Year view: ${year}.`,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const ogParams = new URLSearchParams();
+
+  if (company) {
+    ogParams.set("company", company);
+  }
+
+  if (sector) {
+    ogParams.set("sector", sector);
+  }
+
+  if (county) {
+    ogParams.set("county", county);
+  }
+
+  ogParams.set("year", year);
+
+  return {
+    alternates: {
+      canonical: ogParams.size ? `/?${ogParams.toString()}` : "/",
+    },
+    description,
+    openGraph: {
+      description,
+      images: [
+        {
+          alt: title,
+          height: 630,
+          url: `/api/og?${ogParams.toString()}`,
+          width: 1200,
+        },
+      ],
+      siteName: "Startup State",
+      title,
+      type: "website",
+    },
+    title,
+    twitter: {
+      card: "summary_large_image",
+      description,
+      images: [`/api/og?${ogParams.toString()}`],
+      title,
+    },
+  };
+}
+
 export default function Home() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-background px-6 text-foreground">
-      <section className="flex max-w-2xl flex-col gap-4 text-center">
-        <p className="text-sm font-medium text-muted-foreground">
-          Startup State Map
-        </p>
-        <h1 className="text-4xl font-semibold tracking-tight">
-          Repo setup checkpoint.
-        </h1>
-        <p className="text-base leading-7 text-muted-foreground">
-          Core product surfaces are intentionally unimplemented until the data
-          model, map strategy, and claim workflow are locked.
-        </p>
-      </section>
-    </main>
+    <Suspense
+      fallback={
+        <main className="grid h-screen place-items-center bg-[#071015] text-[#f7c948]">
+          <div className="border border-white/10 px-5 py-3 font-mono text-sm">
+            Loading Startup State
+          </div>
+        </main>
+      }
+    >
+      <StartupMapApp />
+    </Suspense>
   );
 }

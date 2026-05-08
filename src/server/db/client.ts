@@ -1,8 +1,10 @@
 import { drizzle } from "drizzle-orm/node-postgres";
+import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
 declare global {
   var dbPool: Pool | undefined;
+  var db: NodePgDatabase | undefined;
 }
 
 function createPool() {
@@ -20,10 +22,22 @@ function createPool() {
   });
 }
 
-export const dbPool = globalThis.dbPool ?? createPool();
+export function getDbPool() {
+  const pool = globalThis.dbPool ?? createPool();
 
-if (process.env.NODE_ENV !== "production") {
-  globalThis.dbPool = dbPool;
+  if (process.env.NODE_ENV !== "production") {
+    globalThis.dbPool = pool;
+  }
+
+  return pool;
 }
 
-export const db = drizzle(dbPool);
+export function getDb() {
+  const db = globalThis.db ?? drizzle(getDbPool());
+
+  if (process.env.NODE_ENV !== "production") {
+    globalThis.db = db;
+  }
+
+  return db;
+}

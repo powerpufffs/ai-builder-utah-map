@@ -1,0 +1,132 @@
+"use client";
+
+import { SlidersHorizontal } from "lucide-react";
+import type { StartupMapFacet } from "../types";
+import type { StartupMapUrlState } from "../url-state";
+
+type FilterPanelProps = {
+  facets: {
+    counties: StartupMapFacet[];
+    sectors: StartupMapFacet[];
+    stages: StartupMapFacet[];
+  };
+  state: StartupMapUrlState;
+  totalCompanies: number;
+  visibleCompanies: number;
+  onToggleArray: (
+    key: "sector" | "stage" | "county",
+    value: string,
+    activeValues: string[],
+  ) => void;
+};
+
+function FilterButton({
+  active,
+  count,
+  label,
+  onClick,
+}: {
+  active: boolean;
+  count: number;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      className={[
+        "flex min-h-9 items-center justify-between border px-3 py-2 text-left text-xs font-medium transition",
+        "w-full gap-3",
+        active
+          ? "border-[#f7c948] bg-[#f7c948] text-[#071015]"
+          : "border-white/10 bg-white/[0.035] text-slate-300 hover:border-[#63d2c6]/70 hover:text-white",
+      ].join(" ")}
+      type="button"
+      onClick={onClick}
+    >
+      <span className="truncate">{label}</span>
+      <span className={active ? "text-[#071015]/70" : "text-slate-500"}>
+        {count}
+      </span>
+    </button>
+  );
+}
+
+export function FilterPanel({
+  facets,
+  onToggleArray,
+  state,
+  totalCompanies,
+  visibleCompanies,
+}: FilterPanelProps) {
+  const topCounties = facets.counties.slice(0, 6);
+
+  return (
+    <aside className="flex min-h-0 flex-col border-r border-white/10 bg-[#071015]/95">
+      <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+        <div>
+          <p className="text-xs font-semibold text-[#63d2c6]">FILTERS</p>
+          <p className="mt-1 font-mono text-sm text-[#f7c948]">
+            {visibleCompanies.toLocaleString()} /{" "}
+            {totalCompanies.toLocaleString()}
+          </p>
+        </div>
+        <SlidersHorizontal className="size-4 text-slate-400" />
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
+        <div className="space-y-7">
+          <section>
+            <p className="mb-3 text-xs font-semibold text-slate-400">Sector</p>
+            <div className="grid grid-cols-2 gap-2">
+              {facets.sectors.map((sector) => (
+                <FilterButton
+                  active={state.sector.includes(sector.slug)}
+                  count={sector.count}
+                  key={sector.slug}
+                  label={sector.label}
+                  onClick={() =>
+                    onToggleArray("sector", sector.slug, state.sector)
+                  }
+                />
+              ))}
+            </div>
+          </section>
+
+          <section>
+            <p className="mb-3 text-xs font-semibold text-slate-400">Stage</p>
+            <div className="grid grid-cols-2 gap-2">
+              {facets.stages.map((stage) => (
+                <FilterButton
+                  active={state.stage.includes(stage.slug)}
+                  count={stage.count}
+                  key={stage.slug}
+                  label={stage.label}
+                  onClick={() =>
+                    onToggleArray("stage", stage.slug, state.stage)
+                  }
+                />
+              ))}
+            </div>
+          </section>
+
+          <section>
+            <p className="mb-3 text-xs font-semibold text-slate-400">County</p>
+            <div className="space-y-2">
+              {topCounties.map((county) => (
+                <FilterButton
+                  active={state.county.includes(county.slug)}
+                  count={county.count}
+                  key={county.slug}
+                  label={county.label}
+                  onClick={() =>
+                    onToggleArray("county", county.slug, state.county)
+                  }
+                />
+              ))}
+            </div>
+          </section>
+        </div>
+      </div>
+    </aside>
+  );
+}
