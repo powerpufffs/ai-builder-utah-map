@@ -87,12 +87,6 @@ export const reviewSubmissionInputSchema = z.object({
   action: z.enum(["approve", "reject", "needs_info", "duplicate"]),
   decisionNote: optionalText,
   duplicateCompanyId: z.string().uuid().optional().nullable(),
-  reviewerEmail: z
-    .string()
-    .trim()
-    .email()
-    .transform(normalizeEmail)
-    .default("demo.admin@startupstate.utah.gov"),
 });
 
 export type CompanySubmissionStatus =
@@ -178,7 +172,10 @@ function formatWorkspaceAdmin(row: typeof workspaceAdmins.$inferSelect) {
   };
 }
 
-export async function createCompanySubmission(input: CompanySubmissionInput) {
+export async function createCompanySubmission(
+  input: CompanySubmissionInput,
+  submitter?: ReviewActor,
+) {
   const db = getDb();
   const [created] = await db
     .insert(companySubmissions)
@@ -197,8 +194,9 @@ export async function createCompanySubmission(input: CompanySubmissionInput) {
       sectorSlugs: input.sectorSlugs,
       stageSlug: input.stageSlug,
       state: input.state,
-      submittedByEmail: input.submittedByEmail,
+      submittedByEmail: submitter?.email ?? input.submittedByEmail,
       submittedByName: input.submittedByName,
+      submittedByUserId: submitter?.userId,
       submitterTitle: input.submitterTitle,
       websiteUrl: input.websiteUrl,
       yearFounded: input.yearFounded,
@@ -211,6 +209,11 @@ export async function createCompanySubmission(input: CompanySubmissionInput) {
 
   return formatSubmission(created);
 }
+
+export type ReviewActor = {
+  email: string;
+  userId: string;
+};
 
 export async function listCompanySubmissions(status?: CompanySubmissionStatus) {
   const db = getDb();
@@ -250,19 +253,22 @@ export async function listWorkspaceAdmins() {
 
 export async function createWorkspaceAdmin(
   input: z.infer<typeof workspaceAdminInputSchema>,
+  inviter?: ReviewActor,
 ) {
   const db = getDb();
   const [created] = await db
     .insert(workspaceAdmins)
     .values({
       email: input.email,
-      invitedByEmail: input.invitedByEmail ?? null,
+      invitedByEmail: inviter?.email ?? input.invitedByEmail ?? null,
+      invitedByUserId: inviter?.userId ?? null,
       name: input.name,
       role: input.role,
     })
     .onConflictDoUpdate({
       set: {
-        invitedByEmail: input.invitedByEmail ?? null,
+        invitedByEmail: inviter?.email ?? input.invitedByEmail ?? null,
+        invitedByUserId: inviter?.userId ?? null,
         name: input.name,
         revokedAt: null,
         role: input.role,
@@ -282,6 +288,7 @@ export async function createWorkspaceAdmin(
 export async function reviewCompanySubmission(
   submissionId: string,
   input: z.infer<typeof reviewSubmissionInputSchema>,
+  reviewer: ReviewActor,
 ) {
   const db = getDb();
   const reviewedAt = new Date();
@@ -312,7 +319,8 @@ export async function reviewCompanySubmission(
           decisionNote: input.decisionNote,
           duplicateCompanyId: input.duplicateCompanyId ?? null,
           reviewedAt,
-          reviewedByEmail: input.reviewerEmail,
+          reviewedByEmail: reviewer.email,
+          reviewedByUserId: reviewer.userId,
           status,
           updatedAt: reviewedAt,
         })
@@ -403,7 +411,8 @@ export async function reviewCompanySubmission(
         approvedCompanyId: createdCompany.id,
         decisionNote: input.decisionNote,
         reviewedAt,
-        reviewedByEmail: input.reviewerEmail,
+        reviewedByEmail: reviewer.email,
+        reviewedByUserId: reviewer.userId,
         status: "approved",
         updatedAt: reviewedAt,
       })

@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import "dotenv/config";
 import { sql } from "drizzle-orm";
 import { getDb, getDbPool } from "@/server/db/client";
 import {

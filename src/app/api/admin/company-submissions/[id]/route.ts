@@ -3,6 +3,7 @@ import {
   reviewCompanySubmission,
   reviewSubmissionInputSchema,
 } from "@/features/startup-map/server/self-service";
+import { requireCurrentAdmin } from "@/server/auth/admin";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,12 @@ type RouteContext = {
 };
 
 export async function PATCH(request: Request, context: RouteContext) {
+  const { admin, response } = await requireCurrentAdmin(request.headers);
+
+  if (response) {
+    return response;
+  }
+
   const { id } = await context.params;
   const body = await request.json().catch(() => null);
   const parsed = reviewSubmissionInputSchema.safeParse(body);
@@ -27,7 +34,10 @@ export async function PATCH(request: Request, context: RouteContext) {
     );
   }
 
-  const result = await reviewCompanySubmission(id, parsed.data);
+  const result = await reviewCompanySubmission(id, parsed.data, {
+    email: admin.user.email,
+    userId: admin.user.id,
+  });
 
   if (!result) {
     return NextResponse.json(

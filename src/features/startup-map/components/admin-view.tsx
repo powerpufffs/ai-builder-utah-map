@@ -1,12 +1,22 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Clock3, Plus, ShieldCheck, XCircle } from "lucide-react";
+import {
+  CheckCircle2,
+  Clock3,
+  LogOut,
+  Plus,
+  ShieldCheck,
+  XCircle,
+} from "lucide-react";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
+import { authClient } from "@/lib/auth-client";
+import { AdminSignInPanel } from "./admin-sign-in-panel";
 import { AdminWorkspacePanel } from "./admin-workspace-panel";
 import {
   createWorkspaceAdmin,
+  fetchAdminMe,
   fetchCompanySubmissions,
   fetchWorkspaceAdmins,
   reviewCompanySubmission,
@@ -42,23 +52,21 @@ function EvidenceValue({ submission }: { submission: CompanySubmission }) {
 
 function SubmissionDetail({
   decisionNote,
+  adminEmail,
   isReviewing,
   onDecisionNoteChange,
   onReview,
-  onReviewerEmailChange,
-  reviewerEmail,
   submission,
 }: {
   decisionNote: string;
+  adminEmail: string;
   isReviewing: boolean;
-  reviewerEmail: string;
   submission: CompanySubmission;
   onDecisionNoteChange: (value: string) => void;
   onReview: (
     action: "approve" | "reject" | "needs_info" | "duplicate",
     submissionId: string,
   ) => void;
-  onReviewerEmailChange: (value: string) => void;
 }) {
   const location = [submission.city, submission.county, submission.state]
     .filter(Boolean)
@@ -106,14 +114,11 @@ function SubmissionDetail({
             </p>
             <label className="mt-4 block">
               <span className="font-mono text-[10px] uppercase text-slate-500">
-                Reviewer email
+                Reviewer
               </span>
-              <input
-                className="mt-2 h-10 w-full border border-white/10 bg-white/[0.04] px-3 font-mono text-xs text-white outline-none transition focus:border-[#63d2c6]"
-                type="email"
-                value={reviewerEmail}
-                onChange={(event) => onReviewerEmailChange(event.target.value)}
-              />
+              <div className="mt-2 h-10 border border-white/10 bg-white/[0.04] px-3 py-2 font-mono text-xs text-slate-300">
+                {adminEmail}
+              </div>
             </label>
             <label className="mt-4 block">
               <span className="font-mono text-[10px] uppercase text-slate-500">
@@ -236,19 +241,26 @@ export function AdminView({ onOpenAddBusiness }: AdminViewProps) {
   const queryClient = useQueryClient();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [decisionNote, setDecisionNote] = useState("");
-  const [reviewerEmail, setReviewerEmail] = useState(
-    "demo.admin@startupstate.utah.gov",
-  );
   const [adminEmail, setAdminEmail] = useState("");
   const [adminName, setAdminName] = useState("");
   const [adminRole, setAdminRole] =
     useState<WorkspaceAdmin["role"]>("reviewer");
+  const adminMeQuery = useQuery({
+    queryFn: fetchAdminMe,
+    queryKey: ["admin", "me"],
+  });
+  const adminMe = adminMeQuery.data ?? null;
+  const isAdmin = adminMe?.isAdmin === true;
+  const reviewerEmail = isAdmin ? adminMe.user.email : "";
+  const canManageWorkspace = isAdmin ? adminMe.canManageWorkspace : false;
 
   const submissionsQuery = useQuery({
+    enabled: isAdmin,
     queryFn: fetchCompanySubmissions,
     queryKey: ["admin", "company-submissions"],
   });
   const adminsQuery = useQuery({
+    enabled: isAdmin,
     queryFn: fetchWorkspaceAdmins,
     queryKey: ["admin", "workspace-admins"],
   });
@@ -274,7 +286,6 @@ export function AdminView({ onOpenAddBusiness }: AdminViewProps) {
         action,
         decisionNote,
         id,
-        reviewerEmail,
       }),
     onSuccess: async () => {
       setDecisionNote("");
@@ -315,6 +326,25 @@ export function AdminView({ onOpenAddBusiness }: AdminViewProps) {
     rejected: 0,
   };
 
+  if (adminMeQuery.isPending) {
+    return (
+      <div className="grid h-full min-h-[720px] place-items-center bg-[#071015]">
+        <div className="border border-white/10 bg-white/[0.035] px-5 py-3 font-mono text-sm text-[#f7c948]">
+          Checking admin session
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAdmin) {
+    return (
+      <AdminSignInPanel
+        isSignedIn={adminMe?.isAdmin === false && Boolean(adminMe.user)}
+        userEmail={adminMe?.isAdmin === false ? adminMe.user?.email : undefined}
+      />
+    );
+  }
+
   return (
     <div className="h-full overflow-y-auto bg-[#071015]">
       <div className="border-b border-white/10 px-7 py-6">
@@ -326,15 +356,34 @@ export function AdminView({ onOpenAddBusiness }: AdminViewProps) {
             <h1 className="mt-3 font-heading text-4xl font-semibold uppercase text-white max-md:text-3xl">
               Review intake
             </h1>
+            <p className="mt-3 font-mono text-xs uppercase text-slate-500">
+              Signed in as {reviewerEmail} / {adminMe.role}
+            </p>
           </div>
-          <button
-            className="inline-flex h-11 items-center justify-center gap-2 border border-[#f7c948]/70 px-4 font-mono text-xs font-semibold uppercase text-[#f7c948] transition hover:bg-[#f7c948]/10"
-            type="button"
-            onClick={onOpenAddBusiness}
-          >
-            <Plus className="size-4" />
-            Add business
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              className="inline-flex h-11 items-center justify-center gap-2 border border-[#f7c948]/70 px-4 font-mono text-xs font-semibold uppercase text-[#f7c948] transition hover:bg-[#f7c948]/10"
+              type="button"
+              onClick={onOpenAddBusiness}
+            >
+              <Plus className="size-4" />
+              Add business
+            </button>
+            <button
+              className="inline-flex h-11 items-center justify-center gap-2 border border-white/10 px-4 font-mono text-xs font-semibold uppercase text-slate-400 transition hover:border-[#ff8a4c]/60 hover:text-[#ff8a4c]"
+              type="button"
+              onClick={() => {
+                void authClient.signOut({
+                  fetchOptions: {
+                    onSuccess: () => window.location.reload(),
+                  },
+                });
+              }}
+            >
+              <LogOut className="size-4" />
+              Sign out
+            </button>
+          </div>
         </div>
 
         <div className="mt-6 grid gap-3 md:grid-cols-5">
@@ -367,12 +416,11 @@ export function AdminView({ onOpenAddBusiness }: AdminViewProps) {
           {selectedSubmission ? (
             <SubmissionDetail
               decisionNote={decisionNote}
+              adminEmail={reviewerEmail}
               isReviewing={reviewMutation.isPending}
-              reviewerEmail={reviewerEmail}
               submission={selectedSubmission}
               onDecisionNoteChange={setDecisionNote}
               onReview={(action, id) => reviewMutation.mutate({ action, id })}
-              onReviewerEmailChange={setReviewerEmail}
             />
           ) : (
             <div className="grid h-full min-h-[620px] place-items-center p-8">
@@ -391,6 +439,7 @@ export function AdminView({ onOpenAddBusiness }: AdminViewProps) {
           adminName={adminName}
           adminRole={adminRole}
           admins={adminsQuery.data?.admins ?? emptyAdmins}
+          canManageWorkspace={canManageWorkspace}
           isPending={adminMutation.isPending}
           onAdminEmailChange={setAdminEmail}
           onAdminNameChange={setAdminName}

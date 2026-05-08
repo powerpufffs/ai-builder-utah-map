@@ -80,6 +80,33 @@ const workspaceAdminSchema = z.object({
 
 export type WorkspaceAdmin = z.infer<typeof workspaceAdminSchema>;
 
+const adminMeResponseSchema = z.discriminatedUnion("isAdmin", [
+  z.object({
+    isAdmin: z.literal(true),
+    canManageWorkspace: z.boolean(),
+    role: z.enum(["owner", "admin", "reviewer"]),
+    source: z.enum(["env", "workspace"]),
+    user: z.object({
+      email: z.string(),
+      id: z.string(),
+      name: z.string().nullable(),
+    }),
+  }),
+  z.object({
+    isAdmin: z.literal(false),
+    reason: z.enum(["not_authenticated", "not_authorized"]),
+    user: z
+      .object({
+        email: z.string(),
+        id: z.string(),
+        name: z.string().nullable(),
+      })
+      .nullable(),
+  }),
+]);
+
+export type AdminMe = z.infer<typeof adminMeResponseSchema>;
+
 const workspaceAdminsResponseSchema = z.object({
   admins: z.array(workspaceAdminSchema),
 });
@@ -131,11 +158,14 @@ export function fetchCompanySubmissions() {
   );
 }
 
+export function fetchAdminMe() {
+  return requestJson("/api/admin/me", adminMeResponseSchema);
+}
+
 export function reviewCompanySubmission(input: {
   action: "approve" | "reject" | "needs_info" | "duplicate";
   decisionNote: string;
   id: string;
-  reviewerEmail: string;
 }) {
   return requestJson(
     `/api/admin/company-submissions/${input.id}`,
@@ -144,7 +174,6 @@ export function reviewCompanySubmission(input: {
       body: JSON.stringify({
         action: input.action,
         decisionNote: input.decisionNote,
-        reviewerEmail: input.reviewerEmail,
       }),
       headers: {
         "Content-Type": "application/json",
