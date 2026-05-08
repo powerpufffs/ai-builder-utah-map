@@ -174,7 +174,11 @@ function DeckMapComponent({
   }
 
   return (
-    <div className="relative h-full overflow-hidden bg-[#071015]">
+    <div
+      className="relative h-full overflow-hidden bg-[#071015]"
+      data-map-mode={mapMode}
+      data-map-style-url={provider.styleUrl}
+    >
       <Map
         initialViewState={toViewState(initialCamera)}
         mapStyle={provider.styleUrl}

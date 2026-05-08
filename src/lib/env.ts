@@ -20,6 +20,8 @@ const serverEnvSchema = z.object({
 const clientEnvSchema = z.object({
   NEXT_PUBLIC_APP_URL: z.string().url().optional(),
   NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN: z.string().optional(),
+  NEXT_PUBLIC_MAP_DARK_STYLE_URL: z.string().url().optional(),
+  NEXT_PUBLIC_MAP_LIGHT_STYLE_URL: z.string().url().optional(),
   NEXT_PUBLIC_MAP_PROVIDER: z.enum(["maplibre", "mapbox"]).default("maplibre"),
   NEXT_PUBLIC_MAP_STYLE_URL: z.string().url().optional(),
 });

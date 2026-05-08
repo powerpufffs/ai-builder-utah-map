@@ -19,15 +19,19 @@ export function getMapProviderConfig(
 ): MapProviderConfig {
   const provider =
     process.env.NEXT_PUBLIC_MAP_PROVIDER === "mapbox" ? "mapbox" : "maplibre";
-  const styleUrl =
+  const defaultDarkStyle =
+    provider === "mapbox" ? DEFAULT_MAPBOX_STYLE : DEFAULT_MAPLIBRE_STYLE;
+  const defaultLightStyle =
+    provider === "mapbox"
+      ? DEFAULT_MAPBOX_LIGHT_STYLE
+      : DEFAULT_MAPLIBRE_LIGHT_STYLE;
+  const darkStyleUrl =
+    process.env.NEXT_PUBLIC_MAP_DARK_STYLE_URL ??
     process.env.NEXT_PUBLIC_MAP_STYLE_URL ??
-    (provider === "mapbox"
-      ? mode === "light"
-        ? DEFAULT_MAPBOX_LIGHT_STYLE
-        : DEFAULT_MAPBOX_STYLE
-      : mode === "light"
-        ? DEFAULT_MAPLIBRE_LIGHT_STYLE
-        : DEFAULT_MAPLIBRE_STYLE);
+    defaultDarkStyle;
+  const lightStyleUrl =
+    process.env.NEXT_PUBLIC_MAP_LIGHT_STYLE_URL ?? defaultLightStyle;
+  const styleUrl = mode === "light" ? lightStyleUrl : darkStyleUrl;
 
   const config: MapProviderConfig = {
     provider,
