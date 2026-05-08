@@ -279,7 +279,7 @@ export function StartupMapApp() {
           "grid min-h-0 flex-1 max-lg:flex-none max-lg:grid-cols-1",
           urlState.view === "timeline"
             ? "grid-cols-[320px_minmax(0,1fr)_420px] max-2xl:grid-cols-[260px_minmax(0,1fr)]"
-            : "grid-cols-[320px_minmax(0,1fr)_420px] max-xl:grid-cols-[260px_minmax(0,1fr)_340px]",
+            : "grid-cols-[320px_minmax(0,1fr)_420px] max-xl:grid-cols-[260px_minmax(0,1fr)_400px]",
         ].join(" ")}
       >
         {mapQuery.data ? (
@@ -318,6 +318,7 @@ export function StartupMapApp() {
           }
           company={selectedCompany}
           fallbackCompany={companies[0] ?? null}
+          timelineEvents={mapQuery.data?.timeline.events ?? []}
         />
       </section>
 
