@@ -15,6 +15,7 @@ import { DeckMap, type CameraState } from "./deck-map";
 import { FilterPanel } from "./filter-panel";
 import { ProfilePanel } from "./profile-panel";
 import { TimelineRail } from "./timeline-rail";
+import { TimelineView } from "./timeline-view";
 import { startupMapResponseSchema } from "../schemas";
 import { startupMapUrlParsers } from "../url-state";
 import type { StartupMapView } from "../types";
@@ -146,6 +147,48 @@ export function StartupMapApp() {
     });
   }
 
+  function renderWorkspace() {
+    if (mapQuery.isError) {
+      return (
+        <div className="grid h-full place-items-center bg-[#071015] p-8">
+          <div className="max-w-md border border-[#b84a2b]/50 bg-[#1a0d0a] p-6 text-sm text-[#ffd6c8]">
+            Map data is unavailable.
+          </div>
+        </div>
+      );
+    }
+
+    if (!mapQuery.data) {
+      return <div className="h-full bg-[#071015]" />;
+    }
+
+    if (urlState.view === "timeline") {
+      return (
+        <TimelineView
+          data={mapQuery.data}
+          selectedCompany={selectedCompany ?? companies[0] ?? null}
+          selectedYear={urlState.year}
+          onSelectCompany={(companySlug) =>
+            void setUrlState({ company: companySlug }, { history: "push" })
+          }
+          onYearChange={(year) => void setUrlState({ year })}
+        />
+      );
+    }
+
+    return (
+      <DeckMap
+        companies={companies}
+        selectedSlug={urlState.company}
+        urlState={urlState}
+        onCameraChange={handleCameraChange}
+        onSelectCompany={(company) =>
+          void setUrlState({ company: company.slug }, { history: "push" })
+        }
+      />
+    );
+  }
+
   return (
     <main className="flex h-screen min-h-[760px] flex-col overflow-hidden bg-[#071015] text-slate-100 max-lg:h-auto max-lg:min-h-screen max-lg:overflow-y-auto">
       <header className="flex h-16 shrink-0 items-stretch border-b border-white/10 bg-[#050b10] max-lg:h-auto max-lg:flex-col">
@@ -231,7 +274,14 @@ export function StartupMapApp() {
         </div>
       </header>
 
-      <section className="grid min-h-0 flex-1 grid-cols-[320px_minmax(0,1fr)_420px] max-xl:grid-cols-[260px_minmax(0,1fr)_340px] max-lg:flex-none max-lg:grid-cols-1">
+      <section
+        className={[
+          "grid min-h-0 flex-1 max-lg:flex-none max-lg:grid-cols-1",
+          urlState.view === "timeline"
+            ? "grid-cols-[320px_minmax(0,1fr)_420px] max-2xl:grid-cols-[260px_minmax(0,1fr)]"
+            : "grid-cols-[320px_minmax(0,1fr)_420px] max-xl:grid-cols-[260px_minmax(0,1fr)_340px]",
+        ].join(" ")}
+      >
         {mapQuery.data ? (
           <FilterPanel
             facets={mapQuery.data.facets}
@@ -244,24 +294,15 @@ export function StartupMapApp() {
           <div className="border-r border-white/10 bg-[#071015]" />
         )}
 
-        <div className="relative min-h-0 max-lg:order-1 max-lg:h-[520px] max-sm:h-[440px]">
-          {mapQuery.isError ? (
-            <div className="grid h-full place-items-center bg-[#071015] p-8">
-              <div className="max-w-md border border-[#b84a2b]/50 bg-[#1a0d0a] p-6 text-sm text-[#ffd6c8]">
-                Map data is unavailable.
-              </div>
-            </div>
-          ) : (
-            <DeckMap
-              companies={companies}
-              selectedSlug={urlState.company}
-              urlState={urlState}
-              onCameraChange={handleCameraChange}
-              onSelectCompany={(company) =>
-                void setUrlState({ company: company.slug }, { history: "push" })
-              }
-            />
-          )}
+        <div
+          className={[
+            "relative min-h-0 max-lg:order-1",
+            urlState.view === "timeline"
+              ? "max-lg:h-auto"
+              : "max-lg:h-[520px] max-sm:h-[440px]",
+          ].join(" ")}
+        >
+          {renderWorkspace()}
           {mapQuery.isLoading ? (
             <div className="absolute inset-0 grid place-items-center bg-[#071015]/80">
               <div className="border border-white/10 bg-[#071015] px-5 py-3 font-mono text-sm text-[#f7c948]">
@@ -272,6 +313,9 @@ export function StartupMapApp() {
         </div>
 
         <ProfilePanel
+          className={
+            urlState.view === "timeline" ? "max-2xl:hidden" : undefined
+          }
           company={selectedCompany}
           fallbackCompany={companies[0] ?? null}
         />

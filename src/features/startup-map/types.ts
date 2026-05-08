@@ -19,6 +19,7 @@ export type StartupMapCompany = {
   description: string | null;
   websiteUrl: string | null;
   linkedinUrl: string | null;
+  yearFounded: number | null;
   stage: StartupMapStage | null;
   sectors: StartupMapSector[];
   employeeBand: string | null;
@@ -43,6 +44,64 @@ export type StartupMapFacet = {
   count: number;
 };
 
+export type StartupTimelineEventType =
+  | "founded"
+  | "incorporated"
+  | "funding"
+  | "valuation"
+  | "product_launch"
+  | "acquisition"
+  | "ipo"
+  | "shutdown"
+  | "relocation"
+  | "expansion"
+  | "hiring_update"
+  | "award"
+  | "patent"
+  | "other";
+
+export type StartupTimelineCoverageLevel = "none" | "thin" | "usable";
+
+export type StartupTimelineEvent = {
+  id: string;
+  companyId: string;
+  companySlug: string;
+  companyName: string;
+  eventType: StartupTimelineEventType;
+  eventDate: string | null;
+  year: number | null;
+  title: string;
+  summary: string | null;
+  amountUsd: number | null;
+  confidenceScore: number;
+  verificationStatus: string;
+  sourceKind: "company_event" | "profile_field";
+  sourceLabel: string;
+};
+
+export type StartupTimelineYearBucket = {
+  year: number;
+  eventCount: number;
+  formationCount: number;
+  fundingCount: number;
+  exitCount: number;
+  closureCount: number;
+  relocationCount: number;
+  otherCount: number;
+};
+
+export type StartupTimelineCoverage = {
+  level: StartupTimelineCoverageLevel;
+  profileSeedCount: number;
+  sourcedEventCount: number;
+  structuredFoundingEventCount: number;
+  datedEventCount: number;
+  undatedEventCount: number;
+  companiesWithTimelineData: number;
+  companiesWithYearFounded: number;
+  coverageRatio: number;
+};
+
 export type StartupMapResponse = {
   companies: StartupMapCompany[];
   facets: {
@@ -55,5 +114,10 @@ export type StartupMapResponse = {
     visibleCompanies: number;
     visibleLocations: number;
     generatedAt: string;
+  };
+  timeline: {
+    coverage: StartupTimelineCoverage;
+    events: StartupTimelineEvent[];
+    yearBuckets: StartupTimelineYearBucket[];
   };
 };

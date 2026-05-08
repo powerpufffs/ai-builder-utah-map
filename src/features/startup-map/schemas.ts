@@ -39,6 +39,50 @@ const startupMapCompanySchema = z.object({
   state: z.string(),
   verificationStatus: z.string(),
   websiteUrl: z.string().nullable(),
+  yearFounded: z.number().nullable(),
+});
+
+const startupTimelineEventSchema = z.object({
+  amountUsd: z.number().nullable(),
+  companyId: z.string(),
+  companyName: z.string(),
+  companySlug: z.string(),
+  confidenceScore: z.number(),
+  eventDate: z.string().nullable(),
+  eventType: z.enum([
+    "founded",
+    "incorporated",
+    "funding",
+    "valuation",
+    "product_launch",
+    "acquisition",
+    "ipo",
+    "shutdown",
+    "relocation",
+    "expansion",
+    "hiring_update",
+    "award",
+    "patent",
+    "other",
+  ]),
+  id: z.string(),
+  sourceKind: z.enum(["company_event", "profile_field"]),
+  sourceLabel: z.string(),
+  summary: z.string().nullable(),
+  title: z.string(),
+  verificationStatus: z.string(),
+  year: z.number().nullable(),
+});
+
+const startupTimelineYearBucketSchema = z.object({
+  closureCount: z.number(),
+  eventCount: z.number(),
+  exitCount: z.number(),
+  formationCount: z.number(),
+  fundingCount: z.number(),
+  otherCount: z.number(),
+  relocationCount: z.number(),
+  year: z.number(),
 });
 
 export const startupMapResponseSchema = z.object({
@@ -53,5 +97,20 @@ export const startupMapResponseSchema = z.object({
     totalCompanies: z.number(),
     visibleCompanies: z.number(),
     visibleLocations: z.number(),
+  }),
+  timeline: z.object({
+    coverage: z.object({
+      companiesWithTimelineData: z.number(),
+      companiesWithYearFounded: z.number(),
+      coverageRatio: z.number(),
+      datedEventCount: z.number(),
+      level: z.enum(["none", "thin", "usable"]),
+      profileSeedCount: z.number(),
+      sourcedEventCount: z.number(),
+      structuredFoundingEventCount: z.number(),
+      undatedEventCount: z.number(),
+    }),
+    events: z.array(startupTimelineEventSchema),
+    yearBuckets: z.array(startupTimelineYearBucketSchema),
   }),
 });

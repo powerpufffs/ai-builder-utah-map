@@ -1,7 +1,8 @@
-import { asc, eq } from "drizzle-orm";
+import { asc, desc, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/server/db/client";
 import {
   companies,
+  companyEvents,
   companyLocations,
   companySectors,
   sectors,
@@ -12,9 +13,13 @@ import type {
   StartupMapCompany,
   StartupMapFacet,
   StartupMapResponse,
+  StartupTimelineEvent,
+  StartupTimelineEventType,
+  StartupTimelineYearBucket,
 } from "../types";
 
 type CompanyRow = Awaited<ReturnType<typeof loadCompanyRows>>[number];
+type EventRow = Awaited<ReturnType<typeof loadEventRows>>[number];
 
 type MapQueryFilters = {
   q: string;
@@ -101,6 +106,7 @@ function parseCompanyRows(rows: CompanyRow[]) {
         description: row.description,
         websiteUrl: row.websiteUrl,
         linkedinUrl: row.linkedinUrl,
+        yearFounded: row.yearFounded,
         stage:
           row.stageSlug && row.stageName
             ? { slug: row.stageSlug, name: row.stageName }
@@ -136,6 +142,187 @@ function parseCompanyRows(rows: CompanyRow[]) {
   return [...companiesById.values()].toSorted((a, b) =>
     a.name.localeCompare(b.name),
   );
+}
+
+function toDateOnly(value: Date | string | null) {
+  if (!value) {
+    return null;
+  }
+
+  return typeof value === "string" ? value : value.toISOString().slice(0, 10);
+}
+
+function toYear(value: Date | string | null) {
+  const dateOnly = toDateOnly(value);
+
+  if (!dateOnly) {
+    return null;
+  }
+
+  const year = Number(dateOnly.slice(0, 4));
+  return Number.isFinite(year) ? year : null;
+}
+
+function classifyEventBucket(eventType: StartupTimelineEventType) {
+  if (eventType === "founded" || eventType === "incorporated") {
+    return "formationCount";
+  }
+
+  if (eventType === "funding" || eventType === "valuation") {
+    return "fundingCount";
+  }
+
+  if (eventType === "acquisition" || eventType === "ipo") {
+    return "exitCount";
+  }
+
+  if (eventType === "shutdown") {
+    return "closureCount";
+  }
+
+  if (eventType === "relocation" || eventType === "expansion") {
+    return "relocationCount";
+  }
+
+  return "otherCount";
+}
+
+function createEmptyYearBuckets() {
+  const buckets = new Map<number, StartupTimelineYearBucket>();
+
+  for (let year = 1990; year <= 2026; year += 1) {
+    buckets.set(year, {
+      closureCount: 0,
+      eventCount: 0,
+      exitCount: 0,
+      formationCount: 0,
+      fundingCount: 0,
+      otherCount: 0,
+      relocationCount: 0,
+      year,
+    });
+  }
+
+  return buckets;
+}
+
+function parseEventRows(rows: EventRow[]): StartupTimelineEvent[] {
+  return rows.map((row) => {
+    const eventDate = toDateOnly(row.eventDate ?? row.announcedAt);
+
+    return {
+      amountUsd: row.amountUsd,
+      companyId: row.companyId,
+      companyName: row.companyName,
+      companySlug: row.companySlug,
+      confidenceScore: row.confidenceScore,
+      eventDate,
+      eventType: row.eventType,
+      id: row.id,
+      sourceKind: "company_event",
+      sourceLabel: "Company event",
+      summary: row.summary,
+      title: row.title,
+      verificationStatus: row.verificationStatus,
+      year: toYear(eventDate),
+    };
+  });
+}
+
+function buildStructuredFoundingEvents(startupCompanies: StartupMapCompany[]) {
+  return startupCompanies
+    .filter((company) => company.yearFounded)
+    .map(
+      (company): StartupTimelineEvent => ({
+        amountUsd: null,
+        companyId: company.id,
+        companyName: company.name,
+        companySlug: company.slug,
+        confidenceScore: 55,
+        eventDate: `${company.yearFounded}-01-01`,
+        eventType: "founded",
+        id: `year-founded-${company.id}`,
+        sourceKind: "profile_field",
+        sourceLabel: "Profile year founded",
+        summary: "Structured year founded field from the company profile.",
+        title: "Founded",
+        verificationStatus: company.verificationStatus,
+        year: company.yearFounded,
+      }),
+    );
+}
+
+function buildTimeline(
+  startupCompanies: StartupMapCompany[],
+  eventRows: EventRow[],
+): StartupMapResponse["timeline"] {
+  const parsedEvents = parseEventRows(eventRows);
+  const structuredFoundingEvents =
+    buildStructuredFoundingEvents(startupCompanies);
+  const events = [...parsedEvents, ...structuredFoundingEvents].toSorted(
+    (a, b) => {
+      const yearDelta = (b.year ?? 0) - (a.year ?? 0);
+
+      if (yearDelta !== 0) {
+        return yearDelta;
+      }
+
+      return a.companyName.localeCompare(b.companyName);
+    },
+  );
+  const buckets = createEmptyYearBuckets();
+  const companiesWithTimelineData = new Set<string>();
+  const companiesWithYearFounded = new Set(
+    startupCompanies
+      .filter((company) => company.yearFounded)
+      .map((company) => company.id),
+  );
+
+  for (const event of events) {
+    companiesWithTimelineData.add(event.companyId);
+
+    if (!event.year) {
+      continue;
+    }
+
+    const bucket = buckets.get(event.year);
+
+    if (!bucket) {
+      continue;
+    }
+
+    const bucketKey = classifyEventBucket(event.eventType);
+    bucket.eventCount += 1;
+    bucket[bucketKey] += 1;
+  }
+
+  const datedEventCount = events.filter((event) => event.year).length;
+  const coverageRatio =
+    startupCompanies.length === 0
+      ? 0
+      : companiesWithTimelineData.size / startupCompanies.length;
+  const level =
+    datedEventCount === 0
+      ? "none"
+      : coverageRatio < 0.2 || datedEventCount < 10
+        ? "thin"
+        : "usable";
+
+  return {
+    coverage: {
+      companiesWithTimelineData: companiesWithTimelineData.size,
+      companiesWithYearFounded: companiesWithYearFounded.size,
+      coverageRatio: Number(coverageRatio.toFixed(3)),
+      datedEventCount,
+      level,
+      profileSeedCount: startupCompanies.length,
+      sourcedEventCount: parsedEvents.length,
+      structuredFoundingEventCount: structuredFoundingEvents.length,
+      undatedEventCount: events.length - datedEventCount,
+    },
+    events,
+    yearBuckets: [...buckets.values()],
+  };
 }
 
 function applyFilters(
@@ -185,6 +372,7 @@ async function loadCompanyRows() {
       state: companyLocations.state,
       verificationStatus: companies.verificationStatus,
       websiteUrl: companies.websiteUrl,
+      yearFounded: companies.yearFounded,
     })
     .from(companies)
     .leftJoin(stages, eq(companies.stageId, stages.id))
@@ -194,11 +382,42 @@ async function loadCompanyRows() {
     .orderBy(asc(companies.name));
 }
 
+async function loadEventRows(companyIds: string[]) {
+  if (companyIds.length === 0) {
+    return [];
+  }
+
+  const db = getDb();
+
+  return db
+    .select({
+      amountUsd: companyEvents.amountUsd,
+      announcedAt: companyEvents.announcedAt,
+      companyId: companyEvents.companyId,
+      companyName: companies.name,
+      companySlug: companies.slug,
+      confidenceScore: companyEvents.confidenceScore,
+      eventDate: companyEvents.eventDate,
+      eventType: companyEvents.eventType,
+      id: companyEvents.id,
+      summary: companyEvents.summary,
+      title: companyEvents.title,
+      verificationStatus: companyEvents.verificationStatus,
+    })
+    .from(companyEvents)
+    .innerJoin(companies, eq(companyEvents.companyId, companies.id))
+    .where(inArray(companyEvents.companyId, companyIds))
+    .orderBy(desc(companyEvents.eventDate), desc(companyEvents.announcedAt));
+}
+
 export async function getStartupMapData(
   filters: MapQueryFilters,
 ): Promise<StartupMapResponse> {
   const startupCompanies = parseCompanyRows(await loadCompanyRows());
   const filteredCompanies = applyFilters(startupCompanies, filters);
+  const eventRows = await loadEventRows(
+    filteredCompanies.map((company) => company.id),
+  );
 
   return {
     companies: filteredCompanies,
@@ -228,5 +447,6 @@ export async function getStartupMapData(
         filteredCompanies.map((company) => company.fullAddress).filter(Boolean),
       ).size,
     },
+    timeline: buildTimeline(filteredCompanies, eventRows),
   };
 }

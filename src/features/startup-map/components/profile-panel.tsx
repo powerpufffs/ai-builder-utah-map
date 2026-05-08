@@ -8,9 +8,11 @@ import {
   MapPin,
   ShieldCheck,
 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import type { StartupMapCompany } from "../types";
 
 type ProfilePanelProps = {
+  className?: string | undefined;
   company: StartupMapCompany | null;
   fallbackCompany: StartupMapCompany | null;
 };
@@ -24,11 +26,20 @@ function DetailStat({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function ProfilePanel({ company, fallbackCompany }: ProfilePanelProps) {
+export function ProfilePanel({
+  className,
+  company,
+  fallbackCompany,
+}: ProfilePanelProps) {
   const selectedCompany = company ?? fallbackCompany;
 
   return (
-    <aside className="flex min-h-0 flex-col border-l border-white/10 bg-[#071015]/95 max-lg:order-3 max-lg:border-l-0">
+    <aside
+      className={cn(
+        "flex min-h-0 flex-col border-l border-white/10 bg-[#071015]/95 max-lg:order-3 max-lg:border-l-0",
+        className,
+      )}
+    >
       <div className="border-b border-white/10 px-5 py-5">
         <p className="font-mono text-xs font-semibold text-[#63d2c6]">
           PROFILE
