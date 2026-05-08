@@ -61,10 +61,12 @@ export function FilterPanel({
   const topCounties = facets.counties.slice(0, 6);
 
   return (
-    <aside className="flex min-h-0 flex-col border-r border-white/10 bg-[#071015]/95">
+    <aside className="flex min-h-0 flex-col border-r border-white/10 bg-[#071015]/95 max-lg:order-2 max-lg:border-b max-lg:border-r-0">
       <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
         <div>
-          <p className="text-xs font-semibold text-[#63d2c6]">FILTERS</p>
+          <p className="font-mono text-xs font-semibold text-[#63d2c6]">
+            FILTERS
+          </p>
           <p className="mt-1 font-mono text-sm text-[#f7c948]">
             {visibleCompanies.toLocaleString()} /{" "}
             {totalCompanies.toLocaleString()}
@@ -73,10 +75,12 @@ export function FilterPanel({
         <SlidersHorizontal className="size-4 text-slate-400" />
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 max-lg:flex-none max-lg:overflow-visible">
         <div className="space-y-7">
           <section>
-            <p className="mb-3 text-xs font-semibold text-slate-400">Sector</p>
+            <p className="mb-3 font-heading text-sm font-semibold text-slate-400">
+              Sector
+            </p>
             <div className="grid grid-cols-2 gap-2">
               {facets.sectors.map((sector) => (
                 <FilterButton
@@ -93,7 +97,9 @@ export function FilterPanel({
           </section>
 
           <section>
-            <p className="mb-3 text-xs font-semibold text-slate-400">Stage</p>
+            <p className="mb-3 font-heading text-sm font-semibold text-slate-400">
+              Stage
+            </p>
             <div className="grid grid-cols-2 gap-2">
               {facets.stages.map((stage) => (
                 <FilterButton
@@ -110,7 +116,9 @@ export function FilterPanel({
           </section>
 
           <section>
-            <p className="mb-3 text-xs font-semibold text-slate-400">County</p>
+            <p className="mb-3 font-heading text-sm font-semibold text-slate-400">
+              County
+            </p>
             <div className="space-y-2">
               {topCounties.map((county) => (
                 <FilterButton

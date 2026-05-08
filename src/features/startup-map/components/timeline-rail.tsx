@@ -34,7 +34,7 @@ export function TimelineRail({
 
   return (
     <footer className="grid min-h-36 grid-cols-[220px_1fr_220px] border-t border-white/10 bg-[#071015]/95 max-lg:grid-cols-1">
-      <div className="flex items-center gap-4 border-r border-white/10 px-6 max-lg:border-b max-lg:border-r-0">
+      <div className="flex items-center gap-4 border-r border-white/10 px-6 max-lg:border-b max-lg:border-r-0 max-lg:py-4">
         <button
           aria-label="Jump backward"
           className="grid size-10 place-items-center border border-white/15 text-slate-300 transition hover:border-[#63d2c6] hover:text-white"
@@ -67,7 +67,7 @@ export function TimelineRail({
 
       <div className="min-w-0 px-6 py-4">
         <div className="flex items-center justify-between gap-4">
-          <p className="font-mono text-sm text-slate-100">
+          <p className="font-mono text-sm font-medium text-slate-100">
             {year} · {data?.summary.visibleCompanies ?? 0} visible companies
           </p>
           <p className="font-mono text-xs text-slate-500">1990 — 2026</p>

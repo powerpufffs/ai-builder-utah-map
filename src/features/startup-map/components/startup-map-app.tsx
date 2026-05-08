@@ -137,17 +137,17 @@ export function StartupMapApp() {
   }
 
   return (
-    <main className="flex h-screen min-h-[760px] flex-col overflow-hidden bg-[#071015] text-slate-100">
+    <main className="flex h-screen min-h-[760px] flex-col overflow-hidden bg-[#071015] text-slate-100 max-lg:h-auto max-lg:min-h-screen max-lg:overflow-y-auto">
       <header className="grid h-16 shrink-0 grid-cols-[320px_1fr_420px] border-b border-white/10 bg-[#050b10] max-xl:grid-cols-[260px_1fr_320px] max-lg:grid-cols-1 max-lg:h-auto">
         <div className="flex items-center gap-4 border-r border-white/10 px-5 max-lg:border-b max-lg:border-r-0 max-lg:py-4">
           <div className="grid size-9 place-items-center border border-[#f7c948] text-[#f7c948]">
             <Database className="size-5" />
           </div>
           <div>
-            <p className="font-mono text-lg font-semibold text-white">
+            <p className="font-heading text-lg font-semibold text-white">
               STARTUP STATE
             </p>
-            <p className="font-mono text-xs text-[#f7c948]">Utah map</p>
+            <p className="font-mono text-xs text-[#f7c948]">UTAH MAP</p>
           </div>
         </div>
 
@@ -159,7 +159,7 @@ export function StartupMapApp() {
             return (
               <button
                 className={[
-                  "inline-flex h-10 min-w-28 items-center justify-center gap-2 border px-4 text-sm font-semibold transition",
+                  "inline-flex h-10 min-w-28 items-center justify-center gap-2 border px-4 font-heading text-sm font-semibold transition",
                   active
                     ? "border-[#f7c948] text-[#f7c948]"
                     : "border-transparent text-slate-400 hover:border-white/15 hover:text-white",
@@ -179,7 +179,7 @@ export function StartupMapApp() {
           <label className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
             <input
-              className="h-10 w-full border border-white/10 bg-white/[0.04] pl-10 pr-3 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-[#63d2c6]"
+              className="h-10 w-full border border-white/10 bg-white/[0.04] pl-10 pr-3 text-sm font-medium text-white outline-none transition placeholder:text-slate-500 focus:border-[#63d2c6]"
               placeholder="Search companies, sectors, cities"
               value={urlState.q}
               onChange={(event) =>
@@ -207,7 +207,7 @@ export function StartupMapApp() {
         </div>
       </header>
 
-      <section className="grid min-h-0 flex-1 grid-cols-[320px_minmax(0,1fr)_420px] max-xl:grid-cols-[260px_minmax(0,1fr)_340px] max-lg:grid-cols-1">
+      <section className="grid min-h-0 flex-1 grid-cols-[320px_minmax(0,1fr)_420px] max-xl:grid-cols-[260px_minmax(0,1fr)_340px] max-lg:flex-none max-lg:grid-cols-1">
         {mapQuery.data ? (
           <FilterPanel
             facets={mapQuery.data.facets}
@@ -220,7 +220,7 @@ export function StartupMapApp() {
           <div className="border-r border-white/10 bg-[#071015]" />
         )}
 
-        <div className="relative min-h-0">
+        <div className="relative min-h-0 max-lg:order-1 max-lg:h-[520px] max-sm:h-[440px]">
           {mapQuery.isError ? (
             <div className="grid h-full place-items-center bg-[#071015] p-8">
               <div className="max-w-md border border-[#b84a2b]/50 bg-[#1a0d0a] p-6 text-sm text-[#ffd6c8]">

@@ -18,7 +18,7 @@ type ProfilePanelProps = {
 function DetailStat({ label, value }: { label: string; value: string }) {
   return (
     <div className="border-r border-white/10 px-4 py-3 last:border-r-0">
-      <p className="text-xs text-slate-500">{label}</p>
+      <p className="font-mono text-xs text-slate-500">{label}</p>
       <p className="mt-1 truncate font-mono text-sm text-slate-100">{value}</p>
     </div>
   );
@@ -28,9 +28,11 @@ export function ProfilePanel({ company, fallbackCompany }: ProfilePanelProps) {
   const selectedCompany = company ?? fallbackCompany;
 
   return (
-    <aside className="flex min-h-0 flex-col border-l border-white/10 bg-[#071015]/95">
+    <aside className="flex min-h-0 flex-col border-l border-white/10 bg-[#071015]/95 max-lg:order-3 max-lg:border-l-0">
       <div className="border-b border-white/10 px-5 py-5">
-        <p className="text-xs font-semibold text-[#63d2c6]">PROFILE</p>
+        <p className="font-mono text-xs font-semibold text-[#63d2c6]">
+          PROFILE
+        </p>
         {selectedCompany ? (
           <div className="mt-5">
             <div className="flex items-start gap-4">
@@ -38,10 +40,10 @@ export function ProfilePanel({ company, fallbackCompany }: ProfilePanelProps) {
                 <Building2 className="size-5 text-[#f7c948]" />
               </div>
               <div className="min-w-0 flex-1">
-                <h1 className="truncate text-2xl font-semibold text-white">
+                <h1 className="truncate font-heading text-3xl font-semibold text-white">
                   {selectedCompany.name}
                 </h1>
-                <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-400">
                   <span className="inline-flex items-center gap-1">
                     <MapPin className="size-3" />
                     {selectedCompany.city ?? "Utah"}
@@ -85,19 +87,19 @@ export function ProfilePanel({ company, fallbackCompany }: ProfilePanelProps) {
       </div>
 
       {selectedCompany ? (
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 max-lg:flex-none max-lg:overflow-visible">
           <div className="space-y-6">
             <section>
-              <p className="mb-3 text-xs font-semibold text-[#f7c948]">
+              <p className="mb-3 font-heading text-sm font-semibold text-[#f7c948]">
                 Overview
               </p>
-              <p className="text-sm leading-6 text-slate-300">
+              <p className="text-[15px] leading-7 text-slate-300">
                 {selectedCompany.description ?? "No description available."}
               </p>
             </section>
 
             <section>
-              <p className="mb-3 text-xs font-semibold text-slate-400">
+              <p className="mb-3 font-heading text-sm font-semibold text-slate-400">
                 Evidence
               </p>
               <div className="flex flex-wrap gap-2">
