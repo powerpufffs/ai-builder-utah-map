@@ -1,41 +1,32 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, Copy, FileText, Search, UserRound } from "lucide-react";
 import { throttle, useQueryStates } from "nuqs";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AddBusinessDialog } from "./add-business-dialog";
 import { AdminView } from "./admin-view";
 import { DeckMap, type CameraState } from "./deck-map";
 import { FilterPanel } from "./filter-panel";
+import { MapHeader } from "./map-header";
 import { ProfilePanel } from "./profile-panel";
-import { ThemeToggle } from "./theme-toggle";
 import { TimelineRail } from "./timeline-rail";
 import { TimelineView } from "./timeline-view";
 import { startupMapResponseSchema } from "../schemas";
 import { startupMapUrlParsers } from "../url-state";
-import type { StartupMapView } from "../types";
+import type {
+  StartupMapCompany,
+  StartupMapResponse,
+  StartupMapView,
+  StartupTimelineEvent,
+} from "../types";
 
-const viewOptions: {
-  label: string;
-  value: StartupMapView;
-}[] = [
-  { label: "Map", value: "map" },
-  { label: "Timeline", value: "timeline" },
-  { label: "Graph", value: "graph" },
-  { label: "Profiles", value: "profiles" },
-];
-
-function ActiveNavCorners() {
-  return (
-    <>
-      <span className="absolute left-0 top-0 size-2 border-l border-t border-[#f7c948]" />
-      <span className="absolute right-0 top-0 size-2 border-r border-t border-[#f7c948]" />
-      <span className="absolute bottom-0 left-0 size-2 border-b border-l border-[#f7c948]" />
-      <span className="absolute bottom-0 right-0 size-2 border-b border-r border-[#f7c948]" />
-    </>
-  );
-}
+const EMPTY_COMPANIES: StartupMapCompany[] = [];
+const EMPTY_TIMELINE_EVENTS: StartupTimelineEvent[] = [];
+const EMPTY_FACETS: StartupMapResponse["facets"] = {
+  counties: [],
+  sectors: [],
+  stages: [],
+};
 
 function buildMapDataUrl(state: {
   county: string[];
@@ -100,8 +91,10 @@ export function StartupMapApp() {
   const mapQuery = useQuery({
     queryFn: () => fetchMapData(apiUrl),
     queryKey: ["startup-map", apiUrl],
+    notifyOnChangeProps: ["data", "error", "isError", "isPending"],
+    placeholderData: (previousData) => previousData,
   });
-  const companies = mapQuery.data?.companies ?? [];
+  const companies = mapQuery.data?.companies ?? EMPTY_COMPANIES;
   const selectedCompany =
     companies.find((company) => company.slug === urlState.company) ?? null;
   const filterState = useMemo(
@@ -178,6 +171,18 @@ export function StartupMapApp() {
     (year: number) => void setUrlState({ year }),
     [setUrlState],
   );
+  const handleViewChange = useCallback(
+    (view: StartupMapView) => void setUrlState({ view }),
+    [setUrlState],
+  );
+  const handleSearchChange = useCallback(
+    (query: string) => void setUrlState({ company: null, q: query }),
+    [setUrlState],
+  );
+  const handleOpenAdmin = useCallback(
+    () => void setUrlState({ view: "admin" }),
+    [setUrlState],
+  );
 
   const handlePlayToggle = useCallback(
     () => setIsPlaying((value) => !value),
@@ -192,13 +197,13 @@ export function StartupMapApp() {
     [],
   );
 
-  function handleShare() {
+  const handleShare = useCallback(() => {
     void navigator.clipboard.writeText(window.location.href).then(() => {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1400);
       return undefined;
     });
-  }
+  }, []);
 
   function renderWorkspace() {
     if (urlState.view === "admin") {
@@ -247,87 +252,15 @@ export function StartupMapApp() {
 
   return (
     <main className="startup-state-shell flex h-screen w-screen min-h-[760px] flex-col overflow-hidden bg-[#071015] text-slate-100 max-lg:h-auto max-lg:min-h-screen max-lg:overflow-y-auto">
-      <header className="flex h-16 shrink-0 items-stretch border-b border-white/10 bg-[#050b10] max-lg:h-auto max-lg:flex-col">
-        <div className="flex w-[320px] shrink-0 items-center gap-4 border-r border-white/10 px-5 max-xl:w-[260px] max-lg:w-full max-lg:border-b max-lg:border-r-0 max-lg:py-4">
-          <div className="relative grid size-9 place-items-center text-[#f7c948]">
-            <span className="absolute inset-0 border border-[#f7c948]/80" />
-            <span className="absolute right-[-3px] top-[-3px] size-3 border-r border-t border-[#f7c948]/80" />
-            <FileText className="size-5" />
-          </div>
-          <div className="min-w-0">
-            <p className="truncate font-heading text-lg font-semibold text-white">
-              STARTUP STATE
-              <span className="ml-2 align-middle font-mono text-xs text-[#f7c948]">
-                MAP
-              </span>
-            </p>
-          </div>
-        </div>
-
-        <nav className="flex min-w-0 flex-1 items-center justify-center gap-3 px-5 max-lg:justify-start max-lg:overflow-x-auto max-lg:border-b max-lg:border-white/10 max-lg:py-3">
-          {viewOptions.map((option) => {
-            const active = urlState.view === option.value;
-
-            return (
-              <button
-                className={[
-                  "relative inline-flex h-11 min-w-28 items-center justify-center px-4 font-heading text-sm font-semibold uppercase transition",
-                  active ? "text-[#f7c948]" : "text-slate-400 hover:text-white",
-                ].join(" ")}
-                key={option.value}
-                type="button"
-                onClick={() => void setUrlState({ view: option.value })}
-              >
-                {active ? <ActiveNavCorners /> : null}
-                {option.label}
-              </button>
-            );
-          })}
-        </nav>
-
-        <div className="flex w-[610px] shrink-0 items-center justify-end gap-3 px-5 max-2xl:w-[540px] max-xl:w-[440px] max-lg:w-full max-lg:justify-start max-lg:py-3">
-          <label className="relative min-w-0 flex-1 max-lg:w-[calc(100%-104px)] max-lg:flex-none">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
-            <input
-              className="h-10 w-full border border-white/10 bg-white/[0.04] pl-10 pr-16 text-sm font-medium text-white outline-none transition placeholder:text-slate-500 focus:border-[#63d2c6]"
-              placeholder="Search companies, founders, sectors"
-              value={urlState.q}
-              onChange={(event) =>
-                void setUrlState({ company: null, q: event.target.value })
-              }
-            />
-            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[10px] text-slate-500">
-              CMD K
-            </span>
-          </label>
-          <ThemeToggle />
-          <button
-            aria-label="Copy share link"
-            className="grid size-10 shrink-0 place-items-center border border-white/10 text-slate-300 transition hover:border-[#63d2c6] hover:text-white"
-            title={copied ? "Copied" : "Copy share link"}
-            type="button"
-            onClick={handleShare}
-          >
-            <Copy className="size-4" />
-          </button>
-          <button
-            aria-label="Admin menu"
-            className={[
-              "inline-flex h-10 shrink-0 items-center justify-center gap-2 border px-3 font-mono text-xs font-semibold transition max-xl:px-2 max-lg:hidden",
-              urlState.view === "admin"
-                ? "border-[#f7c948]/80 text-[#f7c948]"
-                : "border-white/10 text-slate-300 hover:border-white/20 hover:text-white",
-            ].join(" ")}
-            title="Admin menu"
-            type="button"
-            onClick={() => void setUrlState({ view: "admin" })}
-          >
-            <UserRound className="size-4" />
-            <span className="max-xl:hidden">ADMIN</span>
-            <ChevronDown className="size-4 text-slate-500" />
-          </button>
-        </div>
-      </header>
+      <MapHeader
+        copied={copied}
+        q={urlState.q}
+        view={urlState.view}
+        onOpenAdmin={handleOpenAdmin}
+        onSearchChange={handleSearchChange}
+        onShare={handleShare}
+        onViewChange={handleViewChange}
+      />
 
       <section
         className={[
@@ -362,7 +295,7 @@ export function StartupMapApp() {
           ].join(" ")}
         >
           {renderWorkspace()}
-          {showMapChrome && mapQuery.isLoading ? (
+          {showMapChrome && mapQuery.isPending ? (
             <div className="absolute inset-0 grid place-items-center bg-[#071015]/80">
               <div className="border border-white/10 bg-[#071015] px-5 py-3 font-mono text-sm text-[#f7c948]">
                 Loading map data
@@ -378,7 +311,9 @@ export function StartupMapApp() {
             }
             company={selectedCompany}
             fallbackCompany={companies[0] ?? null}
-            timelineEvents={mapQuery.data?.timeline.events ?? []}
+            timelineEvents={
+              mapQuery.data?.timeline.events ?? EMPTY_TIMELINE_EVENTS
+            }
             onAddBusiness={handleOpenAddBusiness}
           />
         ) : null}
@@ -394,13 +329,7 @@ export function StartupMapApp() {
         />
       ) : null}
       <AddBusinessDialog
-        facets={
-          mapQuery.data?.facets ?? {
-            counties: [],
-            sectors: [],
-            stages: [],
-          }
-        }
+        facets={mapQuery.data?.facets ?? EMPTY_FACETS}
         open={isAddBusinessOpen}
         onClose={handleCloseAddBusiness}
       />

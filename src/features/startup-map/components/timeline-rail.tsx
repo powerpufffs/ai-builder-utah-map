@@ -8,6 +8,7 @@ import {
   SkipBack,
   SkipForward,
 } from "lucide-react";
+import { memo } from "react";
 import type { StartupMapResponse, StartupTimelineYearBucket } from "../types";
 
 type TimelineRailProps = {
@@ -227,7 +228,7 @@ function TimelineBar({
   );
 }
 
-export function TimelineRail({
+function TimelineRailComponent({
   data,
   isPlaying,
   onPlayToggle,
@@ -387,3 +388,5 @@ export function TimelineRail({
     </footer>
   );
 }
+
+export const TimelineRail = memo(TimelineRailComponent);
