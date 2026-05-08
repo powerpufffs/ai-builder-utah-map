@@ -3,6 +3,7 @@
 import type { Layer, PickingInfo } from "@deck.gl/core";
 import { ScatterplotLayer, TextLayer } from "@deck.gl/layers";
 import { MapboxOverlay, type MapboxOverlayProps } from "@deck.gl/mapbox";
+import { useTheme } from "next-themes";
 import { memo, useMemo } from "react";
 import Map, {
   NavigationControl,
@@ -115,7 +116,9 @@ function DeckMapComponent({
   onCameraChange,
   onSelectCompany,
 }: DeckMapProps) {
-  const provider = getMapProviderConfig();
+  const { resolvedTheme } = useTheme();
+  const mapMode = resolvedTheme === "light" ? "light" : "dark";
+  const provider = getMapProviderConfig(mapMode);
   const selectedCompany =
     companies.find((company) => company.slug === selectedSlug) ?? null;
 
@@ -149,7 +152,7 @@ function DeckMapComponent({
       id: "startup-labels",
       data: selectedCompany ? [selectedCompany] : companies.slice(0, 18),
       getAlignmentBaseline: "bottom",
-      getColor: [241, 245, 249, 220],
+      getColor: mapMode === "light" ? [25, 33, 43, 225] : [241, 245, 249, 220],
       getPixelOffset: [0, -10],
       getPosition: (company) => [company.longitude, company.latitude],
       getSize: (company) => (company.slug === selectedSlug ? 13 : 10),
@@ -158,7 +161,7 @@ function DeckMapComponent({
     });
 
     return [pointLayer, labelLayer];
-  }, [companies, onSelectCompany, selectedCompany, selectedSlug]);
+  }, [companies, mapMode, onSelectCompany, selectedCompany, selectedSlug]);
 
   function handleMoveEnd(event: ViewStateChangeEvent) {
     onCameraChange({
@@ -194,8 +197,8 @@ function DeckMapComponent({
         <NavigationControl position="top-right" visualizePitch />
         <ScaleControl position="bottom-left" unit="imperial" />
       </Map>
-      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.045)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.035)_1px,transparent_1px)] bg-[size:56px_56px]" />
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_52%_44%,transparent_0,rgba(3,10,15,0.12)_42%,rgba(3,10,15,0.48)_100%)]" />
+      <div className="startup-map-grid-overlay pointer-events-none absolute inset-0" />
+      <div className="startup-map-vignette pointer-events-none absolute inset-0" />
     </div>
   );
 }

@@ -52,7 +52,8 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${plexSans.variable} ${plexMono.variable} ${spaceGrotesk.variable} h-full antialiased`}
+      className={`${plexSans.variable} ${plexMono.variable} ${spaceGrotesk.variable} h-full antialiased dark`}
+      suppressHydrationWarning
     >
       <head>
         {shouldEnableReactScan ? (

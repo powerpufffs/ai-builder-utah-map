@@ -1,14 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import {
-  ChevronDown,
-  Copy,
-  FileText,
-  Search,
-  SunMedium,
-  UserRound,
-} from "lucide-react";
+import { ChevronDown, Copy, FileText, Search, UserRound } from "lucide-react";
 import { throttle, useQueryStates } from "nuqs";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AddBusinessDialog } from "./add-business-dialog";
@@ -16,6 +9,7 @@ import { AdminView } from "./admin-view";
 import { DeckMap, type CameraState } from "./deck-map";
 import { FilterPanel } from "./filter-panel";
 import { ProfilePanel } from "./profile-panel";
+import { ThemeToggle } from "./theme-toggle";
 import { TimelineRail } from "./timeline-rail";
 import { TimelineView } from "./timeline-view";
 import { startupMapResponseSchema } from "../schemas";
@@ -252,7 +246,7 @@ export function StartupMapApp() {
   const showTimelineRail = urlState.view !== "admin";
 
   return (
-    <main className="flex h-screen w-screen min-h-[760px] flex-col overflow-hidden bg-[#071015] text-slate-100 max-lg:h-auto max-lg:min-h-screen max-lg:overflow-y-auto">
+    <main className="startup-state-shell flex h-screen w-screen min-h-[760px] flex-col overflow-hidden bg-[#071015] text-slate-100 max-lg:h-auto max-lg:min-h-screen max-lg:overflow-y-auto">
       <header className="flex h-16 shrink-0 items-stretch border-b border-white/10 bg-[#050b10] max-lg:h-auto max-lg:flex-col">
         <div className="flex w-[320px] shrink-0 items-center gap-4 border-r border-white/10 px-5 max-xl:w-[260px] max-lg:w-full max-lg:border-b max-lg:border-r-0 max-lg:py-4">
           <div className="relative grid size-9 place-items-center text-[#f7c948]">
@@ -306,14 +300,7 @@ export function StartupMapApp() {
               CMD K
             </span>
           </label>
-          <button
-            aria-label="Theme"
-            className="grid size-10 shrink-0 place-items-center border border-white/10 text-[#f7c948] transition hover:border-[#f7c948]/70 hover:bg-[#f7c948]/10 max-lg:hidden"
-            title="Theme"
-            type="button"
-          >
-            <SunMedium className="size-4" />
-          </button>
+          <ThemeToggle />
           <button
             aria-label="Copy share link"
             className="grid size-10 shrink-0 place-items-center border border-white/10 text-slate-300 transition hover:border-[#63d2c6] hover:text-white"
