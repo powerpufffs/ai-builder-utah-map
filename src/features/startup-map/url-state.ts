@@ -18,7 +18,9 @@ export const startupMapUrlParsers = {
   q: parseAsString.withDefault(""),
   sector: parseAsArrayOf(parseAsString).withDefault([]),
   stage: parseAsArrayOf(parseAsString).withDefault([]),
-  view: parseAsStringEnum(["map", "timeline", "graph"]).withDefault("map"),
+  view: parseAsStringEnum(["map", "timeline", "graph", "profiles"]).withDefault(
+    "map",
+  ),
   year: parseAsInteger.withDefault(2026),
   z: parseAsFloat.withDefault(8.25),
 };

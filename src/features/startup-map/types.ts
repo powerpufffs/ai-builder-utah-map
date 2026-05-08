@@ -1,6 +1,6 @@
 export type MapProviderKind = "maplibre" | "mapbox";
 
-export type StartupMapView = "map" | "timeline" | "graph";
+export type StartupMapView = "map" | "timeline" | "graph" | "profiles";
 
 export type StartupMapSector = {
   name: string;
