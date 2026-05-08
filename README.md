@@ -1,36 +1,81 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Startup State Map
+
+Repository foundation for the Utah Startup Map hackathon build.
+
+Scope for now: setup only. No map, graph, claim flow, profile pages, API routes, or database models have been implemented yet.
 
 ## Getting Started
 
-First, run the development server:
+Copy environment placeholders and fill local values:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.template .env
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Install and run:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+corepack enable
+pnpm install
+pnpm run dev
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Open [http://localhost:3000](http://localhost:3000) with your browser.
 
-## Learn More
+## Stack
 
-To learn more about Next.js, take a look at the following resources:
+- Next.js App Router
+- TypeScript
+- Tailwind CSS v4
+- shadcn/ui source components
+- Drizzle ORM for PostgreSQL
+- TanStack Query
+- nuqs
+- Zustand and Jotai installed for state, pending final usage boundaries
+- oxlint, ESLint, Prettier, and strict TypeScript guardrails
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Commands
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+pnpm run dev
+pnpm run fix
+pnpm run typecheck
+pnpm run lint
+pnpm run format:check
+pnpm run check
+pnpm run ci
+```
 
-## Deploy on Vercel
+If you have `just` installed, the `Justfile` mirrors the same workflow:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+just dev
+just fix
+just ci
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Guardrails
+
+Husky hooks are installed by `pnpm install`:
+
+- `pre-commit`: formats/lints staged files and typechecks.
+- `commit-msg`: enforces Conventional Commits.
+- `pre-push`: runs full CI checks.
+
+## Strategy
+
+Read `docs/strategy-critique.md` before building features. The key constraint is simple: win with a high-trust, self-service, investor-ready Utah Startup Map rather than a fragile visualization demo.
+
+## Database
+
+Drizzle is initialized for PostgreSQL. Add `DATABASE_URL` in `.env`, define tables in `src/server/db/schema.ts`, then use:
+
+```bash
+pnpm run db:generate
+pnpm run db:check
+pnpm run db:migrate
+pnpm run db:push
+pnpm run db:studio
+```
+
+Generated SQL migrations live in `migrations/`. Read `docs/database-migrations.md` for the workflow before changing schema.

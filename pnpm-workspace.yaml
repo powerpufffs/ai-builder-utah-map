@@ -1,0 +1,10 @@
+allowBuilds:
+  esbuild: true
+  msw: true
+  sharp: true
+  unrs-resolver: true
+
+overrides:
+  "@hono/node-server": 1.19.14
+  next>postcss: 8.5.14
+  postcss: 8.5.14

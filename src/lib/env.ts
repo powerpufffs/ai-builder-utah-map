@@ -1,0 +1,29 @@
+import { z } from "zod";
+
+const serverEnvSchema = z.object({
+  ADMIN_EMAILS: z.string().optional(),
+  AUTH_SECRET: z.string().min(32).optional(),
+  DATABASE_URL: z.string().url(),
+  DIRECT_DATABASE_URL: z.string().url().optional().or(z.literal("")),
+  EMAIL_FROM: z.string().optional(),
+  FIRECRAWL_API_KEY: z.string().optional(),
+  NODE_ENV: z
+    .enum(["development", "test", "production"])
+    .default("development"),
+  OPENAI_API_KEY: z.string().optional(),
+  PERPLEXITY_API_KEY: z.string().optional(),
+  RESEND_API_KEY: z.string().optional(),
+});
+
+const clientEnvSchema = z.object({
+  NEXT_PUBLIC_APP_URL: z.string().url().optional(),
+  NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN: z.string().optional(),
+});
+
+export function parseServerEnv(env: NodeJS.ProcessEnv = process.env) {
+  return serverEnvSchema.parse(env);
+}
+
+export function parseClientEnv(env: NodeJS.ProcessEnv = process.env) {
+  return clientEnvSchema.parse(env);
+}

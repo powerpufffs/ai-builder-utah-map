@@ -1,0 +1,70 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": [
+    "typescript",
+    "unicorn",
+    "oxc",
+    "react",
+    "jsx-a11y",
+    "nextjs",
+    "react-perf",
+    "import",
+    "promise"
+  ],
+  "ignorePatterns": [".next/**", "node_modules/**", "public/**"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "perf": "warn"
+  },
+  "rules": {
+    "eqeqeq": "error",
+    "import/no-unassigned-import": "off",
+    "no-console": "warn",
+    "no-debugger": "error",
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "warn",
+    "react/react-in-jsx-scope": "off",
+    "typescript/no-explicit-any": "warn",
+    "typescript/no-floating-promises": "error",
+    "nextjs/no-img-element": "error",
+    "jsx-a11y/click-events-have-key-events": "error",
+    "jsx-a11y/no-static-element-interactions": "error",
+    "max-lines": [
+      "warn",
+      {
+        "max": 500,
+        "skipBlankLines": true,
+        "skipComments": true
+      }
+    ],
+    "no-implicit-coercion": "error",
+    "no-undef": "error",
+    "no-unused-vars": [
+      "warn",
+      {
+        "args": "none",
+        "ignoreRestSiblings": true
+      }
+    ],
+    "consistent-return": "warn",
+    "no-fallthrough": "error",
+    "no-param-reassign": [
+      "error",
+      {
+        "props": true
+      }
+    ],
+    "default-case": "warn",
+    "default-param-last": "warn",
+    "dot-notation": "warn",
+    "unicorn/prefer-optional-catch-binding": "warn",
+    "unicorn/no-array-reduce": "warn",
+    "no-prototype-builtins": "error"
+  },
+  "env": {
+    "builtin": true,
+    "browser": true,
+    "node": true
+  }
+}
