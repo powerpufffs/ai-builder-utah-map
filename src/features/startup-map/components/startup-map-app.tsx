@@ -28,6 +28,8 @@ const EMPTY_FACETS: StartupMapResponse["facets"] = {
   stages: [],
 };
 
+const cameraUrlKeys = ["bearing", "lat", "lng", "pitch", "z"] as const;
+
 function buildMapDataUrl(state: {
   county: string[];
   q: string;
@@ -73,6 +75,29 @@ function toggleValue(activeValues: string[], value: string) {
   return [...activeValues, value];
 }
 
+function renderRelativeUrl(url: URL) {
+  const search = url.searchParams.toString().replaceAll("%2C", ",");
+
+  return `${url.pathname}${search ? `?${search}` : ""}${url.hash}`;
+}
+
+function replaceCameraUrl(camera: CameraState) {
+  const url = new URL(window.location.href);
+
+  for (const key of cameraUrlKeys) {
+    url.searchParams.set(key, camera[key].toString());
+  }
+
+  // Map panning is high-frequency UI state. Bypass Next/nuqs history patches so
+  // the address bar stays shareable without forcing the whole app to reconcile.
+  window.History.prototype.replaceState.call(
+    window.history,
+    window.history.state,
+    "",
+    renderRelativeUrl(url),
+  );
+}
+
 export function StartupMapApp() {
   const [urlState, setUrlState] = useQueryStates(startupMapUrlParsers, {
     history: "replace",
@@ -105,7 +130,7 @@ export function StartupMapApp() {
     }),
     [county, sector, stage],
   );
-  const initialCamera = useMemo(
+  const cameraFromUrl = useMemo(
     (): CameraState => ({
       bearing,
       lat,
@@ -144,18 +169,9 @@ export function StartupMapApp() {
     [setUrlState],
   );
 
-  const handleCameraChange = useCallback(
-    (camera: CameraState) => {
-      void setUrlState({
-        bearing: camera.bearing,
-        lat: camera.lat,
-        lng: camera.lng,
-        pitch: camera.pitch,
-        z: camera.z,
-      });
-    },
-    [setUrlState],
-  );
+  const handleCameraChange = useCallback((camera: CameraState) => {
+    replaceCameraUrl(camera);
+  }, []);
 
   const handleSelectCompany = useCallback(
     (companySlug: string) =>
@@ -239,7 +255,7 @@ export function StartupMapApp() {
     return (
       <DeckMap
         companies={companies}
-        initialCamera={initialCamera}
+        initialCamera={cameraFromUrl}
         selectedSlug={urlState.company}
         onCameraChange={handleCameraChange}
         onSelectCompany={handleSelectMapCompany}
