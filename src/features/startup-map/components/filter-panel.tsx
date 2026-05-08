@@ -1,8 +1,11 @@
 "use client";
 
 import { SlidersHorizontal } from "lucide-react";
+import { memo } from "react";
 import type { StartupMapFacet } from "../types";
 import type { StartupMapUrlState } from "../url-state";
+
+type FilterPanelState = Pick<StartupMapUrlState, "county" | "sector" | "stage">;
 
 type FilterPanelProps = {
   facets: {
@@ -10,7 +13,7 @@ type FilterPanelProps = {
     sectors: StartupMapFacet[];
     stages: StartupMapFacet[];
   };
-  state: StartupMapUrlState;
+  state: FilterPanelState;
   totalCompanies: number;
   visibleCompanies: number;
   onToggleArray: (
@@ -51,7 +54,31 @@ function FilterButton({
   );
 }
 
-export function FilterPanel({
+function areValuesEqual(left: string[], right: string[]) {
+  if (left.length !== right.length) {
+    return false;
+  }
+
+  return left.every((value, index) => value === right[index]);
+}
+
+function areFacetsEqual(left: StartupMapFacet[], right: StartupMapFacet[]) {
+  if (left.length !== right.length) {
+    return false;
+  }
+
+  return left.every((facet, index) => {
+    const other = right[index];
+
+    return (
+      other?.count === facet.count &&
+      other.label === facet.label &&
+      other.slug === facet.slug
+    );
+  });
+}
+
+function FilterPanelComponent({
   facets,
   onToggleArray,
   state,
@@ -138,3 +165,17 @@ export function FilterPanel({
     </aside>
   );
 }
+
+export const FilterPanel = memo(FilterPanelComponent, (previous, next) => {
+  return (
+    previous.onToggleArray === next.onToggleArray &&
+    previous.totalCompanies === next.totalCompanies &&
+    previous.visibleCompanies === next.visibleCompanies &&
+    areValuesEqual(previous.state.county, next.state.county) &&
+    areValuesEqual(previous.state.sector, next.state.sector) &&
+    areValuesEqual(previous.state.stage, next.state.stage) &&
+    areFacetsEqual(previous.facets.counties, next.facets.counties) &&
+    areFacetsEqual(previous.facets.sectors, next.facets.sectors) &&
+    areFacetsEqual(previous.facets.stages, next.facets.stages)
+  );
+});

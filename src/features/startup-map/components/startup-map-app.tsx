@@ -10,7 +10,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { throttle, useQueryStates } from "nuqs";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { DeckMap, type CameraState } from "./deck-map";
 import { FilterPanel } from "./filter-panel";
 import { ProfilePanel } from "./profile-panel";
@@ -93,9 +93,13 @@ export function StartupMapApp() {
     scroll: false,
     shallow: true,
   });
+  const { bearing, county, lat, lng, pitch, q, sector, stage, z } = urlState;
   const [copied, setCopied] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
-  const apiUrl = useMemo(() => buildMapDataUrl(urlState), [urlState]);
+  const apiUrl = useMemo(
+    () => buildMapDataUrl({ county, q, sector, stage }),
+    [county, q, sector, stage],
+  );
   const mapQuery = useQuery({
     queryFn: () => fetchMapData(apiUrl),
     queryKey: ["startup-map", apiUrl],
@@ -103,6 +107,24 @@ export function StartupMapApp() {
   const companies = mapQuery.data?.companies ?? [];
   const selectedCompany =
     companies.find((company) => company.slug === urlState.company) ?? null;
+  const filterState = useMemo(
+    () => ({
+      county,
+      sector,
+      stage,
+    }),
+    [county, sector, stage],
+  );
+  const initialCamera = useMemo(
+    (): CameraState => ({
+      bearing,
+      lat,
+      lng,
+      pitch,
+      z,
+    }),
+    [bearing, lat, lng, pitch, z],
+  );
 
   useEffect(() => {
     if (!isPlaying) {
@@ -118,26 +140,52 @@ export function StartupMapApp() {
     return () => window.clearInterval(interval);
   }, [isPlaying, setUrlState]);
 
-  function handleToggleArray(
-    key: "sector" | "stage" | "county",
-    value: string,
-    activeValues: string[],
-  ) {
-    void setUrlState({
-      [key]: toggleValue(activeValues, value),
-      company: null,
-    });
-  }
+  const handleToggleArray = useCallback(
+    (
+      key: "sector" | "stage" | "county",
+      value: string,
+      activeValues: string[],
+    ) => {
+      void setUrlState({
+        [key]: toggleValue(activeValues, value),
+        company: null,
+      });
+    },
+    [setUrlState],
+  );
 
-  function handleCameraChange(camera: CameraState) {
-    void setUrlState({
-      bearing: camera.bearing,
-      lat: camera.lat,
-      lng: camera.lng,
-      pitch: camera.pitch,
-      z: camera.z,
-    });
-  }
+  const handleCameraChange = useCallback(
+    (camera: CameraState) => {
+      void setUrlState({
+        bearing: camera.bearing,
+        lat: camera.lat,
+        lng: camera.lng,
+        pitch: camera.pitch,
+        z: camera.z,
+      });
+    },
+    [setUrlState],
+  );
+
+  const handleSelectCompany = useCallback(
+    (companySlug: string) =>
+      void setUrlState({ company: companySlug }, { history: "push" }),
+    [setUrlState],
+  );
+  const handleSelectMapCompany = useCallback(
+    (company: (typeof companies)[number]) => handleSelectCompany(company.slug),
+    [handleSelectCompany],
+  );
+
+  const handleYearChange = useCallback(
+    (year: number) => void setUrlState({ year }),
+    [setUrlState],
+  );
+
+  const handlePlayToggle = useCallback(
+    () => setIsPlaying((value) => !value),
+    [],
+  );
 
   function handleShare() {
     void navigator.clipboard.writeText(window.location.href).then(() => {
@@ -168,10 +216,8 @@ export function StartupMapApp() {
           data={mapQuery.data}
           selectedCompany={selectedCompany ?? companies[0] ?? null}
           selectedYear={urlState.year}
-          onSelectCompany={(companySlug) =>
-            void setUrlState({ company: companySlug }, { history: "push" })
-          }
-          onYearChange={(year) => void setUrlState({ year })}
+          onSelectCompany={handleSelectCompany}
+          onYearChange={handleYearChange}
         />
       );
     }
@@ -179,12 +225,10 @@ export function StartupMapApp() {
     return (
       <DeckMap
         companies={companies}
+        initialCamera={initialCamera}
         selectedSlug={urlState.company}
-        urlState={urlState}
         onCameraChange={handleCameraChange}
-        onSelectCompany={(company) =>
-          void setUrlState({ company: company.slug }, { history: "push" })
-        }
+        onSelectCompany={handleSelectMapCompany}
       />
     );
   }
@@ -285,7 +329,7 @@ export function StartupMapApp() {
         {mapQuery.data ? (
           <FilterPanel
             facets={mapQuery.data.facets}
-            state={urlState}
+            state={filterState}
             totalCompanies={mapQuery.data.summary.totalCompanies}
             visibleCompanies={mapQuery.data.summary.visibleCompanies}
             onToggleArray={handleToggleArray}
@@ -326,8 +370,8 @@ export function StartupMapApp() {
         data={mapQuery.data}
         isPlaying={isPlaying}
         year={urlState.year}
-        onPlayToggle={() => setIsPlaying((value) => !value)}
-        onYearChange={(year) => void setUrlState({ year })}
+        onPlayToggle={handlePlayToggle}
+        onYearChange={handleYearChange}
       />
     </main>
   );

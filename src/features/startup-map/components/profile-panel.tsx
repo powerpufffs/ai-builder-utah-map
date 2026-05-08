@@ -9,6 +9,7 @@ import {
   ShieldCheck,
   X,
 } from "lucide-react";
+import { memo } from "react";
 import {
   buildTimelineItems,
   DetailStat,
@@ -31,7 +32,7 @@ type ProfilePanelProps = {
   timelineEvents?: StartupTimelineEvent[] | undefined;
 };
 
-export function ProfilePanel({
+function ProfilePanelComponent({
   className,
   company,
   fallbackCompany,
@@ -272,3 +273,5 @@ export function ProfilePanel({
     </aside>
   );
 }
+
+export const ProfilePanel = memo(ProfilePanelComponent);

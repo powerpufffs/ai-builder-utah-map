@@ -3,7 +3,7 @@
 import type { Layer, PickingInfo } from "@deck.gl/core";
 import { ScatterplotLayer, TextLayer } from "@deck.gl/layers";
 import { MapboxOverlay, type MapboxOverlayProps } from "@deck.gl/mapbox";
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 import Map, {
   NavigationControl,
   ScaleControl,
@@ -12,12 +12,11 @@ import Map, {
 } from "react-map-gl/maplibre";
 import { getMapProviderConfig } from "../map-provider";
 import type { StartupMapCompany } from "../types";
-import type { StartupMapUrlState } from "../url-state";
 
 type DeckMapProps = {
   companies: StartupMapCompany[];
+  initialCamera: CameraState;
   selectedSlug: string | null;
-  urlState: StartupMapUrlState;
   onCameraChange: (viewState: CameraState) => void;
   onSelectCompany: (company: StartupMapCompany) => void;
 };
@@ -99,20 +98,20 @@ function mapLabel(value: string) {
   return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
 }
 
-function toViewState(urlState: StartupMapUrlState): ViewState {
+function toViewState(camera: CameraState): ViewState {
   return {
-    bearing: urlState.bearing,
-    latitude: urlState.lat,
-    longitude: urlState.lng,
-    pitch: urlState.pitch,
-    zoom: urlState.z,
+    bearing: camera.bearing,
+    latitude: camera.lat,
+    longitude: camera.lng,
+    pitch: camera.pitch,
+    zoom: camera.z,
   };
 }
 
-export function DeckMap({
+function DeckMapComponent({
   companies,
+  initialCamera,
   selectedSlug,
-  urlState,
   onCameraChange,
   onSelectCompany,
 }: DeckMapProps) {
@@ -174,7 +173,7 @@ export function DeckMap({
   return (
     <div className="relative h-full overflow-hidden bg-[#071015]">
       <Map
-        initialViewState={toViewState(urlState)}
+        initialViewState={toViewState(initialCamera)}
         mapStyle={provider.styleUrl}
         maxPitch={72}
         minZoom={5.5}
@@ -200,3 +199,5 @@ export function DeckMap({
     </div>
   );
 }
+
+export const DeckMap = memo(DeckMapComponent);
