@@ -28,10 +28,10 @@ type MapHeaderProps = {
 function ActiveNavCorners() {
   return (
     <>
-      <span className="absolute left-0 top-0 size-2 border-l border-t border-[#f7c948]" />
-      <span className="absolute right-0 top-0 size-2 border-r border-t border-[#f7c948]" />
-      <span className="absolute bottom-0 left-0 size-2 border-b border-l border-[#f7c948]" />
-      <span className="absolute bottom-0 right-0 size-2 border-b border-r border-[#f7c948]" />
+      <span className="absolute left-0 top-0 size-2 border-l border-t border-[#8ecbff]" />
+      <span className="absolute right-0 top-0 size-2 border-r border-t border-[#8ecbff]" />
+      <span className="absolute bottom-0 left-0 size-2 border-b border-l border-[#8ecbff]" />
+      <span className="absolute bottom-0 right-0 size-2 border-b border-r border-[#8ecbff]" />
     </>
   );
 }
@@ -46,17 +46,17 @@ function MapHeaderComponent({
   view,
 }: MapHeaderProps) {
   return (
-    <header className="flex h-16 shrink-0 items-stretch border-b border-white/10 bg-[#050b10] max-lg:h-auto max-lg:flex-col">
+    <header className="flex h-16 shrink-0 items-stretch border-b border-white/10 bg-[#03070d] max-lg:h-auto max-lg:flex-col">
       <div className="flex w-[320px] shrink-0 items-center gap-4 border-r border-white/10 px-5 max-xl:w-[260px] max-lg:w-full max-lg:border-b max-lg:border-r-0 max-lg:py-4">
-        <div className="relative grid size-9 place-items-center text-[#f7c948]">
-          <span className="absolute inset-0 border border-[#f7c948]/80" />
-          <span className="absolute right-[-3px] top-[-3px] size-3 border-r border-t border-[#f7c948]/80" />
+        <div className="relative grid size-9 place-items-center text-[#8ecbff]">
+          <span className="absolute inset-0 border border-[#8ecbff]/80" />
+          <span className="absolute right-[-3px] top-[-3px] size-3 border-r border-t border-[#8ecbff]/80" />
           <FileText className="size-5" />
         </div>
         <div className="min-w-0">
           <p className="startup-brand truncate text-white">
             STARTUP STATE
-            <span className="startup-kicker ml-2 align-middle text-[#f7c948]">
+            <span className="startup-kicker ml-2 align-middle text-[#8ecbff]">
               MAP
             </span>
           </p>
@@ -71,7 +71,7 @@ function MapHeaderComponent({
             <button
               className={[
                 "startup-nav-label relative inline-flex h-11 min-w-28 items-center justify-center px-4 transition",
-                active ? "text-[#f7c948]" : "text-slate-400 hover:text-white",
+                active ? "text-[#8ecbff]" : "text-slate-400 hover:text-white",
               ].join(" ")}
               key={option.value}
               type="button"
@@ -86,7 +86,7 @@ function MapHeaderComponent({
 
       <div className="flex w-[610px] shrink-0 items-center justify-end gap-3 px-5 max-2xl:w-[540px] max-xl:w-[440px] max-lg:w-full max-lg:justify-start max-lg:py-3">
         <button
-          className="relative h-10 min-w-0 flex-1 border border-white/10 bg-white/[0.04] pl-10 pr-16 text-left text-sm font-medium text-white outline-none transition hover:border-white/20 focus:border-[#63d2c6] max-lg:w-[calc(100%-104px)] max-lg:flex-none"
+          className="relative h-10 min-w-0 flex-1 border border-white/10 bg-white/[0.04] pl-10 pr-16 text-left text-sm font-medium text-white outline-none transition hover:border-white/20 focus:border-[#5f95c8] max-lg:w-[calc(100%-104px)] max-lg:flex-none"
           type="button"
           onClick={onOpenCommand}
         >
@@ -103,7 +103,7 @@ function MapHeaderComponent({
         <ThemeToggle />
         <button
           aria-label="Copy share link"
-          className="grid size-10 shrink-0 place-items-center border border-white/10 text-slate-300 transition hover:border-[#63d2c6] hover:text-white"
+          className="grid size-10 shrink-0 place-items-center border border-white/10 text-slate-300 transition hover:border-[#5f95c8] hover:text-white"
           title={copied ? "Copied" : "Copy share link"}
           type="button"
           onClick={onShare}
@@ -115,7 +115,7 @@ function MapHeaderComponent({
           className={[
             "startup-action-label inline-flex h-10 shrink-0 items-center justify-center gap-2 border px-3 transition max-xl:px-2 max-lg:hidden",
             view === "admin"
-              ? "border-[#f7c948]/80 text-[#f7c948]"
+              ? "border-[#8ecbff]/80 text-[#8ecbff]"
               : "border-white/10 text-slate-300 hover:border-white/20 hover:text-white",
           ].join(" ")}
           title="Admin menu"

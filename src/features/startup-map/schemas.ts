@@ -6,7 +6,24 @@ const startupMapFacetSchema = z.object({
   slug: z.string(),
 });
 
+const startupProfileCompletenessItemSchema = z.object({
+  key: z.string(),
+  label: z.string(),
+  weight: z.number(),
+});
+
+const startupProfileCompletenessSchema = z.object({
+  completedWeight: z.number(),
+  level: z.enum(["seed", "needs_update", "strong", "investor_ready"]),
+  missing: z.array(startupProfileCompletenessItemSchema),
+  nextAction: z.string(),
+  score: z.number(),
+  stale: z.array(startupProfileCompletenessItemSchema),
+  totalWeight: z.number(),
+});
+
 const startupMapCompanySchema = z.object({
+  claimedAt: z.string().nullable(),
   city: z.string().nullable(),
   coordinatePrecision: z.enum(["address", "city", "county", "state"]),
   county: z.string().nullable(),
@@ -16,14 +33,18 @@ const startupMapCompanySchema = z.object({
   employeeCountMin: z.number().nullable(),
   fundingTotalUsd: z.number().nullable(),
   fullAddress: z.string().nullable(),
+  hiringExpiresAt: z.string().nullable(),
   hiringStatus: z.string(),
+  hiringVerifiedAt: z.string().nullable(),
   id: z.string(),
   lastConfirmedAt: z.string().nullable(),
   latitude: z.number(),
   lifecycleStatus: z.string(),
   linkedinUrl: z.string().nullable(),
+  logoUrl: z.string().nullable(),
   longitude: z.number(),
   name: z.string(),
+  profileCompleteness: startupProfileCompletenessSchema,
   revenueUsd: z.number().nullable(),
   sectors: z.array(
     z.object({
@@ -70,6 +91,17 @@ const startupTimelineEventSchema = z.object({
   id: z.string(),
   sourceKind: z.enum(["company_event", "profile_field"]),
   sourceLabel: z.string(),
+  sources: z.array(
+    z.object({
+      confidenceScore: z.number(),
+      id: z.string(),
+      publishedAt: z.string().nullable(),
+      publisher: z.string().nullable(),
+      quote: z.string().nullable(),
+      title: z.string().nullable(),
+      url: z.string().nullable(),
+    }),
+  ),
   summary: z.string().nullable(),
   title: z.string(),
   verificationStatus: z.string(),

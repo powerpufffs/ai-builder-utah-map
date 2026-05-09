@@ -143,6 +143,10 @@ function selectedRangeOptions(
 }
 
 function matchesSignal(company: StartupMapCompany, signal: string) {
+  if (signal === "investor-ready") {
+    return company.profileCompleteness.level === "investor_ready";
+  }
+
   if (signal === "verified") {
     return company.verificationStatus !== "unverified";
   }
@@ -156,10 +160,27 @@ function matchesSignal(company: StartupMapCompany, signal: string) {
       return false;
     }
 
+    const hasTrustedConfirmation =
+      Boolean(company.claimedAt) ||
+      company.verificationStatus === "domain_verified" ||
+      company.verificationStatus === "founder_confirmed" ||
+      company.verificationStatus === "state_reviewed";
     const confirmedAt = new Date(company.lastConfirmedAt).getTime();
     const daysSinceConfirmed = (Date.now() - confirmedAt) / 86_400_000;
 
-    return daysSinceConfirmed <= 365;
+    return hasTrustedConfirmation && daysSinceConfirmed <= 365;
+  }
+
+  if (signal === "needs-update") {
+    return (
+      company.profileCompleteness.level === "seed" ||
+      company.profileCompleteness.level === "needs_update" ||
+      company.profileCompleteness.stale.length > 0
+    );
+  }
+
+  if (signal === "unclaimed") {
+    return !company.claimedAt;
   }
 
   if (signal === "has-website") {

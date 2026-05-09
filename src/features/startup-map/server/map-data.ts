@@ -1,4 +1,4 @@
-import { asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/server/db/client";
 import {
   companies,
@@ -6,7 +6,10 @@ import {
   companyLocations,
   companyMetricObservations,
   companySectors,
+  eventSources,
+  mediaAssets,
   sectors,
+  sourceDocuments,
   stages,
 } from "@/server/db/schema";
 import { resolveCompanyCoordinate } from "../geo";
@@ -16,6 +19,7 @@ import {
   buildMapFacets,
   type MapQueryFilters,
 } from "./map-filters";
+import { buildProfileCompleteness } from "./profile-completeness";
 import type {
   StartupMapCompany,
   StartupMapResponse,
@@ -26,9 +30,14 @@ import type {
 
 type CompanyRow = Awaited<ReturnType<typeof loadCompanyRows>>[number];
 type EventRow = Awaited<ReturnType<typeof loadEventRows>>[number];
+type StartupMapCompanyDraft = Omit<StartupMapCompany, "profileCompleteness">;
+
+function toIso(value: Date | string | null) {
+  return value ? new Date(value).toISOString() : null;
+}
 
 function parseCompanyRows(rows: CompanyRow[]) {
-  const companiesById = new Map<string, StartupMapCompany>();
+  const companiesById = new Map<string, StartupMapCompanyDraft>();
 
   for (const row of rows) {
     const existing = companiesById.get(row.id);
@@ -42,12 +51,14 @@ function parseCompanyRows(rows: CompanyRow[]) {
     const company =
       existing ??
       ({
+        claimedAt: toIso(row.claimedAt),
         id: row.id,
         slug: row.slug,
         name: row.name,
         description: row.description,
         websiteUrl: row.websiteUrl,
         linkedinUrl: row.linkedinUrl,
+        logoUrl: row.logoUrl,
         yearFounded: row.yearFounded,
         stage:
           row.stageSlug && row.stageName
@@ -59,16 +70,18 @@ function parseCompanyRows(rows: CompanyRow[]) {
         employeeCountMax: row.employeeCountMax,
         fundingTotalUsd: null,
         lifecycleStatus: row.lifecycleStatus,
+        hiringExpiresAt: toIso(row.hiringExpiresAt),
         hiringStatus: row.hiringStatus,
+        hiringVerifiedAt: toIso(row.hiringVerifiedAt),
         verificationStatus: row.verificationStatus,
-        lastConfirmedAt: row.lastConfirmedAt?.toISOString() ?? null,
+        lastConfirmedAt: toIso(row.lastConfirmedAt),
         revenueUsd: null,
         city: row.city,
         county: row.county,
         state: row.state ?? "UT",
         fullAddress: row.fullAddress,
         ...coordinate,
-      } satisfies StartupMapCompany);
+      } satisfies StartupMapCompanyDraft);
 
     if (row.sectorSlug && row.sectorName) {
       const hasSector = company.sectors.some(
@@ -83,9 +96,17 @@ function parseCompanyRows(rows: CompanyRow[]) {
     companiesById.set(row.id, company);
   }
 
-  return [...companiesById.values()].toSorted((a, b) =>
-    a.name.localeCompare(b.name),
-  );
+  const parsedCompanies: StartupMapCompany[] = [];
+
+  for (const company of companiesById.values()) {
+    parsedCompanies.push(
+      Object.assign(company, {
+        profileCompleteness: buildProfileCompleteness(company),
+      }),
+    );
+  }
+
+  return parsedCompanies.toSorted((a, b) => a.name.localeCompare(b.name));
 }
 
 function toDateOnly(value: Date | string | null) {
@@ -151,10 +172,44 @@ function createEmptyYearBuckets() {
 }
 
 function parseEventRows(rows: EventRow[]): StartupTimelineEvent[] {
-  return rows.map((row) => {
-    const eventDate = toDateOnly(row.eventDate ?? row.announcedAt);
+  const sourcesByEventId = new Map<string, StartupTimelineEvent["sources"]>();
 
-    return {
+  for (const row of rows) {
+    if (!row.sourceDocumentId) {
+      continue;
+    }
+
+    const sources = sourcesByEventId.get(row.id) ?? [];
+
+    if (
+      !sources.some((source) => source.id === row.sourceDocumentId) &&
+      row.sourceDocumentId
+    ) {
+      sources.push({
+        confidenceScore: row.sourceConfidenceScore ?? row.confidenceScore,
+        id: row.sourceDocumentId,
+        publishedAt: row.sourcePublishedAt?.toISOString() ?? null,
+        publisher: row.sourcePublisher,
+        quote: row.sourceQuote,
+        title: row.sourceTitle,
+        url: row.sourceUrl,
+      });
+    }
+
+    sourcesByEventId.set(row.id, sources);
+  }
+
+  const eventsById = new Map<string, StartupTimelineEvent>();
+
+  for (const row of rows) {
+    if (eventsById.has(row.id)) {
+      continue;
+    }
+
+    const eventDate = toDateOnly(row.eventDate ?? row.announcedAt);
+    const sources = sourcesByEventId.get(row.id) ?? [];
+
+    eventsById.set(row.id, {
       amountUsd: row.amountUsd,
       companyId: row.companyId,
       companyName: row.companyName,
@@ -164,13 +219,19 @@ function parseEventRows(rows: EventRow[]): StartupTimelineEvent[] {
       eventType: row.eventType,
       id: row.id,
       sourceKind: "company_event",
-      sourceLabel: "Company event",
+      sourceLabel:
+        sources.length > 1
+          ? `${sources.length} sources`
+          : (sources[0]?.publisher ?? "Company event"),
+      sources,
       summary: row.summary,
       title: row.title,
       verificationStatus: row.verificationStatus,
       year: toYear(eventDate),
-    };
-  });
+    });
+  }
+
+  return [...eventsById.values()];
 }
 
 function buildStructuredFoundingEvents(startupCompanies: StartupMapCompany[]) {
@@ -188,6 +249,7 @@ function buildStructuredFoundingEvents(startupCompanies: StartupMapCompany[]) {
         id: `year-founded-${company.id}`,
         sourceKind: "profile_field",
         sourceLabel: "Profile year founded",
+        sources: [],
         summary: "Structured year founded field from the company profile.",
         title: "Founded",
         verificationStatus: company.verificationStatus,
@@ -274,6 +336,7 @@ async function loadCompanyRows() {
 
   return db
     .select({
+      claimedAt: companies.claimedAt,
       city: companyLocations.city,
       county: companyLocations.county,
       description: companies.description,
@@ -281,13 +344,16 @@ async function loadCompanyRows() {
       employeeCountMax: companies.employeeCountMax,
       employeeCountMin: companies.employeeCountMin,
       fullAddress: companyLocations.fullAddress,
+      hiringExpiresAt: companies.hiringExpiresAt,
       hiringStatus: companies.hiringStatus,
+      hiringVerifiedAt: companies.hiringVerifiedAt,
       id: companies.id,
       lastConfirmedAt: companies.lastConfirmedAt,
       latitude: companyLocations.latitude,
       lifecycleStatus: companies.lifecycleStatus,
       linkedinUrl: companies.linkedinUrl,
       longitude: companyLocations.longitude,
+      logoUrl: mediaAssets.url,
       name: companies.name,
       sectorName: sectors.name,
       sectorSlug: sectors.slug,
@@ -304,6 +370,13 @@ async function loadCompanyRows() {
     .leftJoin(companySectors, eq(companies.id, companySectors.companyId))
     .leftJoin(sectors, eq(companySectors.sectorId, sectors.id))
     .leftJoin(companyLocations, eq(companies.id, companyLocations.companyId))
+    .leftJoin(
+      mediaAssets,
+      and(
+        eq(companies.id, mediaAssets.companyId),
+        eq(mediaAssets.assetType, "logo"),
+      ),
+    )
     .orderBy(asc(companies.name));
 }
 
@@ -328,9 +401,21 @@ async function loadEventRows(companyIds: string[]) {
       summary: companyEvents.summary,
       title: companyEvents.title,
       verificationStatus: companyEvents.verificationStatus,
+      sourceConfidenceScore: eventSources.confidenceScore,
+      sourceDocumentId: sourceDocuments.id,
+      sourcePublishedAt: sourceDocuments.publishedAt,
+      sourcePublisher: sourceDocuments.publisher,
+      sourceQuote: eventSources.quote,
+      sourceTitle: sourceDocuments.title,
+      sourceUrl: sourceDocuments.url,
     })
     .from(companyEvents)
     .innerJoin(companies, eq(companyEvents.companyId, companies.id))
+    .leftJoin(eventSources, eq(companyEvents.id, eventSources.eventId))
+    .leftJoin(
+      sourceDocuments,
+      eq(eventSources.sourceDocumentId, sourceDocuments.id),
+    )
     .where(inArray(companyEvents.companyId, companyIds))
     .orderBy(desc(companyEvents.eventDate), desc(companyEvents.announcedAt));
 }

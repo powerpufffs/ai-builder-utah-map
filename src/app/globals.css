@@ -57,143 +57,156 @@
 
 :root,
 .dark {
-  --background: oklch(0.13 0.018 238);
-  --foreground: oklch(0.97 0.006 95);
-  --card: oklch(0.17 0.02 235);
-  --card-foreground: oklch(0.97 0.006 95);
-  --popover: oklch(0.15 0.02 235);
-  --popover-foreground: oklch(0.97 0.006 95);
-  --primary: oklch(0.84 0.16 86);
-  --primary-foreground: oklch(0.13 0.018 238);
-  --secondary: oklch(0.24 0.025 235);
-  --secondary-foreground: oklch(0.93 0.012 95);
-  --muted: oklch(0.24 0.025 235);
-  --muted-foreground: oklch(0.72 0.018 238);
-  --accent: oklch(0.72 0.11 190);
-  --accent-foreground: oklch(0.08 0.018 238);
-  --destructive: oklch(0.63 0.18 35);
-  --border: oklch(1 0 0 / 12%);
-  --input: oklch(1 0 0 / 14%);
-  --ring: oklch(0.72 0.11 190);
-  --chart-1: oklch(0.84 0.16 86);
-  --chart-2: oklch(0.72 0.11 190);
-  --chart-3: oklch(0.65 0.14 35);
-  --chart-4: oklch(0.7 0.09 145);
-  --chart-5: oklch(0.78 0.055 95);
-  --signal: oklch(0.84 0.16 86);
-  --signal-foreground: oklch(0.13 0.018 238);
-  --lake: oklch(0.72 0.11 190);
-  --copper: oklch(0.65 0.14 35);
-  --sage: oklch(0.7 0.09 145);
-  --salt: oklch(0.92 0.025 95);
+  --background: oklch(0.105 0.019 248);
+  --foreground: oklch(0.97 0.012 244);
+  --card: oklch(0.145 0.022 248);
+  --card-foreground: oklch(0.97 0.012 244);
+  --popover: oklch(0.13 0.024 248);
+  --popover-foreground: oklch(0.97 0.012 244);
+  --primary: oklch(0.82 0.105 241);
+  --primary-foreground: oklch(0.09 0.02 248);
+  --secondary: oklch(0.2 0.024 246);
+  --secondary-foreground: oklch(0.92 0.016 244);
+  --muted: oklch(0.2 0.024 246);
+  --muted-foreground: oklch(0.71 0.035 244);
+  --accent: oklch(0.66 0.085 242);
+  --accent-foreground: oklch(0.08 0.018 248);
+  --destructive: oklch(0.64 0.135 18);
+  --border: oklch(0.88 0.035 244 / 13%);
+  --input: oklch(0.88 0.035 244 / 15%);
+  --ring: oklch(0.72 0.09 241);
+  --chart-1: oklch(0.82 0.105 241);
+  --chart-2: oklch(0.68 0.085 242);
+  --chart-3: oklch(0.58 0.055 246);
+  --chart-4: oklch(0.76 0.055 232);
+  --chart-5: oklch(0.9 0.028 235);
+  --signal: oklch(0.82 0.105 241);
+  --signal-foreground: oklch(0.09 0.02 248);
+  --lake: oklch(0.68 0.085 242);
+  --copper: oklch(0.62 0.045 246);
+  --sage: oklch(0.72 0.04 232);
+  --salt: oklch(0.94 0.02 236);
   --radius: 0.25rem;
-  --sidebar: oklch(0.15 0.02 235);
-  --sidebar-foreground: oklch(0.97 0.006 95);
-  --sidebar-primary: oklch(0.84 0.16 86);
-  --sidebar-primary-foreground: oklch(0.13 0.018 238);
-  --sidebar-accent: oklch(0.24 0.025 235);
-  --sidebar-accent-foreground: oklch(0.97 0.006 95);
-  --sidebar-border: oklch(1 0 0 / 12%);
-  --sidebar-ring: oklch(0.72 0.11 190);
-  --app-bg: rgb(7 16 21);
-  --app-bg-95: rgb(7 16 21 / 95%);
-  --app-bg-90: rgb(7 16 21 / 90%);
-  --app-bg-80: rgb(7 16 21 / 80%);
-  --app-bg-70: rgb(7 16 21 / 70%);
-  --app-bg-55: rgb(7 16 21 / 55%);
-  --app-bg-45: rgb(7 16 21 / 45%);
-  --app-header: rgb(5 11 16);
-  --app-field: rgb(11 21 27);
-  --app-panel: rgb(255 255 255 / 3.5%);
-  --app-panel-soft: rgb(255 255 255 / 2.5%);
-  --app-panel-strong: rgb(255 255 255 / 5%);
-  --app-border: rgb(255 255 255 / 10%);
-  --app-border-strong: rgb(255 255 255 / 18%);
-  --app-text: rgb(248 250 252);
-  --app-text-soft: rgb(203 213 225);
-  --app-muted: rgb(148 163 184);
-  --app-subtle: rgb(100 116 139);
-  --app-shadow: rgb(0 0 0 / 60%);
-  --map-grid-line: rgb(255 255 255 / 4.5%);
-  --map-grid-line-strong: rgb(255 255 255 / 3.5%);
-  --map-vignette-mid: rgb(3 10 15 / 12%);
-  --map-vignette-edge: rgb(3 10 15 / 48%);
+  --sidebar: oklch(0.13 0.024 248);
+  --sidebar-foreground: oklch(0.97 0.012 244);
+  --sidebar-primary: oklch(0.82 0.105 241);
+  --sidebar-primary-foreground: oklch(0.09 0.02 248);
+  --sidebar-accent: oklch(0.2 0.024 246);
+  --sidebar-accent-foreground: oklch(0.97 0.012 244);
+  --sidebar-border: oklch(0.88 0.035 244 / 13%);
+  --sidebar-ring: oklch(0.72 0.09 241);
+  --app-bg: rgb(5 11 18);
+  --app-bg-95: rgb(5 11 18 / 95%);
+  --app-bg-90: rgb(5 11 18 / 90%);
+  --app-bg-80: rgb(5 11 18 / 80%);
+  --app-bg-70: rgb(5 11 18 / 70%);
+  --app-bg-55: rgb(5 11 18 / 55%);
+  --app-bg-45: rgb(5 11 18 / 45%);
+  --app-header: rgb(3 7 13);
+  --app-field: rgb(8 21 34);
+  --app-panel: rgb(185 218 248 / 4.5%);
+  --app-panel-soft: rgb(185 218 248 / 3.2%);
+  --app-panel-strong: rgb(185 218 248 / 7%);
+  --app-border: rgb(185 218 248 / 13%);
+  --app-border-strong: rgb(185 218 248 / 22%);
+  --app-text: rgb(244 249 255);
+  --app-text-soft: rgb(204 221 237);
+  --app-muted: rgb(143 166 190);
+  --app-subtle: rgb(101 122 146);
+  --app-shadow: rgb(0 0 0 / 66%);
+  --app-gold-text: rgb(142 203 255);
+  --app-gold-border: rgb(142 203 255 / 64%);
+  --app-gold-fill: rgb(142 203 255);
+  --app-gold-soft: rgb(142 203 255 / 14%);
+  --app-cyan-text: rgb(123 178 230);
+  --app-cyan-border: rgb(123 178 230 / 50%);
+  --app-cyan-fill: rgb(95 149 200);
+  --app-cyan-soft: rgb(95 149 200 / 16%);
+  --app-orange-text: rgb(169 190 211);
+  --app-orange-border: rgb(169 190 211 / 42%);
+  --app-orange-soft: rgb(169 190 211 / 12%);
+  --app-red-text: rgb(214 104 122);
+  --app-red-fill: rgb(214 104 122);
+  --map-grid-line: rgb(142 203 255 / 4.8%);
+  --map-grid-line-strong: rgb(142 203 255 / 3.2%);
+  --map-vignette-mid: rgb(3 8 14 / 10%);
+  --map-vignette-edge: rgb(1 4 9 / 54%);
 }
 
 .light {
-  --background: oklch(0.96 0.018 88);
-  --foreground: oklch(0.2 0.025 238);
-  --card: oklch(0.985 0.012 88);
-  --card-foreground: oklch(0.2 0.025 238);
-  --popover: oklch(0.985 0.012 88);
-  --popover-foreground: oklch(0.2 0.025 238);
-  --primary: oklch(0.73 0.15 82);
-  --primary-foreground: oklch(0.18 0.026 238);
-  --secondary: oklch(0.91 0.018 88);
-  --secondary-foreground: oklch(0.23 0.025 238);
-  --muted: oklch(0.9 0.018 88);
-  --muted-foreground: oklch(0.48 0.024 238);
-  --accent: oklch(0.58 0.095 191);
-  --accent-foreground: oklch(0.98 0.006 88);
-  --destructive: oklch(0.58 0.17 35);
-  --border: oklch(0.23 0.025 238 / 14%);
-  --input: oklch(0.23 0.025 238 / 16%);
-  --ring: oklch(0.58 0.095 191);
-  --chart-1: oklch(0.73 0.15 82);
-  --chart-2: oklch(0.58 0.095 191);
-  --chart-3: oklch(0.57 0.15 35);
-  --chart-4: oklch(0.57 0.09 145);
-  --chart-5: oklch(0.62 0.06 95);
-  --signal: oklch(0.73 0.15 82);
-  --signal-foreground: oklch(0.18 0.026 238);
-  --lake: oklch(0.58 0.095 191);
-  --copper: oklch(0.57 0.15 35);
-  --sage: oklch(0.57 0.09 145);
-  --salt: oklch(0.97 0.025 95);
-  --sidebar: oklch(0.94 0.018 88);
-  --sidebar-foreground: oklch(0.2 0.025 238);
-  --sidebar-primary: oklch(0.73 0.15 82);
-  --sidebar-primary-foreground: oklch(0.18 0.026 238);
-  --sidebar-accent: oklch(0.88 0.018 88);
-  --sidebar-accent-foreground: oklch(0.2 0.025 238);
-  --sidebar-border: oklch(0.23 0.025 238 / 14%);
-  --sidebar-ring: oklch(0.58 0.095 191);
-  --app-bg: rgb(244 241 232);
-  --app-bg-95: rgb(244 241 232 / 95%);
-  --app-bg-90: rgb(244 241 232 / 90%);
-  --app-bg-80: rgb(244 241 232 / 84%);
-  --app-bg-70: rgb(244 241 232 / 74%);
-  --app-bg-55: rgb(244 241 232 / 64%);
-  --app-bg-45: rgb(244 241 232 / 54%);
-  --app-header: rgb(250 248 241);
-  --app-field: rgb(255 252 244);
-  --app-panel: rgb(18 31 42 / 4%);
-  --app-panel-soft: rgb(18 31 42 / 3%);
-  --app-panel-strong: rgb(18 31 42 / 7%);
-  --app-border: rgb(18 31 42 / 15%);
-  --app-border-strong: rgb(18 31 42 / 24%);
-  --app-text: rgb(20 29 39);
-  --app-text-soft: rgb(51 65 85);
-  --app-muted: rgb(83 96 112);
-  --app-subtle: rgb(116 129 145);
-  --app-shadow: rgb(20 29 39 / 18%);
-  --app-gold-text: rgb(111 74 7);
-  --app-gold-border: rgb(111 74 7 / 58%);
-  --app-gold-fill: rgb(214 154 24);
-  --app-gold-soft: rgb(214 154 24 / 22%);
-  --app-cyan-text: rgb(13 103 96);
-  --app-cyan-border: rgb(13 103 96 / 48%);
-  --app-cyan-fill: rgb(59 174 164);
-  --app-cyan-soft: rgb(13 103 96 / 16%);
-  --app-orange-text: rgb(180 83 9);
-  --app-orange-border: rgb(180 83 9 / 42%);
-  --app-orange-soft: rgb(180 83 9 / 12%);
-  --app-red-text: rgb(185 28 28);
-  --app-red-fill: rgb(220 38 38);
-  --map-grid-line: rgb(20 29 39 / 5%);
-  --map-grid-line-strong: rgb(20 29 39 / 3.5%);
-  --map-vignette-mid: rgb(244 241 232 / 0%);
-  --map-vignette-edge: rgb(244 241 232 / 22%);
+  --background: oklch(0.925 0.018 244);
+  --foreground: oklch(0.17 0.038 246);
+  --card: oklch(0.945 0.014 244);
+  --card-foreground: oklch(0.19 0.035 246);
+  --popover: oklch(0.955 0.012 244);
+  --popover-foreground: oklch(0.19 0.035 246);
+  --primary: oklch(0.62 0.115 242);
+  --primary-foreground: oklch(0.09 0.02 248);
+  --secondary: oklch(0.875 0.022 244);
+  --secondary-foreground: oklch(0.23 0.035 246);
+  --muted: oklch(0.865 0.022 244);
+  --muted-foreground: oklch(0.39 0.04 246);
+  --accent: oklch(0.57 0.09 242);
+  --accent-foreground: oklch(0.99 0.008 244);
+  --destructive: oklch(0.57 0.13 18);
+  --border: oklch(0.24 0.04 246 / 14%);
+  --input: oklch(0.24 0.04 246 / 16%);
+  --ring: oklch(0.58 0.095 242);
+  --chart-1: oklch(0.62 0.115 242);
+  --chart-2: oklch(0.52 0.08 245);
+  --chart-3: oklch(0.68 0.04 238);
+  --chart-4: oklch(0.74 0.035 230);
+  --chart-5: oklch(0.44 0.035 246);
+  --signal: oklch(0.62 0.115 242);
+  --signal-foreground: oklch(0.09 0.02 248);
+  --lake: oklch(0.57 0.09 242);
+  --copper: oklch(0.55 0.04 246);
+  --sage: oklch(0.68 0.035 236);
+  --salt: oklch(0.98 0.012 244);
+  --sidebar: oklch(0.9 0.018 244);
+  --sidebar-foreground: oklch(0.19 0.035 246);
+  --sidebar-primary: oklch(0.62 0.115 242);
+  --sidebar-primary-foreground: oklch(0.09 0.02 248);
+  --sidebar-accent: oklch(0.86 0.02 244);
+  --sidebar-accent-foreground: oklch(0.19 0.035 246);
+  --sidebar-border: oklch(0.24 0.04 246 / 14%);
+  --sidebar-ring: oklch(0.58 0.095 242);
+  --app-bg: rgb(224 233 242);
+  --app-bg-95: rgb(224 233 242 / 95%);
+  --app-bg-90: rgb(224 233 242 / 90%);
+  --app-bg-80: rgb(224 233 242 / 84%);
+  --app-bg-70: rgb(224 233 242 / 74%);
+  --app-bg-55: rgb(224 233 242 / 64%);
+  --app-bg-45: rgb(224 233 242 / 54%);
+  --app-header: rgb(235 242 249);
+  --app-field: rgb(230 239 247);
+  --app-panel: rgb(8 28 48 / 6.5%);
+  --app-panel-soft: rgb(8 28 48 / 4.8%);
+  --app-panel-strong: rgb(8 28 48 / 10%);
+  --app-border: rgb(8 28 48 / 18%);
+  --app-border-strong: rgb(8 28 48 / 30%);
+  --app-text: rgb(9 22 36);
+  --app-text-soft: rgb(25 47 72);
+  --app-muted: rgb(39 65 94);
+  --app-subtle: rgb(48 74 102);
+  --app-shadow: rgb(9 22 36 / 18%);
+  --app-gold-text: rgb(10 72 116);
+  --app-gold-border: rgb(10 72 116 / 58%);
+  --app-gold-fill: rgb(129 190 241);
+  --app-gold-soft: rgb(129 190 241 / 24%);
+  --app-cyan-text: rgb(10 74 123);
+  --app-cyan-border: rgb(10 74 123 / 54%);
+  --app-cyan-fill: rgb(83 137 188);
+  --app-cyan-soft: rgb(83 137 188 / 18%);
+  --app-orange-text: rgb(48 72 99);
+  --app-orange-border: rgb(48 72 99 / 44%);
+  --app-orange-soft: rgb(48 72 99 / 12%);
+  --app-red-text: rgb(139 50 69);
+  --app-red-fill: rgb(184 70 92);
+  --map-grid-line: rgb(8 28 48 / 6.5%);
+  --map-grid-line-strong: rgb(8 28 48 / 4.5%);
+  --map-vignette-mid: rgb(203 219 234 / 10%);
+  --map-vignette-edge: rgb(173 194 214 / 34%);
 }
 
 @layer base {
@@ -330,14 +343,56 @@
   );
 }
 
+.light [data-map-mode="light"] .maplibregl-canvas {
+  filter: brightness(0.88) contrast(0.96) saturate(0.82);
+}
+
+.light [data-map-mode="light"] .startup-map-grid-overlay {
+  background-color: rgb(191 211 230 / 18%);
+  mix-blend-mode: multiply;
+}
+
+.startup-profile-selection-pulse {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-left: 1px solid
+    color-mix(in srgb, var(--app-gold-text) 46%, transparent);
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--app-gold-text) 13%, transparent),
+      transparent 28%
+    ),
+    radial-gradient(
+      circle at 18% 18%,
+      color-mix(in srgb, var(--app-cyan-text) 14%, transparent),
+      transparent 34%
+    );
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--app-gold-text) 18%, transparent),
+    0 0 34px color-mix(in srgb, var(--app-cyan-text) 12%, transparent);
+  opacity: 0;
+  animation: startup-profile-selection-pulse 1200ms ease-out both;
+}
+
 .startup-command-overlay {
   position: fixed;
   inset: 0;
   z-index: 80;
   background:
-    radial-gradient(circle at 50% 18%, rgb(99 210 198 / 18%), transparent 34%),
-    radial-gradient(circle at 18% 78%, rgb(247 201 72 / 12%), transparent 30%),
-    rgb(2 7 10 / 74%);
+    radial-gradient(
+      circle at 50% 18%,
+      color-mix(in srgb, var(--app-cyan-text) 18%, transparent),
+      transparent 34%
+    ),
+    radial-gradient(
+      circle at 18% 78%,
+      color-mix(in srgb, var(--app-gold-text) 12%, transparent),
+      transparent 30%
+    ),
+    rgb(2 6 11 / 74%);
   backdrop-filter: blur(18px) saturate(1.15);
 }
 
@@ -401,7 +456,7 @@
   background: linear-gradient(
     180deg,
     transparent 0,
-    rgb(99 210 198 / 7%) 48%,
+    color-mix(in srgb, var(--app-cyan-text) 7%, transparent) 48%,
     transparent 100%
   );
   animation: startup-command-scan 3.8s linear infinite;
@@ -538,18 +593,22 @@
 }
 
 .startup-command [cmdk-item][data-selected="true"] {
-  border-color: color-mix(in srgb, var(--app-cyan-border, #63d2c6) 70%, white);
+  border-color: color-mix(in srgb, var(--app-cyan-border, #5f95c8) 70%, white);
   background:
-    linear-gradient(90deg, rgb(99 210 198 / 13%), transparent 72%),
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--app-cyan-text) 13%, transparent),
+      transparent 72%
+    ),
     var(--app-panel-strong);
   color: var(--app-text);
   transform: translateX(2px);
 }
 
 .startup-command [cmdk-item][data-selected="true"] .startup-command-icon {
-  border-color: var(--app-cyan-border, rgb(99 210 198 / 55%));
-  background: var(--app-cyan-soft, rgb(99 210 198 / 12%));
-  color: var(--app-cyan-text, #63d2c6);
+  border-color: var(--app-cyan-border, rgb(95 149 200 / 55%));
+  background: var(--app-cyan-soft, rgb(95 149 200 / 12%));
+  color: var(--app-cyan-text, #5f95c8);
 }
 
 .startup-command-icon,
@@ -565,8 +624,8 @@
 }
 
 .startup-command-company-mark {
-  border-color: rgb(247 201 72 / 44%);
-  color: #f7c948;
+  border-color: color-mix(in srgb, var(--app-gold-text) 44%, transparent);
+  color: #8ecbff;
   font-family: var(--font-plex-mono);
   font-size: 0.75rem;
   font-weight: 600;
@@ -674,43 +733,61 @@
   }
 }
 
+@keyframes startup-profile-selection-pulse {
+  0% {
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.78;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .startup-profile-selection-pulse {
+    animation-duration: 1ms;
+  }
+}
+
 .light .startup-state-shell {
   color: var(--app-text);
 }
 
-.light .startup-state-shell [class~="bg-[#071015]"] {
+.light .startup-state-shell [class~="bg-[#050b12]"] {
   background-color: var(--app-bg) !important;
 }
 
-.light .startup-state-shell [class~="bg-[#071015]/95"] {
+.light .startup-state-shell [class~="bg-[#050b12]/95"] {
   background-color: var(--app-bg-95) !important;
 }
 
-.light .startup-state-shell [class~="bg-[#071015]/90"] {
+.light .startup-state-shell [class~="bg-[#050b12]/90"] {
   background-color: var(--app-bg-90) !important;
 }
 
-.light .startup-state-shell [class~="bg-[#071015]/80"] {
+.light .startup-state-shell [class~="bg-[#050b12]/80"] {
   background-color: var(--app-bg-80) !important;
 }
 
-.light .startup-state-shell [class~="bg-[#071015]/70"] {
+.light .startup-state-shell [class~="bg-[#050b12]/70"] {
   background-color: var(--app-bg-70) !important;
 }
 
-.light .startup-state-shell [class~="bg-[#071015]/55"] {
+.light .startup-state-shell [class~="bg-[#050b12]/55"] {
   background-color: var(--app-bg-55) !important;
 }
 
-.light .startup-state-shell [class~="bg-[#071015]/45"] {
+.light .startup-state-shell [class~="bg-[#050b12]/45"] {
   background-color: var(--app-bg-45) !important;
 }
 
-.light .startup-state-shell [class~="bg-[#050b10]"] {
+.light .startup-state-shell [class~="bg-[#03070d]"] {
   background-color: var(--app-header) !important;
 }
 
-.light .startup-state-shell [class~="bg-[#0b151b]"] {
+.light .startup-state-shell [class~="bg-[#081522]"] {
   background-color: var(--app-field) !important;
 }
 
@@ -761,97 +838,102 @@
   color: var(--app-text);
 }
 
-.light .startup-state-shell [class~="text-[#f7c948]"] {
+.light .startup-state-shell [class~="text-[#8ecbff]"] {
   color: var(--app-gold-text) !important;
 }
 
-.light .startup-state-shell [class~="border-[#f7c948]"],
-.light .startup-state-shell [class~="border-[#f7c948]/35"],
-.light .startup-state-shell [class~="border-[#f7c948]/45"],
-.light .startup-state-shell [class~="border-[#f7c948]/50"],
-.light .startup-state-shell [class~="border-[#f7c948]/60"],
-.light .startup-state-shell [class~="border-[#f7c948]/70"],
-.light .startup-state-shell [class~="border-[#f7c948]/80"] {
+.light .startup-state-shell [class~="border-[#8ecbff]"],
+.light .startup-state-shell [class~="border-[#8ecbff]/35"],
+.light .startup-state-shell [class~="border-[#8ecbff]/45"],
+.light .startup-state-shell [class~="border-[#8ecbff]/50"],
+.light .startup-state-shell [class~="border-[#8ecbff]/60"],
+.light .startup-state-shell [class~="border-[#8ecbff]/70"],
+.light .startup-state-shell [class~="border-[#8ecbff]/80"] {
   border-color: var(--app-gold-border) !important;
 }
 
-.light .startup-state-shell [class~="bg-[#f7c948]"],
-.light .startup-state-shell [class~="hover:bg-[#f7c948]"]:hover,
-.light .startup-state-shell [class~="hover:bg-[#ffd66e]"]:hover {
+.light .startup-state-shell [class~="bg-[#8ecbff]"],
+.light .startup-state-shell [class~="hover:bg-[#8ecbff]"]:hover,
+.light .startup-state-shell [class~="hover:bg-[#b9e1ff]"]:hover {
   background-color: var(--app-gold-fill) !important;
 }
 
-.light .startup-state-shell [class~="bg-[#f7c948]/5"],
-.light .startup-state-shell [class~="bg-[#f7c948]/10"],
-.light .startup-state-shell [class~="hover:bg-[#f7c948]/5"]:hover,
-.light .startup-state-shell [class~="hover:bg-[#f7c948]/10"]:hover {
+.light .startup-state-shell [class~="bg-[#8ecbff]/5"],
+.light .startup-state-shell [class~="bg-[#8ecbff]/10"],
+.light .startup-state-shell [class~="hover:bg-[#8ecbff]/5"]:hover,
+.light .startup-state-shell [class~="hover:bg-[#8ecbff]/10"]:hover {
   background-color: var(--app-gold-soft) !important;
 }
 
-.light .startup-state-shell [class~="hover:text-[#f7c948]"]:hover {
+.light .startup-state-shell [class~="hover:text-[#8ecbff]"]:hover {
   color: var(--app-gold-text) !important;
 }
 
-.light .startup-state-shell [class~="text-[#63d2c6]"] {
+.light .startup-state-shell [class~="text-[#5f95c8]"] {
   color: var(--app-cyan-text) !important;
 }
 
-.light .startup-state-shell [class~="fill-[#63d2c6]"] {
+.light .startup-state-shell [class~="text-[#d7ecff]"] {
+  color: var(--app-cyan-text) !important;
+}
+
+.light .startup-state-shell [class~="fill-[#5f95c8]"] {
   fill: var(--app-cyan-text) !important;
 }
 
-.light .startup-state-shell [class~="border-[#63d2c6]"],
-.light .startup-state-shell [class~="border-[#63d2c6]/40"],
-.light .startup-state-shell [class~="border-[#63d2c6]/45"],
-.light .startup-state-shell [class~="border-[#63d2c6]/50"],
-.light .startup-state-shell [class~="border-[#63d2c6]/60"] {
+.light .startup-state-shell [class~="border-[#5f95c8]"],
+.light .startup-state-shell [class~="border-[#5f95c8]/40"],
+.light .startup-state-shell [class~="border-[#5f95c8]/45"],
+.light .startup-state-shell [class~="border-[#5f95c8]/50"],
+.light .startup-state-shell [class~="border-[#5f95c8]/60"] {
   border-color: var(--app-cyan-border) !important;
 }
 
-.light .startup-state-shell [class~="bg-[#63d2c6]"],
-.light .startup-state-shell [class~="hover:bg-[#63d2c6]"]:hover {
+.light .startup-state-shell [class~="bg-[#5f95c8]"],
+.light .startup-state-shell [class~="hover:bg-[#5f95c8]"]:hover {
   background-color: var(--app-cyan-fill) !important;
 }
 
-.light .startup-state-shell [class~="bg-[#63d2c6]/10"],
-.light .startup-state-shell [class~="hover:bg-[#63d2c6]/10"]:hover {
+.light .startup-state-shell [class~="bg-[#5f95c8]/10"],
+.light .startup-state-shell [class~="bg-[#5f95c8]/16"],
+.light .startup-state-shell [class~="hover:bg-[#5f95c8]/10"]:hover {
   background-color: var(--app-cyan-soft) !important;
 }
 
-.light .startup-state-shell [class~="text-[#ff8a4c]"],
-.light .startup-state-shell [class~="text-[#ffb08a]"] {
+.light .startup-state-shell [class~="text-[#a9bed3]"],
+.light .startup-state-shell [class~="text-[#d8e8f7]"] {
   color: var(--app-orange-text) !important;
 }
 
-.light .startup-state-shell [class~="border-[#ff8a4c]/30"],
-.light .startup-state-shell [class~="border-[#ff8a4c]/40"],
-.light .startup-state-shell [class~="border-[#ff8a4c]/50"],
-.light .startup-state-shell [class~="border-[#ff8a4c]/60"] {
+.light .startup-state-shell [class~="border-[#a9bed3]/30"],
+.light .startup-state-shell [class~="border-[#a9bed3]/40"],
+.light .startup-state-shell [class~="border-[#a9bed3]/50"],
+.light .startup-state-shell [class~="border-[#a9bed3]/60"] {
   border-color: var(--app-orange-border) !important;
 }
 
-.light .startup-state-shell [class~="bg-[#ff8a4c]/10"] {
+.light .startup-state-shell [class~="bg-[#a9bed3]/10"] {
   background-color: var(--app-orange-soft) !important;
 }
 
-.light .startup-state-shell [class~="text-[#ff4f45]"] {
+.light .startup-state-shell [class~="text-[#d6687a]"] {
   color: var(--app-red-text) !important;
 }
 
-.light .startup-state-shell [class~="bg-[#ff4f45]"] {
+.light .startup-state-shell [class~="bg-[#d6687a]"] {
   background-color: var(--app-red-fill) !important;
 }
 
 .maplibregl-ctrl-bottom-left,
 .maplibregl-ctrl-bottom-right {
-  color: rgb(203 213 225);
+  color: var(--app-text-soft);
 }
 
 .maplibregl-ctrl-group {
   border-radius: 0;
   overflow: hidden;
-  border: 1px solid rgb(255 255 255 / 16%);
-  background: rgb(7 16 21 / 90%);
+  border: 1px solid var(--app-border-strong);
+  background: color-mix(in srgb, var(--app-bg) 90%, transparent);
 }
 
 .maplibregl-ctrl-group:not(:empty) {
@@ -861,11 +943,11 @@
 }
 
 .maplibregl-ctrl-group button {
-  color: rgb(226 232 240);
+  color: var(--app-text);
 }
 
 .maplibregl-ctrl-group button + button {
-  border-top-color: rgb(255 255 255 / 16%) !important;
+  border-top-color: var(--app-border-strong) !important;
 }
 
 .maplibregl-ctrl button .maplibregl-ctrl-icon {
@@ -874,24 +956,28 @@
 
 .maplibregl-ctrl button:not(:disabled):hover,
 .maplibregl-ctrl button:not(:disabled):active {
-  background-color: rgb(255 255 255 / 9%) !important;
+  background-color: var(--app-panel-strong) !important;
 }
 
 .maplibregl-ctrl-attrib {
-  border: 1px solid rgb(255 255 255 / 14%);
-  background: rgb(7 16 21 / 80%) !important;
-  color: rgb(203 213 225) !important;
+  border: 1px solid var(--app-border);
+  background: color-mix(in srgb, var(--app-bg) 80%, transparent) !important;
+  color: var(--app-text-soft) !important;
 }
 
 .maplibregl-ctrl-attrib a {
-  color: rgb(226 232 240) !important;
+  color: var(--app-text) !important;
 }
 
 .maplibregl-ctrl-scale {
-  border-color: rgb(226 232 240) !important;
+  border-color: var(--app-text) !important;
   border-top-color: transparent !important;
-  background-color: rgb(7 16 21 / 78%) !important;
-  color: rgb(226 232 240) !important;
+  background-color: color-mix(
+    in srgb,
+    var(--app-bg) 78%,
+    transparent
+  ) !important;
+  color: var(--app-text) !important;
 }
 
 .light .maplibregl-ctrl-bottom-left,
@@ -900,14 +986,14 @@
 }
 
 .light .maplibregl-ctrl-group {
-  border-color: rgb(20 29 39 / 24%);
-  background: rgb(250 248 241 / 94%);
+  border-color: var(--app-border-strong);
+  background: color-mix(in srgb, var(--app-header) 94%, transparent);
 }
 
 .light .maplibregl-ctrl-group:not(:empty) {
   box-shadow:
-    0 0 0 1px rgb(20 29 39 / 16%),
-    0 12px 26px rgb(20 29 39 / 14%) !important;
+    0 0 0 1px rgb(9 22 36 / 16%),
+    0 12px 26px rgb(9 22 36 / 14%) !important;
 }
 
 .light .maplibregl-ctrl-group button {
@@ -915,7 +1001,7 @@
 }
 
 .light .maplibregl-ctrl-group button + button {
-  border-top-color: rgb(20 29 39 / 18%) !important;
+  border-top-color: var(--app-border) !important;
 }
 
 .light .maplibregl-ctrl button .maplibregl-ctrl-icon {
@@ -925,14 +1011,14 @@
 
 .light .maplibregl-ctrl button:not(:disabled):hover,
 .light .maplibregl-ctrl button:not(:disabled):active {
-  background-color: rgb(20 29 39 / 7%) !important;
+  background-color: var(--app-panel-strong) !important;
 }
 
 .light .maplibregl-ctrl-attrib {
-  border-color: rgb(20 29 39 / 18%);
-  background: rgb(250 248 241 / 88%) !important;
+  border-color: var(--app-border);
+  background: color-mix(in srgb, var(--app-header) 88%, transparent) !important;
   color: var(--app-text-soft) !important;
-  box-shadow: 0 8px 18px rgb(20 29 39 / 10%);
+  box-shadow: 0 8px 18px rgb(9 22 36 / 10%);
 }
 
 .light .maplibregl-ctrl-attrib a {
@@ -940,12 +1026,20 @@
 }
 
 .light .maplibregl-ctrl-attrib-button {
-  background-color: rgb(250 248 241 / 88%) !important;
+  background-color: color-mix(
+    in srgb,
+    var(--app-header) 88%,
+    transparent
+  ) !important;
 }
 
 .light .maplibregl-ctrl-scale {
-  border-color: rgb(20 29 39 / 72%) !important;
+  border-color: rgb(9 22 36 / 72%) !important;
   border-top-color: transparent !important;
-  background-color: rgb(250 248 241 / 84%) !important;
+  background-color: color-mix(
+    in srgb,
+    var(--app-header) 84%,
+    transparent
+  ) !important;
   color: var(--app-text) !important;
 }

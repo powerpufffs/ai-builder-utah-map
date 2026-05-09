@@ -116,7 +116,12 @@ function parseArgs(argv: string[]): CliOptions {
 function applyArg(options: CliOptions, key: string, value: string): CliOptions {
   switch (key) {
     case "--provider":
-      if (value === "serper" || value === "exa" || value === "gdelt") {
+      if (
+        value === "serper" ||
+        value === "exa" ||
+        value === "google-news" ||
+        value === "gdelt"
+      ) {
         return { ...options, provider: value };
       }
       return options;
@@ -196,7 +201,7 @@ function resolveProvider(provider?: ProviderName): ProviderName {
     return "exa";
   }
 
-  return "gdelt";
+  return "google-news";
 }
 
 function defaultConcurrency(provider: ProviderName) {
@@ -206,7 +211,9 @@ function defaultConcurrency(provider: ProviderName) {
     case "exa":
       return Math.min(cpuWeighted, 12);
     case "gdelt":
-      return Math.min(cpuWeighted, 16);
+      return 1;
+    case "google-news":
+      return Math.min(cpuWeighted, 10);
     case "serper":
       return Math.min(cpuWeighted, 24);
     default:

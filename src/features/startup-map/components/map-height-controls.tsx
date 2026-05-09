@@ -62,7 +62,7 @@ export function MapHeightControls({
         {metric === "none" ? (
           <Box className="size-4 text-slate-500" />
         ) : (
-          <Layers3 className="size-4 text-[#63d2c6]" />
+          <Layers3 className="size-4 text-[#5f95c8]" />
         )}
       </div>
 
@@ -81,8 +81,8 @@ export function MapHeightControls({
               className={[
                 "startup-meta min-h-9 border px-3 py-2 text-left transition",
                 active
-                  ? "border-[#63d2c6] bg-[#63d2c6]/16 text-[#8ff4eb]"
-                  : "border-white/10 bg-white/[0.035] text-slate-400 hover:border-[#63d2c6]/70 hover:text-white",
+                  ? "border-[#5f95c8] bg-[#5f95c8]/16 text-[#d7ecff]"
+                  : "border-white/10 bg-white/[0.035] text-slate-400 hover:border-[#5f95c8]/70 hover:text-white",
               ].join(" ")}
               key={option.value}
               type="button"
@@ -91,7 +91,7 @@ export function MapHeightControls({
               <span className="flex items-center justify-between gap-2">
                 {option.label}
                 {pending ? (
-                  <span className="text-[10px] leading-none text-[#ff8a4c]">
+                  <span className="text-[10px] leading-none text-[#a9bed3]">
                     PENDING
                   </span>
                 ) : null}
@@ -107,11 +107,11 @@ export function MapHeightControls({
             <BarChart3 className="size-3" />
             Height multiplier
           </span>
-          <span className="text-[#f7c948]">{normalizedScale}x</span>
+          <span className="text-[#8ecbff]">{normalizedScale}x</span>
         </span>
         <input
           aria-label="Map height multiplier"
-          className="mt-3 h-2 w-full cursor-pointer accent-[#f7c948]"
+          className="mt-3 h-2 w-full cursor-pointer accent-[#8ecbff]"
           disabled={tuningDisabled}
           max={startupMapHeightScale.max}
           min={startupMapHeightScale.min}
@@ -123,7 +123,7 @@ export function MapHeightControls({
       </div>
 
       <div className="mt-4 border-t border-white/10 pt-4">
-        <p className="startup-kicker text-[#ff8a4c]">Temporary visual tuning</p>
+        <p className="startup-kicker text-[#a9bed3]">Temporary visual tuning</p>
         <div className="mt-3 space-y-4">
           <TuningSlider
             disabled={tuningDisabled}
@@ -156,6 +156,16 @@ export function MapHeightControls({
             onChange={(cellSize) => onCliffTuningChange({ cellSize })}
           />
           <TuningSlider
+            disabled={false}
+            label="Circle size"
+            max={startupMapCliffTuningRanges.markerScale.max}
+            min={startupMapCliffTuningRanges.markerScale.min}
+            step={startupMapCliffTuningRanges.markerScale.step}
+            value={normalizedCliffTuning.markerScale}
+            valueLabel={`${normalizedCliffTuning.markerScale.toFixed(2)}x`}
+            onChange={(markerScale) => onCliffTuningChange({ markerScale })}
+          />
+          <TuningSlider
             disabled={tuningDisabled}
             label="Vertical squash"
             max={startupMapCliffTuningRanges.verticalDamping.max}
@@ -174,7 +184,7 @@ export function MapHeightControls({
         Heights render as packed hex cliffs so outliers stay readable.
       </p>
       {pendingMetric ? (
-        <p className="startup-body-compact mt-2 border border-[#ff8a4c]/30 bg-[#ff8a4c]/10 px-3 py-2 text-[#ffb08a]">
+        <p className="startup-body-compact mt-2 border border-[#a9bed3]/30 bg-[#a9bed3]/10 px-3 py-2 text-[#d8e8f7]">
           This metric is wired, but no sourced observations are loaded yet.
         </p>
       ) : null}
@@ -205,11 +215,11 @@ function TuningSlider({
     <div>
       <span className="startup-kicker flex items-center justify-between text-slate-500">
         <span>{label}</span>
-        <span className="text-[#f7c948]">{valueLabel}</span>
+        <span className="text-[#8ecbff]">{valueLabel}</span>
       </span>
       <input
         aria-label={label}
-        className="mt-2 h-2 w-full cursor-pointer accent-[#63d2c6]"
+        className="mt-2 h-2 w-full cursor-pointer accent-[#5f95c8]"
         disabled={disabled}
         max={max}
         min={min}

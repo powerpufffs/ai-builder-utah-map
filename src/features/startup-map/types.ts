@@ -17,11 +17,34 @@ export type StartupMapStage = {
   slug: string;
 };
 
+export type StartupProfileCompletenessItem = {
+  key: string;
+  label: string;
+  weight: number;
+};
+
+export type StartupProfileCompletenessLevel =
+  | "seed"
+  | "needs_update"
+  | "strong"
+  | "investor_ready";
+
+export type StartupProfileCompleteness = {
+  completedWeight: number;
+  level: StartupProfileCompletenessLevel;
+  missing: StartupProfileCompletenessItem[];
+  nextAction: string;
+  score: number;
+  stale: StartupProfileCompletenessItem[];
+  totalWeight: number;
+};
+
 export type StartupMapCompany = {
   id: string;
   slug: string;
   name: string;
   description: string | null;
+  logoUrl: string | null;
   websiteUrl: string | null;
   linkedinUrl: string | null;
   yearFounded: number | null;
@@ -33,8 +56,12 @@ export type StartupMapCompany = {
   fundingTotalUsd: number | null;
   lifecycleStatus: string;
   hiringStatus: string;
+  hiringVerifiedAt: string | null;
+  hiringExpiresAt: string | null;
+  claimedAt: string | null;
   verificationStatus: string;
   lastConfirmedAt: string | null;
+  profileCompleteness: StartupProfileCompleteness;
   revenueUsd: number | null;
   city: string | null;
   county: string | null;
@@ -84,6 +111,17 @@ export type StartupTimelineEvent = {
   verificationStatus: string;
   sourceKind: "company_event" | "profile_field";
   sourceLabel: string;
+  sources: StartupTimelineEventSource[];
+};
+
+export type StartupTimelineEventSource = {
+  id: string;
+  title: string | null;
+  publisher: string | null;
+  url: string | null;
+  publishedAt: string | null;
+  quote: string | null;
+  confidenceScore: number;
 };
 
 export type StartupTimelineYearBucket = {

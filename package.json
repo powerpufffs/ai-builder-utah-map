@@ -27,6 +27,8 @@
     "db:studio": "drizzle-kit studio",
     "db:check": "drizzle-kit check",
     "db:enrich:news": "tsx scripts/enrich-news.ts",
+    "db:enrich:logos": "tsx scripts/enrich-logos.ts",
+    "db:promote:events": "tsx scripts/promote-enriched-events.ts",
     "db:seed:map-csv": "tsx scripts/seed-map-csv.ts",
     "repo:whitespace": "git diff --check",
     "audit:prod": "pnpm audit --prod",

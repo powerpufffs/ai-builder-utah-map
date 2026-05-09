@@ -6,140 +6,34 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { AddBusinessDialog } from "./add-business-dialog";
 import { AdminView } from "./admin-view";
 import { CommandPalette } from "./command-palette";
-import { DeckMap, type CameraState } from "./deck-map";
+import {
+  DeckMap,
+  type CameraState,
+  type CompanyFlyToRequest,
+} from "./deck-map";
 import { FilterPanel } from "./filter-panel";
 import { MapHeader } from "./map-header";
 import { ProfilePanel } from "./profile-panel";
+import { ProfilesView } from "./profiles-view";
+import {
+  buildMapDataUrl,
+  EMPTY_COMPANIES,
+  EMPTY_FACETS,
+  EMPTY_TIMELINE_EVENTS,
+  fetchMapData,
+  replaceCameraUrl,
+  toggleValue,
+} from "./startup-map-app-utils";
 import { TimelineRail } from "./timeline-rail";
 import { TimelineView } from "./timeline-view";
 import {
   normalizeMapHeightScale,
   type StartupMapHeightMetric,
 } from "../map-visualization";
-import { startupMapResponseSchema } from "../schemas";
 import { startupMapUrlParsers } from "../url-state";
 import { useCliffTuning } from "../use-cliff-tuning";
 import type { StartupMapFilterKey } from "../filter-options";
-import type {
-  StartupMapCompany,
-  StartupMapResponse,
-  StartupMapView,
-  StartupTimelineEvent,
-} from "../types";
-
-const EMPTY_COMPANIES: StartupMapCompany[] = [];
-const EMPTY_TIMELINE_EVENTS: StartupTimelineEvent[] = [];
-const EMPTY_FACETS: StartupMapResponse["facets"] = {
-  counties: [],
-  founded: [],
-  funding: [],
-  headcounts: [],
-  lifecycles: [],
-  revenue: [],
-  sectors: [],
-  signals: [],
-  stages: [],
-};
-
-const cameraUrlKeys = ["bearing", "lat", "lng", "pitch", "z"] as const;
-
-function buildMapDataUrl(state: {
-  county: string[];
-  founded: string[];
-  funding: string[];
-  headcount: string[];
-  lifecycle: string[];
-  q: string;
-  revenue: string[];
-  sector: string[];
-  signal: string[];
-  stage: string[];
-}) {
-  const params = new URLSearchParams();
-
-  if (state.q) {
-    params.set("q", state.q);
-  }
-
-  for (const sector of state.sector) {
-    params.append("sector", sector);
-  }
-
-  for (const stage of state.stage) {
-    params.append("stage", stage);
-  }
-
-  for (const county of state.county) {
-    params.append("county", county);
-  }
-
-  for (const headcount of state.headcount) {
-    params.append("headcount", headcount);
-  }
-
-  for (const founded of state.founded) {
-    params.append("founded", founded);
-  }
-
-  for (const lifecycle of state.lifecycle) {
-    params.append("lifecycle", lifecycle);
-  }
-
-  for (const signal of state.signal) {
-    params.append("signal", signal);
-  }
-
-  for (const revenue of state.revenue) {
-    params.append("revenue", revenue);
-  }
-
-  for (const funding of state.funding) {
-    params.append("funding", funding);
-  }
-
-  return `/api/map/companies?${params.toString()}`;
-}
-
-async function fetchMapData(url: string) {
-  const response = await fetch(url, { cache: "no-store" });
-
-  if (!response.ok) {
-    throw new Error(`Map data request failed with ${response.status}`);
-  }
-
-  return startupMapResponseSchema.parse(await response.json());
-}
-
-function toggleValue(activeValues: string[], value: string) {
-  if (activeValues.includes(value)) {
-    return activeValues.filter((activeValue) => activeValue !== value);
-  }
-
-  return [...activeValues, value];
-}
-
-function renderRelativeUrl(url: URL) {
-  const search = url.searchParams.toString().replaceAll("%2C", ",");
-
-  return `${url.pathname}${search ? `?${search}` : ""}${url.hash}`;
-}
-
-function replaceCameraUrl(camera: CameraState) {
-  const url = new URL(window.location.href);
-
-  for (const key of cameraUrlKeys) {
-    url.searchParams.set(key, camera[key].toString());
-  }
-
-  // Map panning is high-frequency UI state. Bypass Next/nuqs history patches so
-  // the address bar stays shareable without forcing the whole app to reconcile.
-  window.History.prototype.replaceState.call(
-    window.history,
-    window.history.state,
-    "",
-    renderRelativeUrl(url),
-  );
-}
+import type { StartupMapView } from "../types";
 
 export function StartupMapApp() {
   const [urlState, setUrlState] = useQueryStates(startupMapUrlParsers, {
@@ -152,6 +46,7 @@ export function StartupMapApp() {
     bearing,
     cliffCellSize,
     cliffHexRadius,
+    cliffMarkerScale,
     cliffTowerCount,
     cliffVerticalDamping,
     county,
@@ -172,9 +67,12 @@ export function StartupMapApp() {
     z,
   } = urlState;
   const [copied, setCopied] = useState(false);
+  const [companyFlyToRequest, setCompanyFlyToRequest] =
+    useState<CompanyFlyToRequest | null>(null);
   const [isAddBusinessOpen, setIsAddBusinessOpen] = useState(false);
   const [isCommandOpen, setIsCommandOpen] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [profileAttentionKey, setProfileAttentionKey] = useState(0);
   const apiUrl = useMemo(
     () =>
       buildMapDataUrl({
@@ -249,6 +147,7 @@ export function StartupMapApp() {
   const { cliffTuning, handleCliffTuningChange } = useCliffTuning({
     cellSize: cliffCellSize,
     hexRadius: cliffHexRadius,
+    markerScale: cliffMarkerScale,
     setUrlState,
     towerCount: cliffTowerCount,
     verticalDamping: cliffVerticalDamping,
@@ -286,6 +185,26 @@ export function StartupMapApp() {
     (companySlug: string) =>
       void setUrlState({ company: companySlug }, { history: "push" }),
     [setUrlState],
+  );
+  const handleCommandSelectCompany = useCallback(
+    (companySlug: string) => {
+      setCompanyFlyToRequest((current) => ({
+        sequence: (current?.sequence ?? 0) + 1,
+        slug: companySlug,
+      }));
+      setProfileAttentionKey((current) => current + 1);
+      void setUrlState(
+        {
+          company: companySlug,
+          view:
+            urlState.view === "admin" || urlState.view === "timeline"
+              ? "map"
+              : urlState.view,
+        },
+        { history: "push" },
+      );
+    },
+    [setUrlState, urlState.view],
   );
   const handleSelectMapCompany = useCallback(
     (company: (typeof companies)[number]) => handleSelectCompany(company.slug),
@@ -384,8 +303,8 @@ export function StartupMapApp() {
 
     if (mapQuery.isError) {
       return (
-        <div className="grid h-full place-items-center bg-[#071015] p-8">
-          <div className="max-w-md border border-[#b84a2b]/50 bg-[#1a0d0a] p-6 text-sm text-[#ffd6c8]">
+        <div className="grid h-full place-items-center bg-[#050b12] p-8">
+          <div className="max-w-md border border-[#375a78]/50 bg-[#07131f] p-6 text-sm text-[#d8e8f7]">
             Map data is unavailable.
           </div>
         </div>
@@ -393,7 +312,7 @@ export function StartupMapApp() {
     }
 
     if (!mapQuery.data) {
-      return <div className="h-full bg-[#071015]" />;
+      return <div className="h-full bg-[#050b12]" />;
     }
 
     if (urlState.view === "timeline") {
@@ -408,10 +327,21 @@ export function StartupMapApp() {
       );
     }
 
+    if (urlState.view === "profiles") {
+      return (
+        <ProfilesView
+          data={mapQuery.data}
+          selectedCompanySlug={urlState.company}
+          onSelectCompany={handleSelectCompany}
+        />
+      );
+    }
+
     return (
       <DeckMap
         cliffTuning={cliffTuning}
         companies={companies}
+        flyToRequest={companyFlyToRequest}
         heightMetric={heightMetric}
         heightScale={normalizedHeightScale}
         initialCamera={cameraFromUrl}
@@ -423,10 +353,11 @@ export function StartupMapApp() {
   }
 
   const showMapChrome = urlState.view !== "admin";
-  const showTimelineRail = urlState.view !== "admin";
+  const showTimelineRail =
+    urlState.view !== "admin" && urlState.view !== "profiles";
 
   return (
-    <main className="startup-state-shell flex h-screen w-screen min-h-[760px] flex-col overflow-hidden bg-[#071015] text-slate-100 max-lg:h-auto max-lg:min-h-screen max-lg:overflow-y-auto">
+    <main className="startup-state-shell flex h-screen w-screen min-h-[760px] flex-col overflow-hidden bg-[#050b12] text-slate-100 max-lg:h-auto max-lg:min-h-screen max-lg:overflow-y-auto">
       <MapHeader
         copied={copied}
         q={urlState.q}
@@ -453,6 +384,9 @@ export function StartupMapApp() {
             facets={mapQuery.data.facets}
             heightMetric={heightMetric}
             heightScale={normalizedHeightScale}
+            showMapHeightControls={
+              urlState.view === "map" || urlState.view === "graph"
+            }
             state={filterState}
             totalCompanies={mapQuery.data.summary.totalCompanies}
             visibleCompanies={mapQuery.data.summary.visibleCompanies}
@@ -463,7 +397,7 @@ export function StartupMapApp() {
             onToggleArray={handleToggleArray}
           />
         ) : showMapChrome ? (
-          <div className="border-r border-white/10 bg-[#071015]" />
+          <div className="border-r border-white/10 bg-[#050b12]" />
         ) : null}
 
         <div
@@ -478,8 +412,8 @@ export function StartupMapApp() {
         >
           {renderWorkspace()}
           {showMapChrome && mapQuery.isPending ? (
-            <div className="absolute inset-0 grid place-items-center bg-[#071015]/80">
-              <div className="border border-white/10 bg-[#071015] px-5 py-3 font-mono text-sm text-[#f7c948]">
+            <div className="absolute inset-0 grid place-items-center bg-[#050b12]/80">
+              <div className="border border-white/10 bg-[#050b12] px-5 py-3 font-mono text-sm text-[#8ecbff]">
                 Loading map data
               </div>
             </div>
@@ -493,6 +427,7 @@ export function StartupMapApp() {
             }
             company={selectedCompany}
             fallbackCompany={companies[0] ?? null}
+            attentionKey={profileAttentionKey}
             timelineEvents={
               mapQuery.data?.timeline.events ?? EMPTY_TIMELINE_EVENTS
             }
@@ -530,7 +465,7 @@ export function StartupMapApp() {
         onOpenChange={setIsCommandOpen}
         onResetCamera={handleResetCamera}
         onSearchSubmit={handleSearchChange}
-        onSelectCompany={handleSelectCompany}
+        onSelectCompany={handleCommandSelectCompany}
         onToggleFacet={handleCommandToggleFacet}
         onViewChange={handleViewChange}
         onYearChange={handleYearChange}

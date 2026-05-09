@@ -10,6 +10,7 @@ type SetStartupMapUrlState = (state: Partial<StartupMapUrlState>) => unknown;
 type UseCliffTuningInput = {
   cellSize: number;
   hexRadius: number;
+  markerScale: number;
   setUrlState: SetStartupMapUrlState;
   towerCount: number;
   verticalDamping: number;
@@ -18,6 +19,7 @@ type UseCliffTuningInput = {
 export function useCliffTuning({
   cellSize,
   hexRadius,
+  markerScale,
   setUrlState,
   towerCount,
   verticalDamping,
@@ -27,10 +29,11 @@ export function useCliffTuning({
       normalizeCliffTuning({
         cellSize,
         hexRadius,
+        markerScale,
         towerCount,
         verticalDamping,
       }),
-    [cellSize, hexRadius, towerCount, verticalDamping],
+    [cellSize, hexRadius, markerScale, towerCount, verticalDamping],
   );
 
   const handleCliffTuningChange = useCallback(
@@ -43,6 +46,7 @@ export function useCliffTuning({
       void setUrlState({
         cliffCellSize: normalized.cellSize,
         cliffHexRadius: normalized.hexRadius,
+        cliffMarkerScale: normalized.markerScale,
         cliffTowerCount: normalized.towerCount,
         cliffVerticalDamping: normalized.verticalDamping,
       });

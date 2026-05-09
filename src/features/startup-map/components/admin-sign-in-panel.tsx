@@ -39,14 +39,14 @@ export function AdminSignInPanel({
   });
 
   return (
-    <div className="grid h-full min-h-[720px] place-items-center bg-[#071015] p-8">
+    <div className="grid h-full min-h-[720px] place-items-center bg-[#050b12] p-8">
       <div className="w-full max-w-lg border border-white/10 bg-white/[0.035] p-7">
         <div className="flex items-start gap-4">
-          <div className="grid size-11 shrink-0 place-items-center border border-[#63d2c6]/50 bg-[#63d2c6]/10 text-[#63d2c6]">
+          <div className="grid size-11 shrink-0 place-items-center border border-[#5f95c8]/50 bg-[#5f95c8]/10 text-[#5f95c8]">
             <ShieldCheck className="size-5" />
           </div>
           <div>
-            <p className="startup-kicker text-[#63d2c6]">Admin auth</p>
+            <p className="startup-kicker text-[#5f95c8]">Admin auth</p>
             <h1 className="mt-3 font-heading text-3xl font-semibold uppercase text-white">
               Verify workspace access
             </h1>
@@ -59,7 +59,7 @@ export function AdminSignInPanel({
         </div>
 
         {isSignedIn ? (
-          <div className="mt-6 border border-[#ff8a4c]/40 bg-[#ff8a4c]/10 px-4 py-3 font-mono text-xs text-[#ff8a4c]">
+          <div className="mt-6 border border-[#a9bed3]/40 bg-[#a9bed3]/10 px-4 py-3 font-mono text-xs text-[#a9bed3]">
             Signed in as {userEmail}. Ask an owner to add this email, or sign
             out and use an authorized account.
           </div>
@@ -74,7 +74,7 @@ export function AdminSignInPanel({
             <label className="block">
               <span className="startup-label text-slate-500">Admin email</span>
               <input
-                className="mt-2 h-12 w-full border border-white/10 bg-white/[0.04] px-3 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-[#63d2c6]"
+                className="mt-2 h-12 w-full border border-white/10 bg-white/[0.04] px-3 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-[#5f95c8]"
                 placeholder="you@startupstate.utah.gov"
                 type="email"
                 value={email}
@@ -82,7 +82,7 @@ export function AdminSignInPanel({
               />
             </label>
             <button
-              className="startup-action-label mt-4 inline-flex h-12 w-full items-center justify-center gap-2 bg-[#f7c948] px-4 text-[#071015] transition hover:bg-[#ffd66e] disabled:opacity-60"
+              className="startup-action-label mt-4 inline-flex h-12 w-full items-center justify-center gap-2 bg-[#8ecbff] px-4 text-[#050b12] transition hover:bg-[#b9e1ff] disabled:opacity-60"
               disabled={signInMutation.isPending}
               type="submit"
             >
@@ -93,20 +93,20 @@ export function AdminSignInPanel({
         )}
 
         {sentTo ? (
-          <div className="startup-body-compact mt-4 border border-[#63d2c6]/40 bg-[#63d2c6]/10 px-4 py-3 text-[#63d2c6]">
+          <div className="startup-body-compact mt-4 border border-[#5f95c8]/40 bg-[#5f95c8]/10 px-4 py-3 text-[#5f95c8]">
             Sign-in link sent to {sentTo}. In local development, the link is
             also printed in the Next.js server logs.
           </div>
         ) : null}
         {signInMutation.isError ? (
-          <div className="startup-body-compact mt-4 border border-[#ff4f45]/40 bg-[#ff4f45]/10 px-4 py-3 text-[#ff4f45]">
+          <div className="startup-body-compact mt-4 border border-[#d6687a]/40 bg-[#d6687a]/10 px-4 py-3 text-[#d6687a]">
             {signInMutation.error.message}
           </div>
         ) : null}
 
         {isSignedIn ? (
           <button
-            className="startup-action-label mt-5 inline-flex h-11 w-full items-center justify-center gap-2 border border-white/10 px-4 text-slate-300 transition hover:border-[#ff8a4c]/60 hover:text-[#ff8a4c]"
+            className="startup-action-label mt-5 inline-flex h-11 w-full items-center justify-center gap-2 border border-white/10 px-4 text-slate-300 transition hover:border-[#a9bed3]/60 hover:text-[#a9bed3]"
             type="button"
             onClick={() => {
               void authClient.signOut({

@@ -29,12 +29,12 @@ export function formatAdminDate(value: string | null) {
 export function StatusPill({ status }: { status: SubmissionStatus }) {
   const className =
     status === "approved"
-      ? "border-[#63d2c6]/50 bg-[#63d2c6]/10 text-[#63d2c6]"
+      ? "border-[#5f95c8]/50 bg-[#5f95c8]/10 text-[#5f95c8]"
       : status === "pending"
-        ? "border-[#f7c948]/50 bg-[#f7c948]/10 text-[#f7c948]"
+        ? "border-[#8ecbff]/50 bg-[#8ecbff]/10 text-[#8ecbff]"
         : status === "needs_info"
-          ? "border-[#8ab4ff]/50 bg-[#8ab4ff]/10 text-[#8ab4ff]"
-          : "border-[#ff8a4c]/50 bg-[#ff8a4c]/10 text-[#ff8a4c]";
+          ? "border-[#8ecbff]/50 bg-[#8ecbff]/10 text-[#8ecbff]"
+          : "border-[#a9bed3]/50 bg-[#a9bed3]/10 text-[#a9bed3]";
 
   return (
     <span className={cn("border px-2 py-1 font-mono text-[10px]", className)}>
@@ -105,7 +105,7 @@ export function SubmissionQueue({
             <button
               className={cn(
                 "block w-full border-b border-white/10 px-5 py-4 text-left transition",
-                active ? "bg-[#f7c948]/10" : "hover:bg-white/[0.035]",
+                active ? "bg-[#8ecbff]/10" : "hover:bg-white/[0.035]",
               )}
               key={submission.id}
               type="button"

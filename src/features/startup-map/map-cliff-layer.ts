@@ -29,6 +29,7 @@ export type StartupMapCliffColumn = {
 export type StartupMapCliffTuning = {
   cellSize: number;
   hexRadius: number;
+  markerScale: number;
   towerCount: number;
   verticalDamping: number;
 };
@@ -36,6 +37,7 @@ export type StartupMapCliffTuning = {
 export const startupMapCliffTuningDefaults = {
   cellSize: 1_700,
   hexRadius: 1,
+  markerScale: 1.12,
   towerCount: 9,
   verticalDamping: 0.68,
 } satisfies StartupMapCliffTuning;
@@ -43,6 +45,7 @@ export const startupMapCliffTuningDefaults = {
 export const startupMapCliffTuningRanges = {
   cellSize: { max: 3_000, min: 700, step: 100 },
   hexRadius: { max: 2.4, min: 0.1, step: 0.05 },
+  markerScale: { max: 1.8, min: 0.65, step: 0.05 },
   towerCount: { max: 9, min: 1, step: 1 },
   verticalDamping: { max: 1.25, min: 0.15, step: 0.05 },
 } as const;
@@ -301,6 +304,13 @@ export function normalizeCliffTuning(
       startupMapCliffTuningRanges.hexRadius.max,
       2,
     ),
+    markerScale: normalizeTuningValue(
+      tuning.markerScale ?? startupMapCliffTuningDefaults.markerScale,
+      startupMapCliffTuningDefaults.markerScale,
+      startupMapCliffTuningRanges.markerScale.min,
+      startupMapCliffTuningRanges.markerScale.max,
+      2,
+    ),
     towerCount: normalizeTuningValue(
       tuning.towerCount ?? startupMapCliffTuningDefaults.towerCount,
       startupMapCliffTuningDefaults.towerCount,
@@ -381,10 +391,6 @@ export function buildCliffCells(
   for (const company of companies) {
     const companyElevation = elevationForCompany(company, metric);
 
-    if (companyElevation <= 0) {
-      continue;
-    }
-
     const point = companyToCliffPoint(company);
     const cellX = Math.round(point.x / cellSize);
     const cellY = Math.round(point.y / cellSize);
@@ -441,6 +447,14 @@ export function formatCliffValue(
   value: number,
   metric: StartupMapHeightMetric,
 ) {
+  if (metric === "none") {
+    return "Flat map";
+  }
+
+  if (value <= 0) {
+    return "No sourced height value";
+  }
+
   if (metric === "headcount") {
     return `${value.toLocaleString()} employees`;
   }

@@ -1,6 +1,6 @@
 import { eventTypeEnum } from "@/server/db/schema";
 
-export type ProviderName = "serper" | "exa" | "gdelt";
+export type ProviderName = "serper" | "exa" | "google-news" | "gdelt";
 export type QueryMode = "core" | "deep";
 export type EventType = (typeof eventTypeEnum.enumValues)[number];
 

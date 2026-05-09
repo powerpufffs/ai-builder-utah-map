@@ -172,6 +172,34 @@ export function CommandPalette({
     runCommand(() => onSearchSubmit(trimmedSearch));
   }
 
+  function renderCompanyItems() {
+    return companies.map((company) => (
+      <Command.Item
+        key={company.id}
+        keywords={companyKeywords(company)}
+        value={`Company ${company.name}`}
+        onSelect={() => runCommand(() => onSelectCompany(company.slug))}
+      >
+        <CompanyMark company={company} />
+        <div className="min-w-0 flex-1">
+          <p>{company.name}</p>
+          <span>
+            {[
+              company.stage?.name,
+              company.sectors[0]?.name,
+              locationLabel(company),
+            ]
+              .filter(Boolean)
+              .join(" / ") || "Utah startup"}
+          </span>
+        </div>
+        {company.slug === activeCompanySlug ? (
+          <Check className="size-4" />
+        ) : null}
+      </Command.Item>
+    ));
+  }
+
   return (
     <Command.Dialog
       className="startup-command"
@@ -194,7 +222,7 @@ export function CommandPalette({
       </DialogPrimitive.Description>
 
       <div className="startup-command-header">
-        <Search className="size-5 text-[#63d2c6]" />
+        <Search className="size-5 text-[#5f95c8]" />
         <Command.Input
           placeholder="Jump to a company, view, filter, or workflow"
           value={search}
@@ -220,7 +248,7 @@ export function CommandPalette({
       <Command.List className="startup-command-list">
         <Command.Empty>
           <div className="startup-command-empty">
-            <Sparkles className="size-5 text-[#f7c948]" />
+            <Sparkles className="size-5 text-[#8ecbff]" />
             <div>
               <p>No command match</p>
               <span>Try a company name, county, sector, or view.</span>
@@ -229,22 +257,28 @@ export function CommandPalette({
         </Command.Empty>
 
         {trimmedSearch ? (
-          <Command.Group heading="Search" forceMount>
-            <Command.Item
-              forceMount
-              value={`search ${trimmedSearch}`}
-              onSelect={handleSearchSubmit}
-            >
-              <CommandIcon icon={Search} />
-              <div className="min-w-0 flex-1">
-                <p>Search map for {trimmedSearch}</p>
-                <span>
-                  Filter visible companies and keep the URL shareable.
-                </span>
-              </div>
-              <CommandShortcut>Enter</CommandShortcut>
-            </Command.Item>
-          </Command.Group>
+          <>
+            <Command.Group heading="Companies">
+              {renderCompanyItems()}
+            </Command.Group>
+
+            <Command.Group heading="Search" forceMount>
+              <Command.Item
+                forceMount
+                value={`search ${trimmedSearch}`}
+                onSelect={handleSearchSubmit}
+              >
+                <CommandIcon icon={Search} />
+                <div className="min-w-0 flex-1">
+                  <p>Search map for {trimmedSearch}</p>
+                  <span>
+                    Filter visible companies and keep the URL shareable.
+                  </span>
+                </div>
+                <CommandShortcut>Enter</CommandShortcut>
+              </Command.Item>
+            </Command.Group>
+          </>
         ) : null}
 
         <Command.Group heading="Navigation">
@@ -346,33 +380,11 @@ export function CommandPalette({
           onToggleFacet={onToggleFacet}
         />
 
-        <Command.Group heading="Companies">
-          {companies.map((company) => (
-            <Command.Item
-              key={company.id}
-              keywords={companyKeywords(company)}
-              value={`Company ${company.name}`}
-              onSelect={() => runCommand(() => onSelectCompany(company.slug))}
-            >
-              <CompanyMark company={company} />
-              <div className="min-w-0 flex-1">
-                <p>{company.name}</p>
-                <span>
-                  {[
-                    company.stage?.name,
-                    company.sectors[0]?.name,
-                    locationLabel(company),
-                  ]
-                    .filter(Boolean)
-                    .join(" / ") || "Utah startup"}
-                </span>
-              </div>
-              {company.slug === activeCompanySlug ? (
-                <Check className="size-4" />
-              ) : null}
-            </Command.Item>
-          ))}
-        </Command.Group>
+        {trimmedSearch ? null : (
+          <Command.Group heading="Companies">
+            {renderCompanyItems()}
+          </Command.Group>
+        )}
       </Command.List>
 
       <div className="startup-command-footer">

@@ -125,7 +125,7 @@ function SubmissionDetail({
                 Decision note
               </span>
               <textarea
-                className="mt-2 min-h-24 w-full resize-y border border-white/10 bg-white/[0.04] px-3 py-3 text-sm text-white outline-none transition focus:border-[#63d2c6]"
+                className="mt-2 min-h-24 w-full resize-y border border-white/10 bg-white/[0.04] px-3 py-3 text-sm text-white outline-none transition focus:border-[#5f95c8]"
                 placeholder="Evidence checked, duplicate reason, or info needed."
                 value={decisionNote}
                 onChange={(event) => onDecisionNoteChange(event.target.value)}
@@ -219,10 +219,10 @@ function ReviewButton({
 }) {
   const className =
     tone === "yellow"
-      ? "bg-[#f7c948] text-[#071015] hover:bg-[#ffd66e]"
+      ? "bg-[#8ecbff] text-[#050b12] hover:bg-[#b9e1ff]"
       : tone === "blue"
-        ? "border border-[#8ab4ff]/60 text-[#8ab4ff] hover:bg-[#8ab4ff]/10"
-        : "border border-[#ff8a4c]/60 text-[#ff8a4c] hover:bg-[#ff8a4c]/10";
+        ? "border border-[#8ecbff]/60 text-[#8ecbff] hover:bg-[#8ecbff]/10"
+        : "border border-[#a9bed3]/60 text-[#a9bed3] hover:bg-[#a9bed3]/10";
 
   return (
     <button
@@ -328,8 +328,8 @@ export function AdminView({ onOpenAddBusiness }: AdminViewProps) {
 
   if (adminMeQuery.isPending) {
     return (
-      <div className="grid h-full min-h-[720px] place-items-center bg-[#071015]">
-        <div className="border border-white/10 bg-white/[0.035] px-5 py-3 font-mono text-sm text-[#f7c948]">
+      <div className="grid h-full min-h-[720px] place-items-center bg-[#050b12]">
+        <div className="border border-white/10 bg-white/[0.035] px-5 py-3 font-mono text-sm text-[#8ecbff]">
           Checking admin session
         </div>
       </div>
@@ -346,11 +346,11 @@ export function AdminView({ onOpenAddBusiness }: AdminViewProps) {
   }
 
   return (
-    <div className="h-full overflow-y-auto bg-[#071015]">
+    <div className="h-full overflow-y-auto bg-[#050b12]">
       <div className="border-b border-white/10 px-7 py-6">
         <div className="flex flex-wrap items-start justify-between gap-5">
           <div>
-            <p className="font-mono text-xs font-semibold uppercase text-[#63d2c6]">
+            <p className="font-mono text-xs font-semibold uppercase text-[#5f95c8]">
               Admin workspace
             </p>
             <h1 className="mt-3 font-heading text-4xl font-semibold uppercase text-white max-md:text-3xl">
@@ -362,7 +362,7 @@ export function AdminView({ onOpenAddBusiness }: AdminViewProps) {
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <button
-              className="inline-flex h-11 items-center justify-center gap-2 border border-[#f7c948]/70 px-4 font-mono text-xs font-semibold uppercase text-[#f7c948] transition hover:bg-[#f7c948]/10"
+              className="inline-flex h-11 items-center justify-center gap-2 border border-[#8ecbff]/70 px-4 font-mono text-xs font-semibold uppercase text-[#8ecbff] transition hover:bg-[#8ecbff]/10"
               type="button"
               onClick={onOpenAddBusiness}
             >
@@ -370,7 +370,7 @@ export function AdminView({ onOpenAddBusiness }: AdminViewProps) {
               Add business
             </button>
             <button
-              className="inline-flex h-11 items-center justify-center gap-2 border border-white/10 px-4 font-mono text-xs font-semibold uppercase text-slate-400 transition hover:border-[#ff8a4c]/60 hover:text-[#ff8a4c]"
+              className="inline-flex h-11 items-center justify-center gap-2 border border-white/10 px-4 font-mono text-xs font-semibold uppercase text-slate-400 transition hover:border-[#a9bed3]/60 hover:text-[#a9bed3]"
               type="button"
               onClick={() => {
                 void authClient.signOut({
@@ -425,7 +425,7 @@ export function AdminView({ onOpenAddBusiness }: AdminViewProps) {
           ) : (
             <div className="grid h-full min-h-[620px] place-items-center p-8">
               <div className="max-w-md border border-white/10 bg-white/[0.025] p-6 text-center">
-                <ShieldCheck className="mx-auto size-8 text-[#63d2c6]" />
+                <ShieldCheck className="mx-auto size-8 text-[#5f95c8]" />
                 <h2 className="mt-4 font-heading text-xl font-semibold uppercase text-white">
                   No review item selected
                 </h2>

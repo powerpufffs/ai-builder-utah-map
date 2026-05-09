@@ -34,28 +34,28 @@ const END_YEAR = 2026;
 const yearTicks = [1990, 1995, 2000, 2005, 2010, 2015, 2025];
 const categories: TimelineCategory[] = [
   {
-    color: "bg-[#f7c948]",
+    color: "bg-[#8ecbff]",
     key: "formationCount",
     label: "Formations",
-    textColor: "text-[#f7c948]",
+    textColor: "text-[#8ecbff]",
   },
   {
-    color: "bg-[#63d2c6]",
+    color: "bg-[#5f95c8]",
     key: "fundingCount",
     label: "Funding",
-    textColor: "text-[#63d2c6]",
+    textColor: "text-[#5f95c8]",
   },
   {
-    color: "bg-[#ff8a4c]",
+    color: "bg-[#a9bed3]",
     key: "exitCount",
     label: "Exits",
-    textColor: "text-[#ff8a4c]",
+    textColor: "text-[#a9bed3]",
   },
   {
-    color: "bg-[#ff4f45]",
+    color: "bg-[#d6687a]",
     key: "closureCount",
     label: "Closures",
-    textColor: "text-[#ff4f45]",
+    textColor: "text-[#d6687a]",
   },
 ];
 
@@ -157,7 +157,7 @@ function LegendItem({
   return (
     <div className="grid grid-cols-[1.5rem_minmax(0,1fr)_4rem] items-center gap-3">
       <span className={`grid size-5 place-items-center ${color}`}>
-        <Check className="size-3 text-[#071015]" />
+        <Check className="size-3 text-[#050b12]" />
       </span>
       <span className={`startup-action-label truncate ${textColor}`}>
         {label}
@@ -201,7 +201,7 @@ function TimelineBar({
       onClick={() => onYearChange(bucket.year)}
     >
       <span
-        className="flex w-full flex-col-reverse overflow-hidden border border-[#071015]/50 group-hover:border-white/35"
+        className="flex w-full flex-col-reverse overflow-hidden border border-[#050b12]/50 group-hover:border-white/35"
         style={{ height: barHeight }}
       >
         {categories.map((category, segmentIndex) => {
@@ -242,11 +242,11 @@ function TimelineRailComponent({
   const selectedBucket = buckets.find((bucket) => bucket.year === year);
 
   return (
-    <footer className="grid min-h-44 grid-cols-[260px_minmax(0,1fr)_260px] border-t border-white/10 bg-[#071015]/95 max-lg:grid-cols-1">
+    <footer className="grid min-h-44 grid-cols-[260px_minmax(0,1fr)_260px] border-t border-white/10 bg-[#050b12]/95 max-lg:grid-cols-1">
       <div className="flex items-center gap-5 border-r border-white/10 px-7 max-lg:border-b max-lg:border-r-0 max-lg:py-5">
         <button
           aria-label={isPlaying ? "Pause timeline" : "Play timeline"}
-          className="grid size-20 shrink-0 place-items-center rounded-full border-2 border-[#f7c948] text-[#f7c948] transition hover:bg-[#f7c948] hover:text-[#071015]"
+          className="grid size-20 shrink-0 place-items-center rounded-full border-2 border-[#8ecbff] text-[#8ecbff] transition hover:bg-[#8ecbff] hover:text-[#050b12]"
           type="button"
           onClick={onPlayToggle}
         >
@@ -268,7 +268,7 @@ function TimelineRailComponent({
           <div className="grid grid-cols-2 gap-2">
             <button
               aria-label="Jump backward"
-              className="grid size-10 place-items-center border border-white/10 text-slate-400 transition hover:border-[#63d2c6] hover:text-white"
+              className="grid size-10 place-items-center border border-white/10 text-slate-400 transition hover:border-[#5f95c8] hover:text-white"
               type="button"
               onClick={() => onYearChange(Math.max(START_YEAR, year - 5))}
             >
@@ -276,7 +276,7 @@ function TimelineRailComponent({
             </button>
             <button
               aria-label="Jump forward"
-              className="grid size-10 place-items-center border border-white/10 text-slate-400 transition hover:border-[#63d2c6] hover:text-white"
+              className="grid size-10 place-items-center border border-white/10 text-slate-400 transition hover:border-[#5f95c8] hover:text-white"
               type="button"
               onClick={() => onYearChange(Math.min(END_YEAR, year + 5))}
             >
@@ -302,7 +302,7 @@ function TimelineRailComponent({
               <span className="ml-auto shrink-0 text-slate-500 max-2xl:hidden">
                 ·
               </span>
-              <span className="shrink-0 text-[#ff8a4c] max-2xl:hidden">
+              <span className="shrink-0 text-[#a9bed3] max-2xl:hidden">
                 Needs enrichment
               </span>
             </>
@@ -329,12 +329,12 @@ function TimelineRailComponent({
               className="pointer-events-none absolute bottom-[-1.35rem] top-[-2.2rem] z-20"
               style={{ left: `${selectedProgress}%` }}
             >
-              <span className="startup-action-label absolute left-1/2 top-0 -translate-x-1/2 rounded border border-[#f7c948]/70 bg-[#f7c948] px-2 py-1 text-[#071015]">
+              <span className="startup-action-label absolute left-1/2 top-0 -translate-x-1/2 rounded border border-[#8ecbff]/70 bg-[#8ecbff] px-2 py-1 text-[#050b12]">
                 {year}
               </span>
-              <span className="absolute bottom-0 top-7 w-0.5 -translate-x-1/2 bg-[#f7c948]" />
-              <span className="absolute bottom-[-0.25rem] left-1/2 grid size-6 -translate-x-1/2 place-items-center rounded-full border-2 border-[#f7c948] bg-[#071015]">
-                <span className="size-3 rounded-full bg-[#f7c948]" />
+              <span className="absolute bottom-0 top-7 w-0.5 -translate-x-1/2 bg-[#8ecbff]" />
+              <span className="absolute bottom-[-0.25rem] left-1/2 grid size-6 -translate-x-1/2 place-items-center rounded-full border-2 border-[#8ecbff] bg-[#050b12]">
+                <span className="size-3 rounded-full bg-[#8ecbff]" />
               </span>
             </div>
             <input
@@ -351,7 +351,7 @@ function TimelineRailComponent({
           <div className="startup-meta absolute inset-x-8 bottom-0 flex justify-between font-semibold text-slate-500">
             {yearTicks.map((tick) => (
               <button
-                className="relative pt-4 transition hover:text-[#f7c948]"
+                className="relative pt-4 transition hover:text-[#8ecbff]"
                 key={tick}
                 type="button"
                 onClick={() => onYearChange(tick)}

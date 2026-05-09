@@ -54,7 +54,7 @@ export function AdminWorkspacePanel({
               Email
             </span>
             <input
-              className="mt-2 h-10 w-full border border-white/10 bg-white/[0.04] px-3 text-sm text-white outline-none transition focus:border-[#63d2c6]"
+              className="mt-2 h-10 w-full border border-white/10 bg-white/[0.04] px-3 text-sm text-white outline-none transition focus:border-[#5f95c8]"
               required
               type="email"
               value={adminEmail}
@@ -66,7 +66,7 @@ export function AdminWorkspacePanel({
               Name
             </span>
             <input
-              className="mt-2 h-10 w-full border border-white/10 bg-white/[0.04] px-3 text-sm text-white outline-none transition focus:border-[#63d2c6]"
+              className="mt-2 h-10 w-full border border-white/10 bg-white/[0.04] px-3 text-sm text-white outline-none transition focus:border-[#5f95c8]"
               value={adminName}
               onChange={(event) => onAdminNameChange(event.target.value)}
             />
@@ -76,7 +76,7 @@ export function AdminWorkspacePanel({
               Role
             </span>
             <select
-              className="mt-2 h-10 w-full border border-white/10 bg-[#0b151b] px-3 text-sm text-white outline-none transition focus:border-[#63d2c6]"
+              className="mt-2 h-10 w-full border border-white/10 bg-[#081522] px-3 text-sm text-white outline-none transition focus:border-[#5f95c8]"
               value={adminRole}
               onChange={(event) => {
                 if (isWorkspaceRole(event.target.value)) {
@@ -90,7 +90,7 @@ export function AdminWorkspacePanel({
             </select>
           </label>
           <button
-            className="mt-4 inline-flex h-10 w-full items-center justify-center gap-2 bg-[#63d2c6] px-3 font-mono text-xs font-semibold uppercase text-[#071015] transition hover:bg-[#8ee8df] disabled:opacity-60"
+            className="mt-4 inline-flex h-10 w-full items-center justify-center gap-2 bg-[#5f95c8] px-3 font-mono text-xs font-semibold uppercase text-[#050b12] transition hover:bg-[#8ee8df] disabled:opacity-60"
             disabled={isPending}
             type="submit"
           >

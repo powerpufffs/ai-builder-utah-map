@@ -42,6 +42,8 @@ export const startupMapHeightScale = {
   min: 1,
 };
 
+export const startupMapMinimumVisualElevation = 180;
+
 export function normalizeMapHeightScale(value: number) {
   if (!Number.isFinite(value)) {
     return startupMapHeightScale.defaultValue;
@@ -99,15 +101,25 @@ export function elevationForCompany(
 ) {
   const value = heightValueForCompany(company, metric);
 
-  if (value <= 0 || metric === "none") {
+  if (metric === "none") {
     return 0;
   }
 
-  if (metric === "headcount") {
-    return Math.min(1_650, 90 + Math.sqrt(value) * 48);
+  if (value <= 0) {
+    return startupMapMinimumVisualElevation;
   }
 
-  return Math.min(3_000, Math.log10(value + 1) * 360);
+  if (metric === "headcount") {
+    return Math.min(
+      1_650,
+      Math.max(startupMapMinimumVisualElevation, 90 + Math.sqrt(value) * 48),
+    );
+  }
+
+  return Math.min(
+    3_000,
+    Math.max(startupMapMinimumVisualElevation, Math.log10(value + 1) * 360),
+  );
 }
 
 export function formatHeightValue(

@@ -1,25 +1,22 @@
 "use client";
 
-import type { Layer, PickingInfo } from "@deck.gl/core";
-import { ColumnLayer, ScatterplotLayer, TextLayer } from "@deck.gl/layers";
+import type { PickingInfo } from "@deck.gl/core";
 import { MapboxOverlay, type MapboxOverlayProps } from "@deck.gl/mapbox";
 import { useTheme } from "next-themes";
-import { memo, useMemo } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Map, {
   NavigationControl,
   ScaleControl,
   useControl,
+  type MapRef,
   type ViewStateChangeEvent,
 } from "react-map-gl/maplibre";
 import {
   buildCliffCells,
-  cliffCellHasSelectedCompany,
-  cliffColumnElevation,
   formatCliffValue,
   getCenteredCliffColumns,
   normalizeCliffTuning,
   type StartupMapCliffTuning,
-  type StartupMapCliffCell,
 } from "../map-cliff-layer";
 import { getMapProviderConfig } from "../map-provider";
 import {
@@ -28,16 +25,28 @@ import {
   type StartupMapHeightMetric,
 } from "../map-visualization";
 import type { StartupMapCompany } from "../types";
+import {
+  buildDeckMapLayers,
+  isCliffCell,
+  type StartupMapPickObject,
+} from "./deck-map-layers";
+import { useOptionCameraDrag } from "./deck-map-camera-gesture";
 
 type DeckMapProps = {
   companies: StartupMapCompany[];
   cliffTuning: StartupMapCliffTuning;
+  flyToRequest: CompanyFlyToRequest | null;
   heightMetric: StartupMapHeightMetric;
   heightScale: number;
   initialCamera: CameraState;
   selectedSlug: string | null;
   onCameraChange: (viewState: CameraState) => void;
   onSelectCompany: (company: StartupMapCompany) => void;
+};
+
+export type CompanyFlyToRequest = {
+  sequence: number;
+  slug: string;
 };
 
 export type CameraState = {
@@ -56,118 +65,16 @@ type ViewState = {
   zoom: number;
 };
 
-type StartupMapPickObject = StartupMapCompany | StartupMapCliffCell;
+const MAX_MAP_PITCH = 72;
+const FLAT_SNAP_PITCH_THRESHOLD = 8;
+const FLAT_CAMERA_EPSILON = 0.35;
+const FLAT_SNAP_DURATION_MS = 520;
+const FLAT_CLIFF_FADE_DURATION_MS = 340;
 
 function DeckOverlay(props: MapboxOverlayProps) {
   const overlay = useControl(() => new MapboxOverlay(props));
   overlay.setProps(props);
   return null;
-}
-
-function companyColor(
-  company: StartupMapCompany,
-  selectedSlug: string | null,
-): [number, number, number, number] {
-  if (company.slug === selectedSlug) {
-    return [255, 202, 57, 235];
-  }
-
-  const primarySector = company.sectors[0]?.slug;
-
-  if (primarySector === "fintech") {
-    return [41, 210, 198, 200];
-  }
-
-  if (primarySector === "bio-medical-tech") {
-    return [124, 211, 149, 205];
-  }
-
-  if (primarySector === "energy") {
-    return [255, 124, 77, 200];
-  }
-
-  if (primarySector === "consumer") {
-    return [196, 181, 253, 195];
-  }
-
-  return [246, 190, 64, 205];
-}
-
-function companyColumnColor(
-  company: StartupMapCompany,
-  selectedSlug: string | null,
-  colorLift = 0,
-  alphaMultiplier = 1,
-): [number, number, number, number] {
-  const [red, green, blue, alpha] = companyColor(company, selectedSlug);
-
-  return [
-    Math.min(255, Math.round(red + (255 - red) * colorLift)),
-    Math.min(255, Math.round(green + (255 - green) * colorLift)),
-    Math.min(255, Math.round(blue + (255 - blue) * colorLift)),
-    Math.min(245, Math.round((alpha + 18) * alphaMultiplier)),
-  ];
-}
-
-function companyGroundColor(
-  company: StartupMapCompany,
-  selectedSlug: string | null,
-  isExtruded: boolean,
-): [number, number, number, number] {
-  const [red, green, blue, alpha] = companyColor(company, selectedSlug);
-
-  return isExtruded
-    ? [red, green, blue, Math.round(alpha * 0.56)]
-    : [red, green, blue, alpha];
-}
-
-function radiusForCompany(company: StartupMapCompany) {
-  const maxEmployees = company.employeeCountMax ?? 10;
-
-  if (maxEmployees >= 1000) {
-    return 560;
-  }
-
-  if (maxEmployees >= 500) {
-    return 420;
-  }
-
-  if (maxEmployees >= 200) {
-    return 300;
-  }
-
-  if (maxEmployees >= 50) {
-    return 220;
-  }
-
-  return 150;
-}
-
-function cliffColumnColor(
-  cell: StartupMapCliffCell,
-  selectedSlug: string | null,
-  colorLift: number,
-  alphaMultiplier: number,
-) {
-  const selectedCompany =
-    cell.companies.find((company) => company.slug === selectedSlug) ?? null;
-
-  return companyColumnColor(
-    selectedCompany ?? cell.primaryCompany,
-    selectedSlug,
-    colorLift,
-    alphaMultiplier,
-  );
-}
-
-function isCliffCell(
-  object: StartupMapPickObject | null | undefined,
-): object is StartupMapCliffCell {
-  return Boolean(object && "primaryCompany" in object);
-}
-
-function mapLabel(value: string) {
-  return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
 }
 
 function toViewState(camera: CameraState): ViewState {
@@ -177,6 +84,47 @@ function toViewState(camera: CameraState): ViewState {
     longitude: camera.lng,
     pitch: camera.pitch,
     zoom: camera.z,
+  };
+}
+
+function cameraFromViewState(viewState: ViewState): CameraState {
+  return {
+    bearing: Number(viewState.bearing.toFixed(2)),
+    lat: Number(viewState.latitude.toFixed(5)),
+    lng: Number(viewState.longitude.toFixed(5)),
+    pitch: Number(viewState.pitch.toFixed(2)),
+    z: Number(viewState.zoom.toFixed(3)),
+  };
+}
+
+function clamp(value: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, value));
+}
+
+function normalizeBearing(bearing: number) {
+  return ((((bearing + 180) % 360) + 360) % 360) - 180;
+}
+
+function isFlatCamera(camera: CameraState) {
+  return (
+    camera.pitch <= FLAT_CAMERA_EPSILON &&
+    Math.abs(normalizeBearing(camera.bearing)) <= FLAT_CAMERA_EPSILON
+  );
+}
+
+function shouldSnapCameraToFlat(camera: CameraState) {
+  return camera.pitch <= FLAT_SNAP_PITCH_THRESHOLD && !isFlatCamera(camera);
+}
+
+function cameraFromMap(map: MapRef): CameraState {
+  const center = map.getCenter();
+
+  return {
+    bearing: Number(map.getBearing().toFixed(2)),
+    lat: Number(center.lat.toFixed(5)),
+    lng: Number(center.lng.toFixed(5)),
+    pitch: Number(map.getPitch().toFixed(2)),
+    z: Number(map.getZoom().toFixed(3)),
   };
 }
 
@@ -192,6 +140,7 @@ function escapeTooltip(value: string) {
 function DeckMapComponent({
   cliffTuning,
   companies,
+  flyToRequest,
   heightMetric,
   heightScale,
   initialCamera,
@@ -200,6 +149,22 @@ function DeckMapComponent({
   onSelectCompany,
 }: DeckMapProps) {
   const { resolvedTheme } = useTheme();
+  const mapRef = useRef<MapRef | null>(null);
+  const handledFlySequenceRef = useRef<number | null>(null);
+  const isOptionCameraDraggingRef = useRef(false);
+  const isSnappingFlatRef = useRef(false);
+  const flatSnapAnimationRef = useRef<number | null>(null);
+  const flatSnapFallbackTimeoutRef = useRef<number | null>(null);
+  const initialCliffVisibility = isFlatCamera(initialCamera) ? 0 : 1;
+  const cliffVisibilityRef = useRef(initialCliffVisibility);
+  const cliffVisibilityAnimationRef = useRef<number | null>(null);
+  const [isMapLoaded, setIsMapLoaded] = useState(false);
+  const [currentCamera, setCurrentCamera] = useState(initialCamera);
+  const [isFlatSnapActive, setIsFlatSnapActive] = useState(false);
+  const [cliffVisibility, setCliffVisibility] = useState(
+    initialCliffVisibility,
+  );
+  const [flatSnapProgress, setFlatSnapProgress] = useState(1);
   const mapMode = resolvedTheme === "light" ? "light" : "dark";
   const provider = getMapProviderConfig(mapMode);
   const normalizedCliffTuning = normalizeCliffTuning(cliffTuning);
@@ -214,151 +179,291 @@ function DeckMapComponent({
     () => getCenteredCliffColumns(normalizedCliffTuning.towerCount),
     [normalizedCliffTuning.towerCount],
   );
-  const selectedCompany =
-    companies.find((company) => company.slug === selectedSlug) ?? null;
+  const isFlat = isFlatSnapActive || isFlatCamera(currentCamera);
 
-  const layers = useMemo<Layer[]>(() => {
-    const cliffLayers = isExtruded
-      ? cliffColumns.map(
-          (column) =>
-            new ColumnLayer<StartupMapCliffCell>({
-              id: `startup-company-cliffs-${column.id}`,
-              angle: 30,
-              coverage: column.coverage,
-              data: cliffCells,
-              diskResolution: 6,
-              elevationScale: 1,
-              extruded: true,
-              flatShading: true,
-              getElevation: (cell) =>
-                cliffColumnElevation(cell, column) *
-                normalizedHeightScale *
-                normalizedCliffTuning.verticalDamping,
-              getFillColor: (cell) =>
-                cliffColumnColor(
-                  cell,
-                  selectedSlug,
-                  column.colorLift,
-                  column.alphaMultiplier,
-                ),
-              getLineColor:
-                mapMode === "light" ? [15, 23, 42, 90] : [255, 250, 235, 130],
-              getLineWidth: (cell) =>
-                cliffCellHasSelectedCompany(cell, selectedSlug) ? 42 : 18,
-              getPosition: (cell) => [cell.longitude, cell.latitude],
-              lineWidthMaxPixels: 1.5,
-              lineWidthMinPixels: 0.5,
-              lineWidthUnits: "meters",
-              material: {
-                ambient: 0.42,
-                diffuse: 0.58,
-                shininess: 24,
-                specularColor: [255, 255, 255],
-              },
-              offset: column.offset,
-              pickable: true,
-              radius: column.radius * normalizedCliffTuning.hexRadius,
-              radiusUnits: "meters",
-              updateTriggers: {
-                getElevation: [
-                  cliffCells,
-                  normalizedHeightScale,
-                  column.heightFraction,
-                  normalizedCliffTuning.verticalDamping,
-                ],
-                getFillColor: [
-                  selectedSlug,
-                  column.alphaMultiplier,
-                  column.colorLift,
-                ],
-                getLineWidth: [selectedSlug],
-              },
-              wireframe: true,
-              onClick: (info: PickingInfo<StartupMapCliffCell>) => {
-                if (info.object) {
-                  onSelectCompany(info.object.primaryCompany);
-                }
-              },
-            }),
-        )
-      : [];
-    const pointLayer = new ScatterplotLayer<StartupMapCompany>({
-      id: isExtruded ? "startup-company-ground-points" : "startup-companies",
-      data: companies,
-      getFillColor: (company) =>
-        companyGroundColor(company, selectedSlug, isExtruded),
-      getLineColor: [255, 250, 235, 180],
-      getLineWidth: (company) => (company.slug === selectedSlug ? 2 : 0.6),
-      getPosition: (company) => [company.longitude, company.latitude],
-      getRadius: radiusForCompany,
-      lineWidthMaxPixels: 3,
-      lineWidthMinPixels: 1,
-      pickable: true,
-      radiusMaxPixels: 18,
-      radiusMinPixels: 3,
-      radiusUnits: "meters",
-      stroked: true,
-      updateTriggers: {
-        getFillColor: [isExtruded, selectedSlug],
-        getLineWidth: [selectedSlug],
-      },
-      onClick: (info: PickingInfo<StartupMapCompany>) => {
-        if (info.object) {
-          onSelectCompany(info.object);
+  const startFlatSnapFlip = useCallback(() => {
+    if (flatSnapAnimationRef.current !== null) {
+      cancelAnimationFrame(flatSnapAnimationRef.current);
+      flatSnapAnimationRef.current = null;
+    }
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setFlatSnapProgress(1);
+      return;
+    }
+
+    const startedAt = performance.now();
+    setFlatSnapProgress(0);
+
+    function tick(now: number) {
+      const progress = clamp((now - startedAt) / FLAT_SNAP_DURATION_MS, 0, 1);
+
+      setFlatSnapProgress(progress);
+
+      if (progress < 1) {
+        flatSnapAnimationRef.current = requestAnimationFrame(tick);
+        return;
+      }
+
+      flatSnapAnimationRef.current = null;
+    }
+
+    flatSnapAnimationRef.current = requestAnimationFrame(tick);
+  }, []);
+
+  const snapCameraToFlat = useCallback(
+    (map: MapRef) => {
+      if (isSnappingFlatRef.current) {
+        return;
+      }
+
+      isSnappingFlatRef.current = true;
+      setIsFlatSnapActive(true);
+      startFlatSnapFlip();
+      let didFinish = false;
+      const rawMap = map.getMap();
+
+      function finishFlatSnap() {
+        if (didFinish) {
+          return;
         }
-      },
-    });
-    const labelLayer = new TextLayer<StartupMapCompany>({
-      id: "startup-labels",
-      data: selectedCompany ? [selectedCompany] : companies.slice(0, 18),
-      getAlignmentBaseline: "bottom",
-      getColor: mapMode === "light" ? [25, 33, 43, 225] : [241, 245, 249, 220],
-      getPixelOffset: [0, -10],
-      getPosition: (company) => [company.longitude, company.latitude],
-      getSize: (company) => (company.slug === selectedSlug ? 13 : 10),
-      getText: (company) => mapLabel(company.name),
-      sizeUnits: "pixels",
-    });
 
-    return cliffLayers.length > 0
-      ? [pointLayer, ...cliffLayers, labelLayer]
-      : [pointLayer, labelLayer];
-  }, [
-    cliffCells,
-    cliffColumns,
-    companies,
-    isExtruded,
-    mapMode,
-    normalizedCliffTuning.hexRadius,
-    normalizedCliffTuning.verticalDamping,
-    normalizedHeightScale,
-    onSelectCompany,
-    selectedCompany,
-    selectedSlug,
-  ]);
+        didFinish = true;
+        rawMap.off("moveend", finishFlatSnap);
+
+        if (flatSnapFallbackTimeoutRef.current !== null) {
+          window.clearTimeout(flatSnapFallbackTimeoutRef.current);
+          flatSnapFallbackTimeoutRef.current = null;
+        }
+
+        if (!isFlatCamera(cameraFromMap(map))) {
+          map.jumpTo({ bearing: 0, pitch: 0 });
+        }
+
+        const flatCamera = cameraFromMap(map);
+        isSnappingFlatRef.current = false;
+        setCurrentCamera(flatCamera);
+        setIsFlatSnapActive(false);
+        onCameraChange(flatCamera);
+      }
+
+      void rawMap.once("moveend", finishFlatSnap);
+      flatSnapFallbackTimeoutRef.current = window.setTimeout(
+        finishFlatSnap,
+        FLAT_SNAP_DURATION_MS + 120,
+      );
+      map.easeTo({
+        bearing: 0,
+        duration: FLAT_SNAP_DURATION_MS,
+        easing: (time) => 1 - (1 - time) ** 3,
+        pitch: 0,
+      });
+    },
+    [onCameraChange, startFlatSnapFlip],
+  );
+
+  useEffect(() => {
+    return () => {
+      if (flatSnapAnimationRef.current !== null) {
+        cancelAnimationFrame(flatSnapAnimationRef.current);
+      }
+
+      if (flatSnapFallbackTimeoutRef.current !== null) {
+        window.clearTimeout(flatSnapFallbackTimeoutRef.current);
+      }
+
+      if (cliffVisibilityAnimationRef.current !== null) {
+        cancelAnimationFrame(cliffVisibilityAnimationRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    const targetVisibility = isFlat ? 0 : 1;
+    const startVisibility = cliffVisibilityRef.current;
+
+    if (cliffVisibilityAnimationRef.current !== null) {
+      cancelAnimationFrame(cliffVisibilityAnimationRef.current);
+      cliffVisibilityAnimationRef.current = null;
+    }
+
+    if (Math.abs(startVisibility - targetVisibility) < 0.01) {
+      cliffVisibilityRef.current = targetVisibility;
+      cliffVisibilityAnimationRef.current = requestAnimationFrame(() => {
+        setCliffVisibility(targetVisibility);
+        cliffVisibilityAnimationRef.current = null;
+      });
+      return;
+    }
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      cliffVisibilityRef.current = targetVisibility;
+      cliffVisibilityAnimationRef.current = requestAnimationFrame(() => {
+        setCliffVisibility(targetVisibility);
+        cliffVisibilityAnimationRef.current = null;
+      });
+      return;
+    }
+
+    const startedAt = performance.now();
+
+    function tick(now: number) {
+      const progress = clamp(
+        (now - startedAt) / FLAT_CLIFF_FADE_DURATION_MS,
+        0,
+        1,
+      );
+      const easedProgress = 1 - (1 - progress) ** 3;
+      const nextVisibility =
+        startVisibility + (targetVisibility - startVisibility) * easedProgress;
+
+      cliffVisibilityRef.current = nextVisibility;
+      setCliffVisibility(nextVisibility);
+
+      if (progress < 1) {
+        cliffVisibilityAnimationRef.current = requestAnimationFrame(tick);
+        return;
+      }
+
+      cliffVisibilityRef.current = targetVisibility;
+      setCliffVisibility(targetVisibility);
+      cliffVisibilityAnimationRef.current = null;
+    }
+
+    cliffVisibilityAnimationRef.current = requestAnimationFrame(tick);
+  }, [isFlat]);
+
+  useEffect(() => {
+    if (
+      !flyToRequest ||
+      handledFlySequenceRef.current === flyToRequest.sequence ||
+      !isMapLoaded
+    ) {
+      return;
+    }
+
+    const company = companies.find(
+      (candidate) => candidate.slug === flyToRequest.slug,
+    );
+    const map = mapRef.current;
+
+    if (!company || !map) {
+      return;
+    }
+
+    handledFlySequenceRef.current = flyToRequest.sequence;
+    map.flyTo({
+      bearing: map.getBearing(),
+      center: [company.longitude, company.latitude],
+      curve: 1.25,
+      duration: 1150,
+      pitch: Math.max(map.getPitch(), 42),
+      zoom: Math.max(map.getZoom(), 10.4),
+    });
+  }, [companies, flyToRequest, isMapLoaded]);
+
+  useOptionCameraDrag({
+    cameraFromMap,
+    isMapLoaded,
+    isOptionCameraDraggingRef,
+    mapRef,
+    onCameraChange,
+    setCurrentCamera,
+    shouldSnapCameraToFlat,
+    snapCameraToFlat,
+  });
+
+  const layers = useMemo(
+    () =>
+      buildDeckMapLayers({
+        cliffCells,
+        cliffColumns,
+        cliffVisibility,
+        companies,
+        flatSnapProgress,
+        heightMetric,
+        isExtruded,
+        isFlat,
+        mapMode,
+        normalizedCliffTuning,
+        normalizedHeightScale,
+        onSelectCompany,
+        selectedSlug,
+      }),
+    [
+      cliffCells,
+      cliffColumns,
+      cliffVisibility,
+      companies,
+      flatSnapProgress,
+      heightMetric,
+      isExtruded,
+      isFlat,
+      mapMode,
+      normalizedCliffTuning,
+      normalizedHeightScale,
+      onSelectCompany,
+      selectedSlug,
+    ],
+  );
+
+  function handleMove(event: ViewStateChangeEvent) {
+    setCurrentCamera(cameraFromViewState(event.viewState));
+  }
 
   function handleMoveEnd(event: ViewStateChangeEvent) {
-    onCameraChange({
-      bearing: Number(event.viewState.bearing.toFixed(2)),
-      lat: Number(event.viewState.latitude.toFixed(5)),
-      lng: Number(event.viewState.longitude.toFixed(5)),
-      pitch: Number(event.viewState.pitch.toFixed(2)),
-      z: Number(event.viewState.zoom.toFixed(3)),
-    });
+    const nextCamera = cameraFromViewState(event.viewState);
+    setCurrentCamera(nextCamera);
+
+    if (isOptionCameraDraggingRef.current) {
+      return;
+    }
+
+    if (isSnappingFlatRef.current) {
+      return;
+    }
+
+    if (shouldSnapCameraToFlat(nextCamera) && mapRef.current) {
+      snapCameraToFlat(mapRef.current);
+      return;
+    }
+
+    onCameraChange(nextCamera);
   }
 
   return (
     <div
-      className="relative h-full overflow-hidden bg-[#071015]"
+      className="relative h-full overflow-hidden bg-[#050b12]"
       data-map-mode={mapMode}
       data-map-style-url={provider.styleUrl}
     >
       <Map
+        ref={mapRef}
         initialViewState={toViewState(initialCamera)}
         mapStyle={provider.styleUrl}
-        maxPitch={72}
+        maxPitch={MAX_MAP_PITCH}
         minZoom={5.5}
         reuseMaps
+        onLoad={() => {
+          if (mapRef.current) {
+            mapRef.current.jumpTo({
+              bearing: initialCamera.bearing,
+              center: [initialCamera.lng, initialCamera.lat],
+              pitch: initialCamera.pitch,
+              zoom: initialCamera.z,
+            });
+
+            const loadedCamera = cameraFromMap(mapRef.current);
+            setCurrentCamera(loadedCamera);
+
+            if (shouldSnapCameraToFlat(loadedCamera)) {
+              snapCameraToFlat(mapRef.current);
+            }
+          }
+
+          setIsMapLoaded(true);
+        }}
+        onMove={handleMove}
         onMoveEnd={handleMoveEnd}
       >
         <DeckOverlay

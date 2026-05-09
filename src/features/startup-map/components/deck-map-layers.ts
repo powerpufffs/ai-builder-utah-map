@@ -1,0 +1,475 @@
+import type { Layer, PickingInfo } from "@deck.gl/core";
+import { ColumnLayer, ScatterplotLayer, TextLayer } from "@deck.gl/layers";
+import {
+  cliffCellHasSelectedCompany,
+  cliffColumnElevation,
+  type StartupMapCliffCell,
+  type StartupMapCliffColumn,
+  type StartupMapCliffTuning,
+} from "../map-cliff-layer";
+import type { StartupMapHeightMetric } from "../map-visualization";
+import type { StartupMapCompany } from "../types";
+import {
+  clampNumber,
+  cliffColumnColor,
+  companyHasLogo,
+  companyGroundColor,
+  companyMarkerFillColor,
+  companyMonogram,
+  flatCircleSpringScale,
+  flatMetricRadiusForCompany,
+  markerCompanyForCliffCell,
+  markerElevationForCliffCell,
+  markerElevationForCompany,
+  MONOGRAM_FONT_FAMILY,
+  radiusForCompany,
+} from "./deck-map-layer-style";
+import {
+  buildFlatLogoIconLayer,
+  buildPerspectiveLogoIconLayer,
+  buildTowerLogoIconLayer,
+} from "./deck-map-logo-layers";
+export type StartupMapPickObject = StartupMapCompany | StartupMapCliffCell;
+
+export function isCliffCell(
+  object: StartupMapPickObject | null | undefined,
+): object is StartupMapCliffCell {
+  return Boolean(object && "primaryCompany" in object);
+}
+
+type BuildDeckMapLayersArgs = {
+  cliffCells: StartupMapCliffCell[];
+  cliffColumns: StartupMapCliffColumn[];
+  cliffVisibility: number;
+  companies: StartupMapCompany[];
+  flatSnapProgress: number;
+  heightMetric: StartupMapHeightMetric;
+  isExtruded: boolean;
+  isFlat: boolean;
+  mapMode: "dark" | "light";
+  normalizedCliffTuning: StartupMapCliffTuning;
+  normalizedHeightScale: number;
+  onSelectCompany: (company: StartupMapCompany) => void;
+  selectedSlug: string | null;
+};
+
+export function buildDeckMapLayers({
+  cliffCells,
+  cliffColumns,
+  cliffVisibility,
+  companies,
+  flatSnapProgress,
+  heightMetric,
+  isExtruded,
+  isFlat,
+  mapMode,
+  normalizedCliffTuning,
+  normalizedHeightScale,
+  onSelectCompany,
+  selectedSlug,
+}: BuildDeckMapLayersArgs): Layer[] {
+  const markerFlip = Math.sin(flatSnapProgress * Math.PI);
+  const markerFlipScale = 1 - markerFlip * 0.72;
+  const markerFlipGlow = Math.round(markerFlip * 92);
+  const flatSpringScale = flatCircleSpringScale(flatSnapProgress);
+  const flatLogoFlipScale = 1 - markerFlip * 0.28;
+  const markerScale = normalizedCliffTuning.markerScale;
+  const visibleCliffOpacity = Math.max(0, Math.min(1, cliffVisibility));
+  const companiesWithLogos = companies.filter(companyHasLogo);
+  const companiesWithoutLogos = companies.filter(
+    (company) => !companyHasLogo(company),
+  );
+  const cliffLineColor: [number, number, number, number] =
+    mapMode === "light"
+      ? [9, 22, 36, Math.round(95 * visibleCliffOpacity)]
+      : [215, 236, 255, Math.round(128 * visibleCliffOpacity)];
+  const visibleCliffCells = visibleCliffOpacity <= 0.01 ? [] : cliffCells;
+  const cliffLayers = isExtruded
+    ? cliffColumns.map(
+        (column) =>
+          new ColumnLayer<StartupMapCliffCell>({
+            id: `startup-company-cliffs-${column.id}`,
+            angle: 30,
+            coverage: column.coverage,
+            data: visibleCliffCells,
+            diskResolution: 6,
+            elevationScale: 1,
+            extruded: true,
+            flatShading: true,
+            getElevation: (cell) =>
+              cliffColumnElevation(cell, column) *
+              normalizedHeightScale *
+              normalizedCliffTuning.verticalDamping,
+            getFillColor: (cell) =>
+              cliffColumnColor(
+                cell,
+                selectedSlug,
+                column.colorLift,
+                column.alphaMultiplier * visibleCliffOpacity,
+              ),
+            getLineColor: cliffLineColor,
+            getLineWidth: (cell) =>
+              (cliffCellHasSelectedCompany(cell, selectedSlug) ? 42 : 18) *
+              visibleCliffOpacity,
+            getPosition: (cell) => [cell.longitude, cell.latitude],
+            lineWidthMaxPixels: 1.5,
+            lineWidthMinPixels: 0.5,
+            lineWidthUnits: "meters",
+            material: {
+              ambient: 0.42,
+              diffuse: 0.58,
+              shininess: 24,
+              specularColor: [255, 255, 255],
+            },
+            offset: column.offset,
+            pickable: !isFlat && visibleCliffOpacity > 0.12,
+            radius: column.radius * normalizedCliffTuning.hexRadius,
+            radiusUnits: "meters",
+            updateTriggers: {
+              getElevation: [
+                cliffCells,
+                normalizedHeightScale,
+                column.heightFraction,
+                normalizedCliffTuning.verticalDamping,
+              ],
+              getFillColor: [
+                selectedSlug,
+                column.alphaMultiplier,
+                column.colorLift,
+                visibleCliffOpacity,
+              ],
+              getLineColor: [mapMode, visibleCliffOpacity],
+              getLineWidth: [selectedSlug, visibleCliffOpacity],
+            },
+            wireframe: true,
+            onClick: (info: PickingInfo<StartupMapCliffCell>) => {
+              if (info.object) {
+                onSelectCompany(info.object.primaryCompany);
+              }
+            },
+          }),
+      )
+    : [];
+  const pointLayerData = isExtruded && !isFlat ? [] : companies;
+  const pointLayer = new ScatterplotLayer<StartupMapCompany>({
+    id: isExtruded ? "startup-company-ground-points" : "startup-companies",
+    data: pointLayerData,
+    billboard: !isFlat,
+    getFillColor: (company) =>
+      isFlat
+        ? companyMarkerFillColor(company, selectedSlug, mapMode, 0.95)
+        : companyGroundColor(company, selectedSlug, isExtruded),
+    getLineColor: mapMode === "light" ? [9, 22, 36, 145] : [132, 205, 255, 205],
+    getLineWidth: (company) =>
+      isFlat
+        ? company.slug === selectedSlug
+          ? 1.8
+          : 1.15
+        : company.slug === selectedSlug
+          ? 2
+          : 0.6,
+    getPosition: (company) => [company.longitude, company.latitude],
+    getRadius: (company) =>
+      isFlat
+        ? flatMetricRadiusForCompany(
+            company,
+            heightMetric,
+            normalizedHeightScale,
+            selectedSlug,
+          ) *
+          flatSpringScale *
+          markerScale
+        : radiusForCompany(company) * markerFlipScale * markerScale,
+    lineWidthMaxPixels: 3,
+    lineWidthMinPixels: isFlat ? 0.75 : 1,
+    pickable: isFlat || !isExtruded,
+    radiusMaxPixels: isFlat ? 24 * markerScale : 18 * markerScale,
+    radiusMinPixels: isFlat ? 4 * markerScale : 3 * markerScale,
+    radiusUnits: isFlat ? "pixels" : "meters",
+    stroked: true,
+    updateTriggers: {
+      getFillColor: [isExtruded, isFlat, mapMode, selectedSlug],
+      getLineWidth: [isFlat, selectedSlug],
+      getRadius: [
+        flatSpringScale,
+        heightMetric,
+        isFlat,
+        markerFlipScale,
+        markerScale,
+        normalizedHeightScale,
+        selectedSlug,
+      ],
+    },
+    onClick: (info: PickingInfo<StartupMapCompany>) => {
+      if (info.object) {
+        onSelectCompany(info.object);
+      }
+    },
+  });
+  const flatLogoIconLayer = buildFlatLogoIconLayer({
+    companiesWithLogos,
+    flatLogoFlipScale,
+    flatSpringScale,
+    heightMetric,
+    isFlat,
+    markerScale,
+    normalizedHeightScale,
+    selectedSlug,
+  });
+  const flatLogoLayer = new TextLayer<StartupMapCompany>({
+    id: "startup-company-flat-monograms",
+    billboard: true,
+    data: isFlat ? companiesWithoutLogos : [],
+    fontFamily: MONOGRAM_FONT_FAMILY,
+    fontSettings: { sdf: true },
+    fontWeight: 700,
+    getAlignmentBaseline: "center",
+    getColor: mapMode === "light" ? [5, 11, 18, 226] : [235, 247, 255, 232],
+    getPixelOffset: [0, 0],
+    getPosition: (company) => [company.longitude, company.latitude, 12],
+    getSize: (company) =>
+      clampNumber(
+        flatMetricRadiusForCompany(
+          company,
+          heightMetric,
+          normalizedHeightScale,
+          selectedSlug,
+        ) * 0.52,
+        (company.slug === selectedSlug ? 7.4 : 5.8) * markerScale,
+        10.8 * markerScale,
+      ) *
+      flatSpringScale *
+      flatLogoFlipScale,
+    getText: companyMonogram,
+    getTextAnchor: "middle",
+    outlineColor: mapMode === "light" ? [244, 249, 255, 112] : [5, 11, 18, 180],
+    outlineWidth: 0.12,
+    sizeUnits: "pixels",
+    updateTriggers: {
+      getSize: [
+        flatLogoFlipScale,
+        flatSpringScale,
+        heightMetric,
+        markerScale,
+        normalizedHeightScale,
+        selectedSlug,
+      ],
+    },
+  });
+  const towerMarkerData = isExtruded ? visibleCliffCells : [];
+  const towerLogoIconData = towerMarkerData.filter((cell) =>
+    companyHasLogo(markerCompanyForCliffCell(cell, selectedSlug)),
+  );
+  const towerMonogramData = towerMarkerData.filter(
+    (cell) => !companyHasLogo(markerCompanyForCliffCell(cell, selectedSlug)),
+  );
+  const towerHaloLayer = new ScatterplotLayer<StartupMapCliffCell>({
+    id: "startup-company-tower-marker-halos",
+    billboard: true,
+    data: towerMarkerData,
+    filled: true,
+    getFillColor: (cell) =>
+      cliffCellHasSelectedCompany(cell, selectedSlug)
+        ? [
+            142,
+            203,
+            255,
+            Math.round((32 + markerFlipGlow * 0.55) * visibleCliffOpacity),
+          ]
+        : [
+            142,
+            203,
+            255,
+            Math.round(
+              (12 + Math.round(markerFlipGlow * 0.28)) * visibleCliffOpacity,
+            ),
+          ],
+    getLineColor:
+      mapMode === "light"
+        ? [10, 74, 123, Math.round(190 * visibleCliffOpacity)]
+        : [215, 236, 255, Math.round(210 * visibleCliffOpacity)],
+    getLineWidth: (cell) =>
+      cliffCellHasSelectedCompany(cell, selectedSlug) ? 2.5 : 1.5,
+    getPosition: (cell) => [
+      cell.longitude,
+      cell.latitude,
+      markerElevationForCliffCell(
+        cell,
+        normalizedHeightScale,
+        normalizedCliffTuning.verticalDamping,
+      ),
+    ],
+    getRadius: (cell) =>
+      (cliffCellHasSelectedCompany(cell, selectedSlug) ? 22 : 16) *
+      markerScale *
+      markerFlipScale,
+    lineWidthUnits: "pixels",
+    pickable: false,
+    radiusUnits: "pixels",
+    stroked: true,
+    updateTriggers: {
+      getFillColor: [markerFlipGlow, selectedSlug, visibleCliffOpacity],
+      getLineWidth: [selectedSlug],
+      getPosition: [
+        normalizedHeightScale,
+        normalizedCliffTuning.verticalDamping,
+      ],
+      getRadius: [markerFlipScale, markerScale, selectedSlug],
+    },
+  });
+  const towerCoreLayer = new ScatterplotLayer<StartupMapCliffCell>({
+    id: "startup-company-tower-marker-cores",
+    billboard: true,
+    data: towerMarkerData,
+    getFillColor: (cell) =>
+      companyMarkerFillColor(
+        markerCompanyForCliffCell(cell, selectedSlug),
+        selectedSlug,
+        mapMode,
+        visibleCliffOpacity,
+      ),
+    getLineColor:
+      mapMode === "light"
+        ? [8, 28, 48, Math.round(170 * visibleCliffOpacity)]
+        : [244, 249, 255, Math.round(215 * visibleCliffOpacity)],
+    getLineWidth: (cell) =>
+      cliffCellHasSelectedCompany(cell, selectedSlug) ? 2.2 : 1.2,
+    getPosition: (cell) => [
+      cell.longitude,
+      cell.latitude,
+      markerElevationForCliffCell(
+        cell,
+        normalizedHeightScale,
+        normalizedCliffTuning.verticalDamping,
+      ),
+    ],
+    getRadius: (cell) =>
+      (cliffCellHasSelectedCompany(cell, selectedSlug) ? 14 : 10.5) *
+      markerScale *
+      markerFlipScale,
+    lineWidthUnits: "pixels",
+    pickable: !isFlat && visibleCliffOpacity > 0.12,
+    radiusUnits: "pixels",
+    stroked: true,
+    updateTriggers: {
+      getFillColor: [mapMode, selectedSlug, visibleCliffOpacity],
+      getLineWidth: [selectedSlug],
+      getPosition: [
+        normalizedHeightScale,
+        normalizedCliffTuning.verticalDamping,
+      ],
+      getRadius: [markerFlipScale, markerScale, selectedSlug],
+    },
+    onClick: (info: PickingInfo<StartupMapCliffCell>) => {
+      if (info.object) {
+        onSelectCompany(markerCompanyForCliffCell(info.object, selectedSlug));
+      }
+    },
+  });
+  const towerLogoIconLayer = buildTowerLogoIconLayer({
+    markerScale,
+    markerFlipScale,
+    normalizedCliffTuning,
+    normalizedHeightScale,
+    selectedSlug,
+    towerLogoIconData,
+    visibleCliffOpacity,
+  });
+  const towerLogoLayer = new TextLayer<StartupMapCliffCell>({
+    id: "startup-company-tower-marker-monograms",
+    billboard: true,
+    data: towerMonogramData,
+    fontFamily: MONOGRAM_FONT_FAMILY,
+    fontSettings: { sdf: true },
+    fontWeight: 700,
+    getAlignmentBaseline: "center",
+    getColor:
+      mapMode === "light"
+        ? [5, 11, 18, Math.round(235 * visibleCliffOpacity)]
+        : [235, 247, 255, Math.round(238 * visibleCliffOpacity)],
+    getPixelOffset: [0, 0],
+    getPosition: (cell) => [
+      cell.longitude,
+      cell.latitude,
+      markerElevationForCliffCell(
+        cell,
+        normalizedHeightScale,
+        normalizedCliffTuning.verticalDamping,
+      ) + 2,
+    ],
+    getSize: (cell) =>
+      (cliffCellHasSelectedCompany(cell, selectedSlug) ? 10.5 : 8.5) *
+      markerScale *
+      markerFlipScale,
+    getText: (cell) =>
+      companyMonogram(markerCompanyForCliffCell(cell, selectedSlug)),
+    getTextAnchor: "middle",
+    outlineColor:
+      mapMode === "light"
+        ? [244, 249, 255, Math.round(96 * visibleCliffOpacity)]
+        : [5, 11, 18, Math.round(190 * visibleCliffOpacity)],
+    outlineWidth: 0.1,
+    sizeUnits: "pixels",
+    updateTriggers: {
+      getPosition: [
+        normalizedHeightScale,
+        normalizedCliffTuning.verticalDamping,
+      ],
+      getSize: [markerFlipScale, markerScale, selectedSlug],
+      getText: [selectedSlug],
+    },
+  });
+  const perspectiveLogoIconLayer = buildPerspectiveLogoIconLayer({
+    companiesWithLogos,
+    heightMetric,
+    isExtruded,
+    isFlat,
+    markerScale,
+    normalizedCliffTuning,
+    normalizedHeightScale,
+    selectedSlug,
+  });
+  const perspectiveFallbackLogoLayer = new TextLayer<StartupMapCompany>({
+    id: "startup-company-perspective-ground-monograms",
+    billboard: true,
+    data: !isFlat && !isExtruded ? companiesWithoutLogos : [],
+    fontFamily: MONOGRAM_FONT_FAMILY,
+    fontWeight: 700,
+    getAlignmentBaseline: "center",
+    getColor: mapMode === "light" ? [5, 11, 18, 230] : [235, 247, 255, 235],
+    getPixelOffset: [0, 0],
+    getPosition: (company) => [
+      company.longitude,
+      company.latitude,
+      markerElevationForCompany(
+        company,
+        heightMetric,
+        normalizedHeightScale,
+        normalizedCliffTuning.verticalDamping,
+      ),
+    ],
+    getSize: (company) =>
+      (company.slug === selectedSlug ? 10.5 : 8.5) * markerScale,
+    getText: companyMonogram,
+    getTextAnchor: "middle",
+    outlineColor: mapMode === "light" ? [244, 249, 255, 96] : [5, 11, 18, 185],
+    outlineWidth: 0.1,
+    sizeUnits: "pixels",
+    updateTriggers: {
+      getSize: [markerScale, selectedSlug],
+    },
+  });
+
+  return [
+    pointLayer,
+    ...cliffLayers,
+    flatLogoIconLayer,
+    flatLogoLayer,
+    towerHaloLayer,
+    towerCoreLayer,
+    towerLogoIconLayer,
+    towerLogoLayer,
+    perspectiveLogoIconLayer,
+    perspectiveFallbackLogoLayer,
+  ];
+}

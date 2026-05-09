@@ -43,6 +43,7 @@ type FilterPanelProps = {
   cliffTuning: StartupMapCliffTuning;
   heightMetric: StartupMapHeightMetric;
   heightScale: number;
+  showMapHeightControls: boolean;
   totalCompanies: number;
   visibleCompanies: number;
   onClearFilters: () => void;
@@ -77,8 +78,8 @@ function FilterButton({
         disabled
           ? "cursor-not-allowed border-white/10 bg-white/[0.02] text-slate-600"
           : active
-            ? "border-[#f7c948] bg-[#f7c948] text-[#071015]"
-            : "border-white/10 bg-white/[0.035] text-slate-300 hover:border-[#63d2c6]/70 hover:text-white",
+            ? "border-[#8ecbff] bg-[#8ecbff] text-[#050b12]"
+            : "border-white/10 bg-white/[0.035] text-slate-300 hover:border-[#5f95c8]/70 hover:text-white",
       ].join(" ")}
       disabled={disabled}
       type="button"
@@ -90,7 +91,7 @@ function FilterButton({
           disabled
             ? "text-slate-700"
             : active
-              ? "text-[#071015]/70"
+              ? "text-[#050b12]/70"
               : "text-slate-500"
         }
       >
@@ -124,7 +125,7 @@ function FilterSection({
 
 function FilterNote({ children }: { children: ReactNode }) {
   return (
-    <div className="startup-body-compact border border-[#ff8a4c]/30 bg-[#ff8a4c]/10 px-3 py-2 text-[#ffb08a]">
+    <div className="startup-body-compact border border-[#a9bed3]/30 bg-[#a9bed3]/10 px-3 py-2 text-[#d8e8f7]">
       {children}
     </div>
   );
@@ -227,6 +228,7 @@ function FilterPanelComponent({
   onHeightMetricChange,
   onHeightScaleChange,
   onToggleArray,
+  showMapHeightControls,
   state,
   totalCompanies,
   visibleCompanies,
@@ -238,11 +240,11 @@ function FilterPanelComponent({
   );
 
   return (
-    <aside className="flex min-h-0 flex-col border-r border-white/10 bg-[#071015]/95 max-lg:order-2 max-lg:border-b max-lg:border-r-0">
+    <aside className="flex min-h-0 flex-col border-r border-white/10 bg-[#050b12]/95 max-lg:order-2 max-lg:border-b max-lg:border-r-0">
       <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
         <div>
-          <p className="startup-kicker text-[#63d2c6]">FILTERS</p>
-          <p className="startup-meta mt-1 text-[#f7c948]">
+          <p className="startup-kicker text-[#5f95c8]">FILTERS</p>
+          <p className="startup-meta mt-1 text-[#8ecbff]">
             {visibleCompanies.toLocaleString()} /{" "}
             {totalCompanies.toLocaleString()}
           </p>
@@ -257,7 +259,7 @@ function FilterPanelComponent({
               {activeFilterCount} active
             </p>
             <button
-              className="startup-kicker inline-flex items-center gap-2 text-slate-500 transition hover:text-[#f7c948] disabled:pointer-events-none disabled:opacity-40"
+              className="startup-kicker inline-flex items-center gap-2 text-slate-500 transition hover:text-[#8ecbff] disabled:pointer-events-none disabled:opacity-40"
               disabled={activeFilterCount === 0}
               type="button"
               onClick={onClearFilters}
@@ -267,20 +269,23 @@ function FilterPanelComponent({
             </button>
           </div>
 
-          <MapHeightControls
-            cliffTuning={cliffTuning}
-            hasFundingData={facets.funding.some((facet) => facet.count > 0)}
-            hasRevenueData={facets.revenue.some((facet) => facet.count > 0)}
-            metric={heightMetric}
-            scale={heightScale}
-            onCliffTuningChange={onCliffTuningChange}
-            onMetricChange={onHeightMetricChange}
-            onScaleChange={onHeightScaleChange}
-          />
+          {showMapHeightControls ? (
+            <MapHeightControls
+              cliffTuning={cliffTuning}
+              hasFundingData={facets.funding.some((facet) => facet.count > 0)}
+              hasRevenueData={facets.revenue.some((facet) => facet.count > 0)}
+              metric={heightMetric}
+              scale={heightScale}
+              onCliffTuningChange={onCliffTuningChange}
+              onMetricChange={onHeightMetricChange}
+              onScaleChange={onHeightScaleChange}
+            />
+          ) : null}
 
           <FilterSection kicker="Investor Fit" title="Signals">
             <FacetGrid
               activeValues={state.signal}
+              columns={1}
               facets={facets.signals}
               keyName="signal"
               onToggleArray={onToggleArray}
@@ -373,8 +378,10 @@ export const FilterPanel = memo(FilterPanelComponent, (previous, next) => {
     previous.onClearFilters === next.onClearFilters &&
     previous.heightMetric === next.heightMetric &&
     previous.heightScale === next.heightScale &&
+    previous.showMapHeightControls === next.showMapHeightControls &&
     previous.cliffTuning.cellSize === next.cliffTuning.cellSize &&
     previous.cliffTuning.hexRadius === next.cliffTuning.hexRadius &&
+    previous.cliffTuning.markerScale === next.cliffTuning.markerScale &&
     previous.cliffTuning.towerCount === next.cliffTuning.towerCount &&
     previous.cliffTuning.verticalDamping === next.cliffTuning.verticalDamping &&
     previous.onCliffTuningChange === next.onCliffTuningChange &&

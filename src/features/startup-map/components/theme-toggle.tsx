@@ -29,7 +29,7 @@ export function ThemeToggle() {
   return (
     <button
       aria-label={label}
-      className="grid size-10 shrink-0 place-items-center border border-white/10 text-[#f7c948] transition hover:border-[#f7c948]/70 hover:bg-[#f7c948]/10 max-lg:hidden"
+      className="grid size-10 shrink-0 place-items-center border border-white/10 text-[#8ecbff] transition hover:border-[#8ecbff]/70 hover:bg-[#8ecbff]/10 max-lg:hidden"
       title={label}
       type="button"
       onClick={() => setTheme(isLight ? "dark" : "light")}

@@ -14,6 +14,7 @@ export const startupMapUrlParsers = {
   bearing: parseAsFloat.withDefault(-7),
   cliffCellSize: parseAsInteger.withDefault(1700),
   cliffHexRadius: parseAsFloat.withDefault(1),
+  cliffMarkerScale: parseAsFloat.withDefault(1.12),
   cliffTowerCount: parseAsInteger.withDefault(9),
   cliffVerticalDamping: parseAsFloat.withDefault(0.68),
   company: parseAsString,

@@ -63,7 +63,7 @@ function EventCard({
 
   return (
     <button
-      className="block w-full border border-white/10 bg-white/[0.025] p-3 text-left transition hover:border-[#f7c948]/70 hover:bg-[#f7c948]/5"
+      className="block w-full border border-white/10 bg-white/[0.025] p-3 text-left transition hover:border-[#8ecbff]/70 hover:bg-[#8ecbff]/5"
       type="button"
       onClick={() => {
         if (event.year) {
@@ -78,9 +78,9 @@ function EventCard({
           <p className="startup-section-title truncate text-white">
             {event.companyName}
           </p>
-          <p className="startup-meta mt-1 text-[#f7c948]">{event.title}</p>
+          <p className="startup-meta mt-1 text-[#8ecbff]">{event.title}</p>
         </div>
-        <CircleDot className="mt-0.5 size-4 shrink-0 text-[#63d2c6]" />
+        <CircleDot className="mt-0.5 size-4 shrink-0 text-[#5f95c8]" />
       </div>
       <div className="startup-kicker mt-2 flex flex-wrap gap-2 text-slate-500">
         <span>{eventTypeLabel(event.eventType)}</span>
@@ -102,7 +102,7 @@ export function EventStream({
   const groupedEvents = eventsByYear(events);
 
   return (
-    <aside className="min-h-0 border-r border-white/10 bg-[#09141b]/90 max-lg:border-b max-lg:border-r-0">
+    <aside className="min-h-0 border-r border-white/10 bg-[#07131f]/90 max-lg:border-b max-lg:border-r-0">
       <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
         <div>
           <p className="startup-section-title text-white">EVENT STREAM</p>
@@ -129,7 +129,7 @@ export function EventStream({
                 <button
                   className={[
                     "startup-meta self-start text-left font-semibold transition",
-                    active ? "text-[#f7c948]" : "text-slate-400",
+                    active ? "text-[#8ecbff]" : "text-slate-400",
                   ].join(" ")}
                   type="button"
                   onClick={() => onYearChange(year)}
@@ -140,7 +140,7 @@ export function EventStream({
                   <span
                     className={[
                       "block h-0.5 w-5 border-t",
-                      active ? "border-[#f7c948]" : "border-slate-500",
+                      active ? "border-[#8ecbff]" : "border-slate-500",
                     ].join(" ")}
                   />
                 </div>
@@ -167,8 +167,8 @@ export function EventStream({
         </div>
 
         {events.length === 0 ? (
-          <div className="mt-6 border border-[#ff8a4c]/30 bg-[#1a0d0a]/50 p-4">
-            <p className="startup-kicker text-[#ff8a4c]">
+          <div className="mt-6 border border-[#a9bed3]/30 bg-[#07131f]/50 p-4">
+            <p className="startup-kicker text-[#a9bed3]">
               NO DATED EVENTS LOADED
             </p>
             <p className="startup-body mt-2 text-slate-400">

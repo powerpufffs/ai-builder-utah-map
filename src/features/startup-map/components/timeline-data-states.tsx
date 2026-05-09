@@ -19,10 +19,10 @@ export function MetricCard({
   tone?: "cyan" | "default" | "gold" | "warning";
 }) {
   const toneClass = {
-    cyan: "text-[#63d2c6]",
+    cyan: "text-[#5f95c8]",
     default: "text-slate-100",
-    gold: "text-[#f7c948]",
-    warning: "text-[#ff8a4c]",
+    gold: "text-[#8ecbff]",
+    warning: "text-[#a9bed3]",
   }[tone];
 
   return (
@@ -39,13 +39,13 @@ export function InsufficientDataState({
   coverage: StartupMapResponse["timeline"]["coverage"];
 }) {
   return (
-    <section className="border border-[#ff8a4c]/35 bg-[#1a0d0a]/35 p-6">
+    <section className="border border-[#a9bed3]/35 bg-[#07131f]/35 p-6">
       <div className="flex items-start gap-4">
-        <div className="grid size-11 shrink-0 place-items-center border border-[#ff8a4c]/50 text-[#ff8a4c]">
+        <div className="grid size-11 shrink-0 place-items-center border border-[#a9bed3]/50 text-[#a9bed3]">
           <FileWarning className="size-5" />
         </div>
         <div className="min-w-0">
-          <p className="font-mono text-xs font-semibold text-[#ff8a4c]">
+          <p className="font-mono text-xs font-semibold text-[#a9bed3]">
             HISTORICAL COVERAGE GAP
           </p>
           <h2 className="mt-3 font-heading text-2xl font-semibold text-white">
@@ -84,7 +84,7 @@ export function InsufficientDataState({
 
       <div className="mt-6 grid gap-3 lg:grid-cols-3">
         <div className="border border-white/10 bg-white/[0.025] p-4">
-          <Database className="size-5 text-[#63d2c6]" />
+          <Database className="size-5 text-[#5f95c8]" />
           <p className="mt-3 font-heading text-sm font-semibold text-white">
             Show what is known
           </p>
@@ -94,7 +94,7 @@ export function InsufficientDataState({
           </p>
         </div>
         <div className="border border-white/10 bg-white/[0.025] p-4">
-          <RadioTower className="size-5 text-[#f7c948]" />
+          <RadioTower className="size-5 text-[#8ecbff]" />
           <p className="mt-3 font-heading text-sm font-semibold text-white">
             Wait for evidence
           </p>
@@ -120,9 +120,9 @@ export function InsufficientDataState({
 
 export function ThinCoverageNotice() {
   return (
-    <div className="border border-[#f7c948]/35 bg-[#f7c948]/5 p-4">
+    <div className="border border-[#8ecbff]/35 bg-[#8ecbff]/5 p-4">
       <div className="flex items-start gap-3">
-        <AlertTriangle className="mt-0.5 size-5 shrink-0 text-[#f7c948]" />
+        <AlertTriangle className="mt-0.5 size-5 shrink-0 text-[#8ecbff]" />
         <div>
           <p className="font-heading text-sm font-semibold text-white">
             Timeline coverage is thin.

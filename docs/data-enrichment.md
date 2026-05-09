@@ -14,7 +14,9 @@ network concurrency:
 
 - Serper: defaults to 24 concurrent query jobs.
 - Exa: defaults to 12 concurrent query jobs.
-- GDELT: defaults to 16 concurrent query jobs.
+- Google News RSS: defaults to 10 concurrent query jobs.
+- GDELT: defaults to 1 concurrent query job because the free endpoint asks for
+  one request every 5 seconds.
 
 Override with `--concurrency=N` when a provider rate limit or database pool is
 the real constraint. Keep `--max-results` small at first; `6` to `10` results
@@ -56,6 +58,49 @@ Enrichment writes to a staging layer before it touches public timeline rows.
 This keeps the app honest: search tools discover evidence, while reviewed
 events power the investor-facing timeline.
 
+## Logo Enrichment
+
+Logos are stored as `media_assets` rows with `asset_type = logo`. The URL is a
+hosted image URL, not base64. Each inserted logo also gets a `source_documents`
+row and a `company_source_links` relation of `logo_asset`, so the provenance can
+be reviewed later.
+
+The logo pass uses this order:
+
+1. Company website metadata: JSON-LD `logo`, apple touch icons, declared
+   favicons, and social image metadata.
+2. Logo.dev CDN when `LOGO_DEV_PUBLISHABLE_KEY` is present.
+3. Google favicon service.
+4. Favicon.im and DuckDuckGo favicon fallbacks for misses.
+
+Clearbit is intentionally excluded because its public Logo API sunset on
+December 1, 2025.
+
+Dry run:
+
+```sh
+pnpm run db:enrich:logos -- --dry-run --limit=10
+```
+
+Seed hosted logo URLs:
+
+```sh
+pnpm run db:enrich:logos -- --concurrency=24
+```
+
+Refresh a small set:
+
+```sh
+pnpm run db:enrich:logos -- \
+  --refresh \
+  --slug=filevine,podium \
+  --concurrency=4
+```
+
+Use `--storage=public` only when we intentionally want to download and self-host
+assets under `public/company-logos`. The default `remote` mode avoids checking
+logo binaries into the repo.
+
 ## News Announcement Enrichment
 
 Dry run against two companies:
@@ -72,6 +117,16 @@ SERPER_API_KEY=... pnpm run db:enrich:news -- \
   --query-mode=core \
   --max-results=8 \
   --concurrency=24
+```
+
+Free Google News RSS pass:
+
+```sh
+pnpm run db:enrich:news -- \
+  --provider=google-news \
+  --query-mode=core \
+  --max-results=8 \
+  --concurrency=10
 ```
 
 Semantic second pass with Exa:

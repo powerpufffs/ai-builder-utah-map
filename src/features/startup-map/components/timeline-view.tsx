@@ -51,10 +51,10 @@ function CoverageBadge({
     level === "usable" ? "Usable" : level === "thin" ? "Thin" : "Insufficient";
   const className =
     level === "usable"
-      ? "border-[#63d2c6]/60 text-[#63d2c6]"
+      ? "border-[#5f95c8]/60 text-[#5f95c8]"
       : level === "thin"
-        ? "border-[#f7c948]/60 text-[#f7c948]"
-        : "border-[#ff8a4c]/60 text-[#ff8a4c]";
+        ? "border-[#8ecbff]/60 text-[#8ecbff]"
+        : "border-[#a9bed3]/60 text-[#a9bed3]";
 
   return (
     <span className={`border px-2 py-1 font-mono text-[10px] ${className}`}>
@@ -65,9 +65,9 @@ function CoverageBadge({
 
 function EmptyFilterState() {
   return (
-    <div className="grid h-full place-items-center bg-[#071015] p-8">
+    <div className="grid h-full place-items-center bg-[#050b12] p-8">
       <div className="max-w-xl border border-white/10 bg-white/[0.025] p-6">
-        <p className="font-mono text-xs font-semibold text-[#ff8a4c]">
+        <p className="font-mono text-xs font-semibold text-[#a9bed3]">
           NO MATCHING PROFILES
         </p>
         <h2 className="mt-4 font-heading text-2xl font-semibold text-white">
@@ -103,7 +103,7 @@ function TimelineHistogram({
           </p>
           <p className="mt-1 font-mono text-xs text-slate-500">1990 - 2026</p>
         </div>
-        <span className="font-mono text-xs text-[#f7c948]">{selectedYear}</span>
+        <span className="font-mono text-xs text-[#8ecbff]">{selectedYear}</span>
       </div>
 
       <div className="relative mt-5 h-56 border-b border-white/10">
@@ -125,8 +125,8 @@ function TimelineHistogram({
                 className={[
                   "min-w-2 flex-1 transition",
                   active
-                    ? "bg-[#f7c948]"
-                    : "bg-gradient-to-t from-[#b84a2b] via-[#f7c948] to-[#63d2c6] opacity-75 hover:opacity-100",
+                    ? "bg-[#8ecbff]"
+                    : "bg-gradient-to-t from-[#375a78] via-[#8ecbff] to-[#5f95c8] opacity-75 hover:opacity-100",
                 ].join(" ")}
                 key={bucket.year}
                 style={{ height: `${height}%` }}
@@ -139,7 +139,7 @@ function TimelineHistogram({
         </div>
         {!hasEvents ? (
           <div className="absolute inset-0 z-20 grid place-items-center">
-            <div className="border border-white/10 bg-[#071015]/90 px-4 py-3 font-mono text-xs text-slate-400">
+            <div className="border border-white/10 bg-[#050b12]/90 px-4 py-3 font-mono text-xs text-slate-400">
               No dated historical events yet
             </div>
           </div>
@@ -170,7 +170,7 @@ function StageSnapshot({ companies }: { companies: StartupMapCompany[] }) {
             </div>
             <div className="mt-2 h-2 bg-white/[0.05]">
               <div
-                className="h-full bg-gradient-to-r from-[#f7c948] to-[#63d2c6]"
+                className="h-full bg-gradient-to-r from-[#8ecbff] to-[#5f95c8]"
                 style={{
                   width: `${Math.max(4, (stage.count / maxCount) * 100)}%`,
                 }}
@@ -214,7 +214,7 @@ function CompanyTimelineState({
           <p className="font-heading text-sm font-semibold text-white">
             Company Timeline
           </p>
-          <p className="mt-1 font-mono text-xs text-[#f7c948]">
+          <p className="mt-1 font-mono text-xs text-[#8ecbff]">
             {selectedCompany.name}
           </p>
         </div>
@@ -225,7 +225,7 @@ function CompanyTimelineState({
         <div className="mt-5 space-y-3">
           {companyEvents.slice(0, 6).map((event) => (
             <div
-              className="grid grid-cols-[4rem_minmax(0,1fr)] gap-3 border-l border-[#f7c948]/60 pl-4"
+              className="grid grid-cols-[4rem_minmax(0,1fr)] gap-3 border-l border-[#8ecbff]/60 pl-4"
               key={event.id}
             >
               <p className="font-mono text-xs text-slate-500">
@@ -243,8 +243,8 @@ function CompanyTimelineState({
           ))}
         </div>
       ) : (
-        <div className="mt-5 border border-white/10 bg-[#071015]/70 p-4">
-          <p className="font-mono text-xs font-semibold text-[#ff8a4c]">
+        <div className="mt-5 border border-white/10 bg-[#050b12]/70 p-4">
+          <p className="font-mono text-xs font-semibold text-[#a9bed3]">
             NO DATED EVENTS
           </p>
           <p className="mt-2 text-sm leading-6 text-slate-400">
@@ -291,7 +291,7 @@ export function TimelineView({
   }
 
   return (
-    <div className="grid h-full min-h-0 grid-cols-[320px_minmax(0,1fr)] bg-[#071015] max-xl:grid-cols-[280px_minmax(0,1fr)] max-lg:grid-cols-1">
+    <div className="grid h-full min-h-0 grid-cols-[320px_minmax(0,1fr)] bg-[#050b12] max-xl:grid-cols-[280px_minmax(0,1fr)] max-lg:grid-cols-1">
       <EventStream
         buckets={yearBuckets}
         events={events}
@@ -304,7 +304,7 @@ export function TimelineView({
         <div className="flex items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-3">
-              <p className="font-mono text-xs font-semibold text-[#63d2c6]">
+              <p className="font-mono text-xs font-semibold text-[#5f95c8]">
                 TIMELINE VIEW
               </p>
               <CoverageBadge level={coverage.level} />
@@ -321,7 +321,7 @@ export function TimelineView({
             <p className="font-mono text-[10px] text-slate-500">
               SELECTED YEAR
             </p>
-            <p className="mt-1 font-mono text-2xl text-[#f7c948]">
+            <p className="mt-1 font-mono text-2xl text-[#8ecbff]">
               {selectedYear}
             </p>
           </div>
@@ -372,7 +372,7 @@ export function TimelineView({
 
           <section className="border border-white/10 bg-white/[0.025] p-5">
             <div className="flex items-start gap-3">
-              <Gauge className="mt-0.5 size-5 shrink-0 text-[#63d2c6]" />
+              <Gauge className="mt-0.5 size-5 shrink-0 text-[#5f95c8]" />
               <div>
                 <p className="font-heading text-sm font-semibold text-white">
                   Data contract

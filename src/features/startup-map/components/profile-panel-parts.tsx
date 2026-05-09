@@ -1,15 +1,22 @@
+// oxlint-disable max-lines eslint/max-lines
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
+import Image from "next/image";
 import { cn } from "@/lib/utils";
+import type { StartupProfileBadgeTone } from "../profile-incentives";
 import type { StartupMapCompany, StartupTimelineEvent } from "../types";
 
 type TimelineItem = {
   amountLabel: string | null;
   confidenceLabel: string;
   dateLabel: string;
+  eventTypeLabel: string;
   id: string;
   sourceLabel: string;
+  sourcePreviewLabel: string;
+  sources: StartupTimelineEvent["sources"];
   summary: string | null;
   title: string;
 };
@@ -110,10 +117,81 @@ function confidenceClass(label: string) {
   }
 
   if (label === "MEDIUM") {
-    return "text-[#f7c948]";
+    return "text-[#8ecbff]";
   }
 
-  return "text-[#ff8a4c]";
+  return "text-[#a9bed3]";
+}
+
+function cleanDisplayText(value: string | null | undefined) {
+  if (!value) {
+    return null;
+  }
+
+  const cleaned = value
+    .replaceAll("&nbsp;", " ")
+    .replaceAll("&amp;", "&")
+    .replaceAll("&quot;", '"')
+    .replaceAll("&apos;", "'")
+    .replaceAll("&#39;", "'")
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  return cleaned || null;
+}
+
+function normalizeComparableText(value: string) {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function meaningfulSummary(title: string, summary: string | null) {
+  if (!summary) {
+    return null;
+  }
+
+  const normalizedTitle = normalizeComparableText(title);
+  const normalizedSummary = normalizeComparableText(summary);
+
+  if (
+    normalizedSummary.length < 24 ||
+    normalizedTitle.includes(normalizedSummary) ||
+    normalizedSummary.includes(normalizedTitle)
+  ) {
+    return null;
+  }
+
+  return summary;
+}
+
+function sourcePreviewLabel(
+  sources: StartupTimelineEvent["sources"],
+  fallback: string,
+) {
+  const labels = sources
+    .map((source) => {
+      const title = cleanDisplayText(source.title);
+      const publisher = cleanDisplayText(source.publisher);
+
+      return publisher ?? title ?? cleanDisplayText(source.url);
+    })
+    .filter((label): label is string => Boolean(label));
+  const uniqueLabels = [...new Set(labels)];
+
+  if (uniqueLabels.length === 0) {
+    return cleanDisplayText(fallback) ?? "Source attached";
+  }
+
+  const preview = uniqueLabels.slice(0, 2).join(", ");
+
+  return uniqueLabels.length > 2
+    ? `${preview} +${uniqueLabels.length - 2}`
+    : preview;
 }
 
 export function buildTimelineItems(
@@ -123,17 +201,26 @@ export function buildTimelineItems(
   const companyEvents = timelineEvents
     .filter((event) => event.companySlug === company.slug)
     .slice(0, 6)
-    .map(
-      (event): TimelineItem => ({
+    .map((event): TimelineItem => {
+      const title = cleanDisplayText(event.title) ?? event.title;
+      const summary = meaningfulSummary(title, cleanDisplayText(event.summary));
+
+      return {
         amountLabel: formatAmount(event.amountUsd),
         confidenceLabel: confidenceLabel(event.confidenceScore),
         dateLabel: formatEventDate(event),
+        eventTypeLabel: formatTitleCase(event.eventType),
         id: event.id,
         sourceLabel: event.sourceLabel,
-        summary: event.summary,
-        title: event.title,
-      }),
-    );
+        sourcePreviewLabel: sourcePreviewLabel(
+          event.sources,
+          event.sourceLabel,
+        ),
+        sources: event.sources,
+        summary,
+        title,
+      };
+    });
 
   if (companyEvents.length > 0) {
     return companyEvents;
@@ -144,8 +231,11 @@ export function buildTimelineItems(
       amountLabel: null,
       confidenceLabel: "LOW",
       dateLabel: "BUILDER DAY",
+      eventTypeLabel: "Seed",
       id: "seed-profile",
       sourceLabel: "Seed CSV",
+      sourcePreviewLabel: "Seed CSV",
+      sources: [],
       summary:
         "Current profile fields are loaded, but dated ecosystem events still need evidence.",
       title: "Seed profile imported",
@@ -157,8 +247,11 @@ export function buildTimelineItems(
       amountLabel: null,
       confidenceLabel: "MEDIUM",
       dateLabel: company.yearFounded.toString(),
+      eventTypeLabel: "Founded",
       id: "founded-field",
       sourceLabel: "Profile field",
+      sourcePreviewLabel: "Profile field",
+      sources: [],
       summary: null,
       title: "Founded year available",
     });
@@ -169,8 +262,11 @@ export function buildTimelineItems(
       amountLabel: null,
       confidenceLabel: "LOW",
       dateLabel: "CURRENT",
+      eventTypeLabel: "Profile",
       id: "stage-field",
       sourceLabel: "Seed CSV",
+      sourcePreviewLabel: "Seed CSV",
+      sources: [],
       summary: null,
       title: `Stage: ${company.stage.name}`,
     });
@@ -181,8 +277,11 @@ export function buildTimelineItems(
       amountLabel: null,
       confidenceLabel: "LOW",
       dateLabel: "CURRENT",
+      eventTypeLabel: "Location",
       id: "location-field",
       sourceLabel: `${formatTitleCase(company.coordinatePrecision)} coordinate`,
+      sourcePreviewLabel: `${formatTitleCase(company.coordinatePrecision)} coordinate`,
+      sources: [],
       summary: null,
       title: `HQ location: ${company.city}`,
     });
@@ -207,14 +306,20 @@ export function StatusBadge({
   tone = "cyan",
 }: {
   children: ReactNode;
-  tone?: "cyan" | "muted" | "yellow";
+  tone?: StartupProfileBadgeTone;
 }) {
   const toneClass =
     tone === "yellow"
-      ? "border-[#f7c948]/45 bg-[#f7c948]/10 text-[#f7c948]"
-      : tone === "muted"
-        ? "border-white/15 bg-white/[0.035] text-slate-400"
-        : "border-[#63d2c6]/45 bg-[#63d2c6]/10 text-[#63d2c6]";
+      ? "border-[#8ecbff]/45 bg-[#8ecbff]/10 text-[#8ecbff]"
+      : tone === "orange"
+        ? "border-[#a9bed3]/45 bg-[#a9bed3]/10 text-[#a9bed3]"
+        : tone === "green"
+          ? "border-[#8bd17c]/45 bg-[#8bd17c]/10 text-[#8bd17c]"
+          : tone === "blue"
+            ? "border-[#8ecbff]/45 bg-[#8ecbff]/10 text-[#8ecbff]"
+            : tone === "muted"
+              ? "border-white/15 bg-white/[0.035] text-slate-400"
+              : "border-[#5f95c8]/45 bg-[#5f95c8]/10 text-[#5f95c8]";
 
   return (
     <span
@@ -228,7 +333,14 @@ export function StatusBadge({
   );
 }
 
-export function ProfileLogo({ name }: { name: string }) {
+export function ProfileLogo({
+  logoUrl,
+  name,
+}: {
+  logoUrl: string | null;
+  name: string;
+}) {
+  const [hasLogoError, setHasLogoError] = useState(false);
   const initials = name
     .split(/\s+/)
     .filter(Boolean)
@@ -247,21 +359,39 @@ export function ProfileLogo({ name }: { name: string }) {
         className="absolute inset-1"
         style={{
           background:
-            "conic-gradient(from 35deg, #f7c948, #ff8a4c, #cb5cff, #38a6ff, #63d2c6, #f7c948)",
+            "conic-gradient(from 35deg, #8ecbff, #a9bed3, #97b4d4, #74baf0, #5f95c8, #8ecbff)",
           clipPath:
             "polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0 50%)",
         }}
       />
       <div
-        className="absolute inset-[7px] grid place-items-center border border-white/20 bg-[#071015]"
+        className={cn(
+          "absolute inset-[7px] grid place-items-center overflow-hidden border border-white/20",
+          logoUrl && !hasLogoError ? "bg-slate-100" : "bg-[#050b12]",
+        )}
         style={{
           clipPath:
             "polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0 50%)",
         }}
       >
-        <span className="startup-metric-value text-[#f7c948]">
-          {initials || "UT"}
-        </span>
+        {logoUrl && !hasLogoError ? (
+          // Sourced logos are nice-to-have enrichment; initials stay as the resilient fallback.
+          <Image
+            alt={`${name} logo`}
+            className="size-full object-contain p-1 drop-shadow-[0_1px_1px_rgba(0,0,0,0.45)]"
+            fill
+            onError={() => {
+              setHasLogoError(true);
+            }}
+            sizes="64px"
+            src={logoUrl}
+            unoptimized
+          />
+        ) : (
+          <span className="startup-metric-value text-[#8ecbff]">
+            {initials || "UT"}
+          </span>
+        )}
       </div>
     </div>
   );
@@ -292,7 +422,7 @@ export function ProfileLink({
     <a
       className={cn(
         className,
-        "hover:border-[#63d2c6]/80 hover:bg-[#63d2c6]/10 hover:text-white",
+        "hover:border-[#5f95c8]/80 hover:bg-[#5f95c8]/10 hover:text-white",
       )}
       href={href}
       rel="noreferrer"
@@ -311,44 +441,121 @@ export function TimelineRow({
   item: TimelineItem;
   isLast: boolean;
 }) {
+  const hasSources = item.sources.length > 0;
+  const sourceCountLabel =
+    item.sources.length === 1 ? "1 source" : `${item.sources.length} sources`;
+
   return (
     <div className="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-3">
       <div className="relative flex justify-center">
-        <span className="relative z-10 mt-1 grid size-4 place-items-center rounded-full border border-[#f7c948] bg-[#071015]">
-          <span className="size-1.5 rounded-full bg-[#f7c948]" />
+        <span className="relative z-10 mt-1 grid size-4 place-items-center rounded-full border border-[#8ecbff] bg-[#050b12]">
+          <span className="size-1.5 rounded-full bg-[#8ecbff]" />
         </span>
         {!isLast ? (
-          <span className="absolute bottom-[-1.15rem] top-5 w-px bg-gradient-to-b from-[#f7c948] to-[#f7c948]/25" />
+          <span className="absolute bottom-[-1.15rem] top-5 w-px bg-gradient-to-b from-[#8ecbff] to-[#8ecbff]/25" />
         ) : null}
       </div>
       <div className="min-w-0 pb-4">
-        <div className="grid grid-cols-[minmax(0,1fr)_4.25rem_3.75rem_5rem] items-start gap-2 max-xl:grid-cols-[minmax(0,1fr)_4rem]">
-          <p className="startup-meta truncate font-semibold text-slate-100">
-            {item.title}
-          </p>
-          <p className="startup-meta text-slate-500 max-xl:text-right">
-            {item.dateLabel}
-          </p>
-          <p
-            className={cn(
-              "startup-meta font-semibold max-xl:hidden",
-              confidenceClass(item.confidenceLabel),
-            )}
-          >
-            {item.confidenceLabel}
-          </p>
-          <p className="startup-meta truncate text-right text-slate-500 max-xl:hidden">
-            {item.sourceLabel}
-          </p>
-        </div>
-        {item.amountLabel ? (
-          <p className="startup-meta mt-1 text-[#f7c948]">{item.amountLabel}</p>
-        ) : null}
-        {item.summary ? (
-          <p className="startup-body-compact mt-1 text-slate-500">
-            {item.summary}
-          </p>
-        ) : null}
+        <details className="group/event rounded-sm border border-white/10 bg-[#050b12]/45 transition open:border-[#5f95c8]/45 open:bg-[#050b12]/80">
+          <summary className="cursor-pointer list-none px-3 py-3 transition hover:bg-white/[0.03]">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="startup-kicker border border-[#5f95c8]/35 bg-[#5f95c8]/10 px-2 py-1 text-[#5f95c8]">
+                {item.eventTypeLabel}
+              </span>
+              <span className="startup-meta text-slate-400">
+                {item.dateLabel}
+              </span>
+              {item.amountLabel ? (
+                <span className="startup-meta font-semibold text-[#8ecbff]">
+                  {item.amountLabel}
+                </span>
+              ) : null}
+              <span
+                className={cn(
+                  "startup-meta font-semibold",
+                  confidenceClass(item.confidenceLabel),
+                )}
+              >
+                {item.confidenceLabel}
+              </span>
+              {hasSources ? (
+                <span className="startup-meta ml-auto text-[#5f95c8] max-xl:ml-0">
+                  {sourceCountLabel}
+                </span>
+              ) : null}
+              {hasSources ? (
+                <ChevronDown className="size-4 shrink-0 text-slate-500 transition group-open/event:rotate-180 group-open/event:text-[#5f95c8]" />
+              ) : null}
+            </div>
+            <p className="startup-body-compact mt-2 whitespace-normal break-words font-semibold text-slate-100">
+              {item.title}
+            </p>
+            {item.summary ? (
+              <p className="startup-body-compact mt-2 whitespace-normal break-words text-slate-400">
+                {item.summary}
+              </p>
+            ) : null}
+            <div className="mt-2 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+              <span className="startup-meta text-slate-500">
+                {hasSources ? "Sources" : "Source"}
+              </span>
+              <span className="startup-body-compact min-w-0 break-words text-slate-400">
+                {item.sourcePreviewLabel}
+              </span>
+              {hasSources ? (
+                <span className="startup-meta text-[#5f95c8]">
+                  Open evidence
+                </span>
+              ) : null}
+            </div>
+          </summary>
+          {hasSources ? (
+            <div className="border-t border-white/10 px-3 py-3">
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <p className="startup-label text-slate-500">Sources</p>
+                <p className="startup-meta text-slate-500">
+                  {sourceCountLabel}
+                </p>
+              </div>
+              <div className="grid gap-2">
+                {item.sources.map((source) => {
+                  const sourceTitle = cleanDisplayText(source.title);
+                  const label =
+                    cleanDisplayText(source.publisher) ??
+                    sourceTitle ??
+                    source.url ??
+                    "Source";
+
+                  return source.url ? (
+                    <a
+                      className="startup-body-compact block min-w-0 border border-white/10 bg-black/20 px-3 py-2 text-slate-300 transition hover:border-[#5f95c8]/60 hover:text-white"
+                      href={source.url}
+                      key={source.id}
+                      rel="noreferrer"
+                      target="_blank"
+                    >
+                      <span className="block break-words text-slate-200">
+                        {label}
+                      </span>
+                      {sourceTitle && sourceTitle !== label ? (
+                        <span className="mt-1 block break-words text-slate-500">
+                          {sourceTitle}
+                        </span>
+                      ) : null}
+                    </a>
+                  ) : (
+                    <span
+                      className="startup-body-compact block min-w-0 border border-white/10 bg-black/20 px-3 py-2 text-slate-300"
+                      key={source.id}
+                    >
+                      {label}
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+        </details>
       </div>
     </div>
   );
