@@ -14,10 +14,16 @@ function getListParam(searchParams: URLSearchParams, key: string) {
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const data = await getStartupMapData({
-    q: searchParams.get("q") ?? "",
-    sectors: getListParam(searchParams, "sector"),
-    stages: getListParam(searchParams, "stage"),
     counties: getListParam(searchParams, "county"),
+    founded: getListParam(searchParams, "founded"),
+    funding: getListParam(searchParams, "funding"),
+    headcounts: getListParam(searchParams, "headcount"),
+    lifecycles: getListParam(searchParams, "lifecycle"),
+    q: searchParams.get("q") ?? "",
+    revenue: getListParam(searchParams, "revenue"),
+    sectors: getListParam(searchParams, "sector"),
+    signals: getListParam(searchParams, "signal"),
+    stages: getListParam(searchParams, "stage"),
   });
 
   return NextResponse.json(data, {

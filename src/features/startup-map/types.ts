@@ -30,10 +30,12 @@ export type StartupMapCompany = {
   employeeBand: string | null;
   employeeCountMin: number | null;
   employeeCountMax: number | null;
+  fundingTotalUsd: number | null;
   lifecycleStatus: string;
   hiringStatus: string;
   verificationStatus: string;
   lastConfirmedAt: string | null;
+  revenueUsd: number | null;
   city: string | null;
   county: string | null;
   state: string;
@@ -110,9 +112,15 @@ export type StartupTimelineCoverage = {
 export type StartupMapResponse = {
   companies: StartupMapCompany[];
   facets: {
-    sectors: StartupMapFacet[];
-    stages: StartupMapFacet[];
     counties: StartupMapFacet[];
+    founded: StartupMapFacet[];
+    funding: StartupMapFacet[];
+    headcounts: StartupMapFacet[];
+    lifecycles: StartupMapFacet[];
+    revenue: StartupMapFacet[];
+    sectors: StartupMapFacet[];
+    signals: StartupMapFacet[];
+    stages: StartupMapFacet[];
   };
   summary: {
     totalCompanies: number;

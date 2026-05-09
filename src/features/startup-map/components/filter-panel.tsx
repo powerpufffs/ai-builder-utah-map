@@ -1,23 +1,47 @@
 "use client";
 
-import { SlidersHorizontal } from "lucide-react";
+import { RotateCcw, SlidersHorizontal } from "lucide-react";
 import { memo } from "react";
+import type { ReactNode } from "react";
+import type { StartupMapFilterKey } from "../filter-options";
 import type { StartupMapFacet } from "../types";
 import type { StartupMapUrlState } from "../url-state";
 
-type FilterPanelState = Pick<StartupMapUrlState, "county" | "sector" | "stage">;
+const filterStateKeys = [
+  "county",
+  "founded",
+  "funding",
+  "headcount",
+  "lifecycle",
+  "revenue",
+  "sector",
+  "signal",
+  "stage",
+] as const satisfies readonly StartupMapFilterKey[];
+
+type FilterPanelState = Pick<
+  StartupMapUrlState,
+  (typeof filterStateKeys)[number]
+>;
 
 type FilterPanelProps = {
   facets: {
     counties: StartupMapFacet[];
+    founded: StartupMapFacet[];
+    funding: StartupMapFacet[];
+    headcounts: StartupMapFacet[];
+    lifecycles: StartupMapFacet[];
+    revenue: StartupMapFacet[];
     sectors: StartupMapFacet[];
+    signals: StartupMapFacet[];
     stages: StartupMapFacet[];
   };
   state: FilterPanelState;
   totalCompanies: number;
   visibleCompanies: number;
+  onClearFilters: () => void;
   onToggleArray: (
-    key: "sector" | "stage" | "county",
+    key: StartupMapFilterKey,
     value: string,
     activeValues: string[],
   ) => void;
@@ -26,11 +50,13 @@ type FilterPanelProps = {
 function FilterButton({
   active,
   count,
+  disabled = false,
   label,
   onClick,
 }: {
   active: boolean;
   count: number;
+  disabled?: boolean;
   label: string;
   onClick: () => void;
 }) {
@@ -39,18 +65,122 @@ function FilterButton({
       className={[
         "startup-meta flex min-h-9 items-center justify-between border px-3 py-2 text-left transition",
         "w-full gap-3",
-        active
-          ? "border-[#f7c948] bg-[#f7c948] text-[#071015]"
-          : "border-white/10 bg-white/[0.035] text-slate-300 hover:border-[#63d2c6]/70 hover:text-white",
+        disabled
+          ? "cursor-not-allowed border-white/10 bg-white/[0.02] text-slate-600"
+          : active
+            ? "border-[#f7c948] bg-[#f7c948] text-[#071015]"
+            : "border-white/10 bg-white/[0.035] text-slate-300 hover:border-[#63d2c6]/70 hover:text-white",
       ].join(" ")}
+      disabled={disabled}
       type="button"
       onClick={onClick}
     >
       <span className="truncate">{label}</span>
-      <span className={active ? "text-[#071015]/70" : "text-slate-500"}>
+      <span
+        className={
+          disabled
+            ? "text-slate-700"
+            : active
+              ? "text-[#071015]/70"
+              : "text-slate-500"
+        }
+      >
         {count}
       </span>
     </button>
+  );
+}
+
+function FilterSection({
+  children,
+  kicker,
+  title,
+}: {
+  children: ReactNode;
+  kicker?: string;
+  title: string;
+}) {
+  return (
+    <section>
+      <div className="mb-3 flex items-end justify-between gap-3">
+        <p className="startup-section-title text-slate-400">{title}</p>
+        {kicker ? (
+          <p className="startup-kicker text-slate-600">{kicker}</p>
+        ) : null}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function FilterNote({ children }: { children: ReactNode }) {
+  return (
+    <div className="startup-body-compact border border-[#ff8a4c]/30 bg-[#ff8a4c]/10 px-3 py-2 text-[#ffb08a]">
+      {children}
+    </div>
+  );
+}
+
+function FacetGrid({
+  activeValues,
+  columns = 2,
+  facets,
+  keyName,
+  onToggleArray,
+}: {
+  activeValues: string[];
+  columns?: 1 | 2;
+  facets: StartupMapFacet[];
+  keyName: StartupMapFilterKey;
+  onToggleArray: FilterPanelProps["onToggleArray"];
+}) {
+  return (
+    <div className={columns === 2 ? "grid grid-cols-2 gap-2" : "space-y-2"}>
+      {facets.map((facet) => (
+        <FilterButton
+          active={activeValues.includes(facet.slug)}
+          count={facet.count}
+          disabled={facet.count === 0}
+          key={facet.slug}
+          label={facet.label}
+          onClick={() => onToggleArray(keyName, facet.slug, activeValues)}
+        />
+      ))}
+    </div>
+  );
+}
+
+function MetricFilterSection({
+  activeValues,
+  facets,
+  keyName,
+  note,
+  onToggleArray,
+  title,
+}: {
+  activeValues: string[];
+  facets: StartupMapFacet[];
+  keyName: StartupMapFilterKey;
+  note: string;
+  onToggleArray: FilterPanelProps["onToggleArray"];
+  title: string;
+}) {
+  const hasData = facets.some((facet) => facet.count > 0);
+
+  return (
+    <FilterSection kicker={hasData ? "Sourced" : "Pending"} title={title}>
+      <FacetGrid
+        activeValues={activeValues}
+        facets={facets}
+        keyName={keyName}
+        onToggleArray={onToggleArray}
+      />
+      {!hasData ? (
+        <div className="mt-2">
+          <FilterNote>{note}</FilterNote>
+        </div>
+      ) : null}
+    </FilterSection>
   );
 }
 
@@ -80,12 +210,17 @@ function areFacetsEqual(left: StartupMapFacet[], right: StartupMapFacet[]) {
 
 function FilterPanelComponent({
   facets,
+  onClearFilters,
   onToggleArray,
   state,
   totalCompanies,
   visibleCompanies,
 }: FilterPanelProps) {
   const topCounties = facets.counties.slice(0, 6);
+  const activeFilterCount = filterStateKeys.reduce(
+    (count, key) => count + state[key].length,
+    0,
+  );
 
   return (
     <aside className="flex min-h-0 flex-col border-r border-white/10 bg-[#071015]/95 max-lg:order-2 max-lg:border-b max-lg:border-r-0">
@@ -101,57 +236,103 @@ function FilterPanelComponent({
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 max-lg:flex-none max-lg:overflow-visible">
-        <div className="space-y-7">
-          <section>
-            <p className="startup-section-title mb-3 text-slate-400">Sector</p>
-            <div className="grid grid-cols-2 gap-2">
-              {facets.sectors.map((sector) => (
-                <FilterButton
-                  active={state.sector.includes(sector.slug)}
-                  count={sector.count}
-                  key={sector.slug}
-                  label={sector.label}
-                  onClick={() =>
-                    onToggleArray("sector", sector.slug, state.sector)
-                  }
-                />
-              ))}
-            </div>
-          </section>
+        <div className="space-y-6">
+          <div className="flex items-center justify-between gap-3 border border-white/10 bg-white/[0.025] px-3 py-2">
+            <p className="startup-kicker text-slate-500">
+              {activeFilterCount} active
+            </p>
+            <button
+              className="startup-kicker inline-flex items-center gap-2 text-slate-500 transition hover:text-[#f7c948] disabled:pointer-events-none disabled:opacity-40"
+              disabled={activeFilterCount === 0}
+              type="button"
+              onClick={onClearFilters}
+            >
+              <RotateCcw className="size-3" />
+              Reset
+            </button>
+          </div>
 
-          <section>
-            <p className="startup-section-title mb-3 text-slate-400">Stage</p>
-            <div className="grid grid-cols-2 gap-2">
-              {facets.stages.map((stage) => (
-                <FilterButton
-                  active={state.stage.includes(stage.slug)}
-                  count={stage.count}
-                  key={stage.slug}
-                  label={stage.label}
-                  onClick={() =>
-                    onToggleArray("stage", stage.slug, state.stage)
-                  }
-                />
-              ))}
-            </div>
-          </section>
+          <FilterSection kicker="Investor Fit" title="Signals">
+            <FacetGrid
+              activeValues={state.signal}
+              facets={facets.signals}
+              keyName="signal"
+              onToggleArray={onToggleArray}
+            />
+          </FilterSection>
 
-          <section>
-            <p className="startup-section-title mb-3 text-slate-400">County</p>
-            <div className="space-y-2">
-              {topCounties.map((county) => (
-                <FilterButton
-                  active={state.county.includes(county.slug)}
-                  count={county.count}
-                  key={county.slug}
-                  label={county.label}
-                  onClick={() =>
-                    onToggleArray("county", county.slug, state.county)
-                  }
-                />
-              ))}
-            </div>
-          </section>
+          <FilterSection title="Headcount">
+            <FacetGrid
+              activeValues={state.headcount}
+              facets={facets.headcounts}
+              keyName="headcount"
+              onToggleArray={onToggleArray}
+            />
+          </FilterSection>
+
+          <FilterSection title="Sector">
+            <FacetGrid
+              activeValues={state.sector}
+              facets={facets.sectors}
+              keyName="sector"
+              onToggleArray={onToggleArray}
+            />
+          </FilterSection>
+
+          <FilterSection title="Stage">
+            <FacetGrid
+              activeValues={state.stage}
+              facets={facets.stages}
+              keyName="stage"
+              onToggleArray={onToggleArray}
+            />
+          </FilterSection>
+
+          <FilterSection title="Lifecycle">
+            <FacetGrid
+              activeValues={state.lifecycle}
+              facets={facets.lifecycles}
+              keyName="lifecycle"
+              onToggleArray={onToggleArray}
+            />
+          </FilterSection>
+
+          <FilterSection title="Founded">
+            <FacetGrid
+              activeValues={state.founded}
+              facets={facets.founded}
+              keyName="founded"
+              onToggleArray={onToggleArray}
+            />
+          </FilterSection>
+
+          <MetricFilterSection
+            activeValues={state.revenue}
+            facets={facets.revenue}
+            keyName="revenue"
+            note="Revenue filters are wired, but no sourced revenue observations are loaded yet."
+            title="Revenue"
+            onToggleArray={onToggleArray}
+          />
+
+          <MetricFilterSection
+            activeValues={state.funding}
+            facets={facets.funding}
+            keyName="funding"
+            note="Funding filters are wired for investor screening once enrichment data lands."
+            title="Funding"
+            onToggleArray={onToggleArray}
+          />
+
+          <FilterSection title="County">
+            <FacetGrid
+              activeValues={state.county}
+              columns={1}
+              facets={topCounties}
+              keyName="county"
+              onToggleArray={onToggleArray}
+            />
+          </FilterSection>
         </div>
       </div>
     </aside>
@@ -163,11 +344,18 @@ export const FilterPanel = memo(FilterPanelComponent, (previous, next) => {
     previous.onToggleArray === next.onToggleArray &&
     previous.totalCompanies === next.totalCompanies &&
     previous.visibleCompanies === next.visibleCompanies &&
-    areValuesEqual(previous.state.county, next.state.county) &&
-    areValuesEqual(previous.state.sector, next.state.sector) &&
-    areValuesEqual(previous.state.stage, next.state.stage) &&
+    previous.onClearFilters === next.onClearFilters &&
+    filterStateKeys.every((key) =>
+      areValuesEqual(previous.state[key], next.state[key]),
+    ) &&
     areFacetsEqual(previous.facets.counties, next.facets.counties) &&
+    areFacetsEqual(previous.facets.founded, next.facets.founded) &&
+    areFacetsEqual(previous.facets.funding, next.facets.funding) &&
+    areFacetsEqual(previous.facets.headcounts, next.facets.headcounts) &&
+    areFacetsEqual(previous.facets.lifecycles, next.facets.lifecycles) &&
+    areFacetsEqual(previous.facets.revenue, next.facets.revenue) &&
     areFacetsEqual(previous.facets.sectors, next.facets.sectors) &&
+    areFacetsEqual(previous.facets.signals, next.facets.signals) &&
     areFacetsEqual(previous.facets.stages, next.facets.stages)
   );
 });

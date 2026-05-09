@@ -14,6 +14,7 @@ const startupMapCompanySchema = z.object({
   employeeBand: z.string().nullable(),
   employeeCountMax: z.number().nullable(),
   employeeCountMin: z.number().nullable(),
+  fundingTotalUsd: z.number().nullable(),
   fullAddress: z.string().nullable(),
   hiringStatus: z.string(),
   id: z.string(),
@@ -23,6 +24,7 @@ const startupMapCompanySchema = z.object({
   linkedinUrl: z.string().nullable(),
   longitude: z.number(),
   name: z.string(),
+  revenueUsd: z.number().nullable(),
   sectors: z.array(
     z.object({
       name: z.string(),
@@ -89,7 +91,13 @@ export const startupMapResponseSchema = z.object({
   companies: z.array(startupMapCompanySchema),
   facets: z.object({
     counties: z.array(startupMapFacetSchema),
+    founded: z.array(startupMapFacetSchema),
+    funding: z.array(startupMapFacetSchema),
+    headcounts: z.array(startupMapFacetSchema),
+    lifecycles: z.array(startupMapFacetSchema),
+    revenue: z.array(startupMapFacetSchema),
     sectors: z.array(startupMapFacetSchema),
+    signals: z.array(startupMapFacetSchema),
     stages: z.array(startupMapFacetSchema),
   }),
   summary: z.object({

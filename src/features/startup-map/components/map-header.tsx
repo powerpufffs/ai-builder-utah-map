@@ -20,7 +20,7 @@ type MapHeaderProps = {
   q: string;
   view: StartupMapView;
   onOpenAdmin: () => void;
-  onSearchChange: (query: string) => void;
+  onOpenCommand: () => void;
   onShare: () => void;
   onViewChange: (view: StartupMapView) => void;
 };
@@ -39,7 +39,7 @@ function ActiveNavCorners() {
 function MapHeaderComponent({
   copied,
   onOpenAdmin,
-  onSearchChange,
+  onOpenCommand,
   onShare,
   onViewChange,
   q,
@@ -85,18 +85,21 @@ function MapHeaderComponent({
       </nav>
 
       <div className="flex w-[610px] shrink-0 items-center justify-end gap-3 px-5 max-2xl:w-[540px] max-xl:w-[440px] max-lg:w-full max-lg:justify-start max-lg:py-3">
-        <label className="relative min-w-0 flex-1 max-lg:w-[calc(100%-104px)] max-lg:flex-none">
+        <button
+          className="relative h-10 min-w-0 flex-1 border border-white/10 bg-white/[0.04] pl-10 pr-16 text-left text-sm font-medium text-white outline-none transition hover:border-white/20 focus:border-[#63d2c6] max-lg:w-[calc(100%-104px)] max-lg:flex-none"
+          type="button"
+          onClick={onOpenCommand}
+        >
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
-          <input
-            className="h-10 w-full border border-white/10 bg-white/[0.04] pl-10 pr-16 text-sm font-medium text-white outline-none transition placeholder:text-slate-500 focus:border-[#63d2c6]"
-            placeholder="Search companies, founders, sectors"
-            value={q}
-            onChange={(event) => onSearchChange(event.target.value)}
-          />
+          <span
+            className={q ? "block truncate" : "block truncate text-slate-500"}
+          >
+            {q || "Search companies, founders, sectors"}
+          </span>
           <span className="startup-kicker pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-500">
             CMD K
           </span>
-        </label>
+        </button>
         <ThemeToggle />
         <button
           aria-label="Copy share link"

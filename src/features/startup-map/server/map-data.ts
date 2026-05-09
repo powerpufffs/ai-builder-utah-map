@@ -4,14 +4,20 @@ import {
   companies,
   companyEvents,
   companyLocations,
+  companyMetricObservations,
   companySectors,
   sectors,
   stages,
 } from "@/server/db/schema";
 import { resolveCompanyCoordinate } from "../geo";
+import {
+  applyFilters,
+  attachMetricObservations,
+  buildMapFacets,
+  type MapQueryFilters,
+} from "./map-filters";
 import type {
   StartupMapCompany,
-  StartupMapFacet,
   StartupMapResponse,
   StartupTimelineEvent,
   StartupTimelineEventType,
@@ -20,70 +26,6 @@ import type {
 
 type CompanyRow = Awaited<ReturnType<typeof loadCompanyRows>>[number];
 type EventRow = Awaited<ReturnType<typeof loadEventRows>>[number];
-
-type MapQueryFilters = {
-  q: string;
-  sectors: string[];
-  stages: string[];
-  counties: string[];
-};
-
-function normalizeToken(value: string) {
-  return value.trim().toLowerCase();
-}
-
-function slugifyFacet(value: string) {
-  return normalizeToken(value)
-    .replace(/&/g, " and ")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
-
-function hasMatch(values: string[], target: string | null | undefined) {
-  if (values.length === 0) {
-    return true;
-  }
-
-  return target ? values.includes(slugifyFacet(target)) : false;
-}
-
-function matchesSearch(company: StartupMapCompany, query: string) {
-  const normalizedQuery = normalizeToken(query);
-
-  if (!normalizedQuery) {
-    return true;
-  }
-
-  return [
-    company.name,
-    company.description,
-    company.city,
-    company.county,
-    company.stage?.name,
-    ...company.sectors.map((sector) => sector.name),
-  ]
-    .flatMap((value) => (value ? [value] : []))
-    .some((value) => value.toLowerCase().includes(normalizedQuery));
-}
-
-function buildFacet(
-  startupCompanies: StartupMapCompany[],
-  getValue: (company: StartupMapCompany) => { label: string; slug: string }[],
-) {
-  const facetCounts = new Map<string, StartupMapFacet>();
-
-  for (const company of startupCompanies) {
-    for (const value of getValue(company)) {
-      const existing = facetCounts.get(value.slug);
-      facetCounts.set(value.slug, {
-        ...value,
-        count: (existing?.count ?? 0) + 1,
-      });
-    }
-  }
-
-  return [...facetCounts.values()].toSorted((a, b) => b.count - a.count);
-}
 
 function parseCompanyRows(rows: CompanyRow[]) {
   const companiesById = new Map<string, StartupMapCompany>();
@@ -115,10 +57,12 @@ function parseCompanyRows(rows: CompanyRow[]) {
         employeeBand: row.employeeBand,
         employeeCountMin: row.employeeCountMin,
         employeeCountMax: row.employeeCountMax,
+        fundingTotalUsd: null,
         lifecycleStatus: row.lifecycleStatus,
         hiringStatus: row.hiringStatus,
         verificationStatus: row.verificationStatus,
         lastConfirmedAt: row.lastConfirmedAt?.toISOString() ?? null,
+        revenueUsd: null,
         city: row.city,
         county: row.county,
         state: row.state ?? "UT",
@@ -325,25 +269,6 @@ function buildTimeline(
   };
 }
 
-function applyFilters(
-  startupCompanies: StartupMapCompany[],
-  filters: MapQueryFilters,
-) {
-  return startupCompanies.filter((company) => {
-    const sectorSlugs = company.sectors.map((sector) => sector.slug);
-    const sectorMatches =
-      filters.sectors.length === 0 ||
-      sectorSlugs.some((slug) => filters.sectors.includes(slug));
-
-    return (
-      sectorMatches &&
-      hasMatch(filters.stages, company.stage?.slug) &&
-      hasMatch(filters.counties, company.county) &&
-      matchesSearch(company, filters.q)
-    );
-  });
-}
-
 async function loadCompanyRows() {
   const db = getDb();
 
@@ -410,10 +335,34 @@ async function loadEventRows(companyIds: string[]) {
     .orderBy(desc(companyEvents.eventDate), desc(companyEvents.announcedAt));
 }
 
+async function loadMetricRows(companyIds: string[]) {
+  if (companyIds.length === 0) {
+    return [];
+  }
+
+  const db = getDb();
+
+  return db
+    .select({
+      companyId: companyMetricObservations.companyId,
+      createdAt: companyMetricObservations.createdAt,
+      metricType: companyMetricObservations.metricType,
+      observedAt: companyMetricObservations.observedAt,
+      valueNumeric: companyMetricObservations.valueNumeric,
+    })
+    .from(companyMetricObservations)
+    .where(inArray(companyMetricObservations.companyId, companyIds))
+    .orderBy(desc(companyMetricObservations.observedAt));
+}
+
 export async function getStartupMapData(
   filters: MapQueryFilters,
 ): Promise<StartupMapResponse> {
-  const startupCompanies = parseCompanyRows(await loadCompanyRows());
+  const companyRows = parseCompanyRows(await loadCompanyRows());
+  const startupCompanies = attachMetricObservations(
+    companyRows,
+    await loadMetricRows(companyRows.map((company) => company.id)),
+  );
   const filteredCompanies = applyFilters(startupCompanies, filters);
   const eventRows = await loadEventRows(
     filteredCompanies.map((company) => company.id),
@@ -421,24 +370,7 @@ export async function getStartupMapData(
 
   return {
     companies: filteredCompanies,
-    facets: {
-      counties: buildFacet(startupCompanies, (company) =>
-        company.county
-          ? [{ label: company.county, slug: slugifyFacet(company.county) }]
-          : [],
-      ),
-      sectors: buildFacet(startupCompanies, (company) =>
-        company.sectors.map((sector) => ({
-          label: sector.name,
-          slug: sector.slug,
-        })),
-      ),
-      stages: buildFacet(startupCompanies, (company) =>
-        company.stage
-          ? [{ label: company.stage.name, slug: company.stage.slug }]
-          : [],
-      ),
-    },
+    facets: buildMapFacets(startupCompanies),
     summary: {
       generatedAt: new Date().toISOString(),
       totalCompanies: startupCompanies.length,

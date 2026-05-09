@@ -1,0 +1,151 @@
+# Data Enrichment Runbook
+
+The map should treat enrichment as one-time ETL plus ongoing profile incentives,
+not production-time scraping. The job is to collect credible source documents,
+extract event candidates, review the best ones, and promote only sourced facts
+into the public timeline.
+
+## Throughput Strategy
+
+The current development machine has 16 logical CPUs and 128 GB RAM, so local
+parsing is not the bottleneck. Network latency, provider rate limits, and
+database round trips dominate. The enrichment CLI therefore uses bounded
+network concurrency:
+
+- Serper: defaults to 24 concurrent query jobs.
+- Exa: defaults to 12 concurrent query jobs.
+- GDELT: defaults to 16 concurrent query jobs.
+
+Override with `--concurrency=N` when a provider rate limit or database pool is
+the real constraint. Keep `--max-results` small at first; `6` to `10` results
+per query is enough to create useful timeline texture.
+
+## Storage Model
+
+Enrichment writes to a staging layer before it touches public timeline rows.
+
+1. `enrichment_runs`
+   Records a one-time job, provider, concurrency, limits, timing, and summary
+   counts.
+
+2. `enrichment_queries`
+   Stores each company/query/provider request. Failed queries are visible and
+   rerunnable.
+
+3. `source_documents`
+   Stores canonical source metadata. Raw article bodies are not required for
+   the demo; keep URL, title, publisher, published date, retrieved date, and
+   compact metadata/snippets.
+
+4. `company_source_links`
+   Links a source to a company with relation `news_candidate`.
+
+5. `enrichment_source_candidates`
+   Stores deduped search results per company/provider/canonical URL with rank,
+   snippet, provider payload, and review status.
+
+6. `enrichment_event_candidates`
+   Stores heuristic or AI-extracted timeline events. These are not public facts
+   yet. They carry event type, event date, amount, confidence, source, dedupe
+   key, and review status.
+
+7. `company_events` and `event_sources`
+   Public timeline rows. These should be populated after review or by an
+   explicit high-confidence auto-promotion run.
+
+This keeps the app honest: search tools discover evidence, while reviewed
+events power the investor-facing timeline.
+
+## News Announcement Enrichment
+
+Dry run against two companies:
+
+```sh
+pnpm run db:enrich:news -- --provider=gdelt --limit=2 --dry-run
+```
+
+Cheap Google News-style pass with Serper:
+
+```sh
+SERPER_API_KEY=... pnpm run db:enrich:news -- \
+  --provider=serper \
+  --query-mode=core \
+  --max-results=8 \
+  --concurrency=24
+```
+
+Semantic second pass with Exa:
+
+```sh
+EXA_API_KEY=... pnpm run db:enrich:news -- \
+  --provider=exa \
+  --query-mode=deep \
+  --max-results=6 \
+  --concurrency=12
+```
+
+Run a single company while tuning:
+
+```sh
+pnpm run db:enrich:news -- \
+  --provider=gdelt \
+  --slug=podium \
+  --query-mode=deep \
+  --max-results=5
+```
+
+Auto-promote only when you want to quickly seed visible timeline events:
+
+```sh
+SERPER_API_KEY=... pnpm run db:enrich:news -- \
+  --provider=serper \
+  --auto-promote-min=90
+```
+
+Auto-promoted events are inserted with `verification_status = pending` and an
+`event_sources` link. For the final demo, review the event candidate queue and
+promote curated rows rather than relying only on heuristics.
+
+## Query Design
+
+The CLI generates company-specific announcement queries:
+
+- `"Company" Utah startup announcement`
+- `"Company" raises funding Utah`
+- `"Company" launches product Utah`
+- `"Company" acquired Utah`
+- `"Company" expands Utah headquarters`
+- `"Company" award Utah technology`
+
+`--query-mode=deep` adds funding rounds, partnerships, hiring/layoff language,
+founder context, and generic press release searches.
+
+The script also ORs in the normalized website domain when available. That helps
+with generic company names while still allowing useful news articles that only
+mention the company name.
+
+## Review Priorities
+
+Review and promote in this order:
+
+1. Funding events with dollar amounts.
+2. Acquisitions, IPOs, and shutdowns.
+3. Product launches and Utah expansions.
+4. Awards, grants, patents, and hiring updates.
+5. General announcements only when they add real timeline texture.
+
+Avoid marking a company closed unless the source plainly says it shut down,
+dissolved, entered bankruptcy, or ceased operations. Legal dissolution is a
+signal, not always proof of operational death.
+
+## Demo Goal
+
+The timeline should make Utah's startup map feel alive:
+
+- Dots appear by founding/incorporation/first-known event.
+- Major events pulse on the year they happened.
+- Acquired companies stay visible with a lifecycle badge.
+- Confirmed closures can dim, but suspected inactivity should stay internal.
+
+The highest-value seed is not every article. It is a trustworthy event spine
+with enough density that scrubbing through years visibly changes the ecosystem.

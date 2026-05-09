@@ -5,6 +5,7 @@ import { throttle, useQueryStates } from "nuqs";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AddBusinessDialog } from "./add-business-dialog";
 import { AdminView } from "./admin-view";
+import { CommandPalette } from "./command-palette";
 import { DeckMap, type CameraState } from "./deck-map";
 import { FilterPanel } from "./filter-panel";
 import { MapHeader } from "./map-header";
@@ -13,6 +14,7 @@ import { TimelineRail } from "./timeline-rail";
 import { TimelineView } from "./timeline-view";
 import { startupMapResponseSchema } from "../schemas";
 import { startupMapUrlParsers } from "../url-state";
+import type { StartupMapFilterKey } from "../filter-options";
 import type {
   StartupMapCompany,
   StartupMapResponse,
@@ -24,7 +26,13 @@ const EMPTY_COMPANIES: StartupMapCompany[] = [];
 const EMPTY_TIMELINE_EVENTS: StartupTimelineEvent[] = [];
 const EMPTY_FACETS: StartupMapResponse["facets"] = {
   counties: [],
+  founded: [],
+  funding: [],
+  headcounts: [],
+  lifecycles: [],
+  revenue: [],
   sectors: [],
+  signals: [],
   stages: [],
 };
 
@@ -32,8 +40,14 @@ const cameraUrlKeys = ["bearing", "lat", "lng", "pitch", "z"] as const;
 
 function buildMapDataUrl(state: {
   county: string[];
+  founded: string[];
+  funding: string[];
+  headcount: string[];
+  lifecycle: string[];
   q: string;
+  revenue: string[];
   sector: string[];
+  signal: string[];
   stage: string[];
 }) {
   const params = new URLSearchParams();
@@ -52,6 +66,30 @@ function buildMapDataUrl(state: {
 
   for (const county of state.county) {
     params.append("county", county);
+  }
+
+  for (const headcount of state.headcount) {
+    params.append("headcount", headcount);
+  }
+
+  for (const founded of state.founded) {
+    params.append("founded", founded);
+  }
+
+  for (const lifecycle of state.lifecycle) {
+    params.append("lifecycle", lifecycle);
+  }
+
+  for (const signal of state.signal) {
+    params.append("signal", signal);
+  }
+
+  for (const revenue of state.revenue) {
+    params.append("revenue", revenue);
+  }
+
+  for (const funding of state.funding) {
+    params.append("funding", funding);
   }
 
   return `/api/map/companies?${params.toString()}`;
@@ -105,13 +143,53 @@ export function StartupMapApp() {
     scroll: false,
     shallow: true,
   });
-  const { bearing, county, lat, lng, pitch, q, sector, stage, z } = urlState;
+  const {
+    bearing,
+    county,
+    founded,
+    funding,
+    headcount,
+    lat,
+    lifecycle,
+    lng,
+    pitch,
+    q,
+    revenue,
+    sector,
+    signal,
+    stage,
+    z,
+  } = urlState;
   const [copied, setCopied] = useState(false);
   const [isAddBusinessOpen, setIsAddBusinessOpen] = useState(false);
+  const [isCommandOpen, setIsCommandOpen] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const apiUrl = useMemo(
-    () => buildMapDataUrl({ county, q, sector, stage }),
-    [county, q, sector, stage],
+    () =>
+      buildMapDataUrl({
+        county,
+        founded,
+        funding,
+        headcount,
+        lifecycle,
+        q,
+        revenue,
+        sector,
+        signal,
+        stage,
+      }),
+    [
+      county,
+      founded,
+      funding,
+      headcount,
+      lifecycle,
+      q,
+      revenue,
+      sector,
+      signal,
+      stage,
+    ],
   );
   const mapQuery = useQuery({
     queryFn: () => fetchMapData(apiUrl),
@@ -125,10 +203,26 @@ export function StartupMapApp() {
   const filterState = useMemo(
     () => ({
       county,
+      founded,
+      funding,
+      headcount,
+      lifecycle,
+      revenue,
       sector,
+      signal,
       stage,
     }),
-    [county, sector, stage],
+    [
+      county,
+      founded,
+      funding,
+      headcount,
+      lifecycle,
+      revenue,
+      sector,
+      signal,
+      stage,
+    ],
   );
   const cameraFromUrl = useMemo(
     (): CameraState => ({
@@ -156,11 +250,7 @@ export function StartupMapApp() {
   }, [isPlaying, setUrlState]);
 
   const handleToggleArray = useCallback(
-    (
-      key: "sector" | "stage" | "county",
-      value: string,
-      activeValues: string[],
-    ) => {
+    (key: StartupMapFilterKey, value: string, activeValues: string[]) => {
       void setUrlState({
         [key]: toggleValue(activeValues, value),
         company: null,
@@ -193,6 +283,42 @@ export function StartupMapApp() {
   );
   const handleSearchChange = useCallback(
     (query: string) => void setUrlState({ company: null, q: query }),
+    [setUrlState],
+  );
+  const handleClearFilters = useCallback(
+    () =>
+      void setUrlState({
+        company: null,
+        county: [],
+        founded: [],
+        funding: [],
+        headcount: [],
+        lifecycle: [],
+        q: "",
+        revenue: [],
+        sector: [],
+        signal: [],
+        stage: [],
+      }),
+    [setUrlState],
+  );
+  const handleCommandToggleFacet = useCallback(
+    (key: StartupMapFilterKey, value: string) =>
+      void setUrlState((current) => ({
+        [key]: toggleValue(current[key], value),
+        company: null,
+      })),
+    [setUrlState],
+  );
+  const handleResetCamera = useCallback(
+    () =>
+      void setUrlState({
+        bearing: -7,
+        lat: 40.45,
+        lng: -111.86,
+        pitch: 42,
+        z: 8.25,
+      }),
     [setUrlState],
   );
   const handleOpenAdmin = useCallback(
@@ -272,8 +398,8 @@ export function StartupMapApp() {
         copied={copied}
         q={urlState.q}
         view={urlState.view}
+        onOpenCommand={() => setIsCommandOpen(true)}
         onOpenAdmin={handleOpenAdmin}
-        onSearchChange={handleSearchChange}
         onShare={handleShare}
         onViewChange={handleViewChange}
       />
@@ -294,6 +420,7 @@ export function StartupMapApp() {
             state={filterState}
             totalCompanies={mapQuery.data.summary.totalCompanies}
             visibleCompanies={mapQuery.data.summary.visibleCompanies}
+            onClearFilters={handleClearFilters}
             onToggleArray={handleToggleArray}
           />
         ) : showMapChrome ? (
@@ -348,6 +475,26 @@ export function StartupMapApp() {
         facets={mapQuery.data?.facets ?? EMPTY_FACETS}
         open={isAddBusinessOpen}
         onClose={handleCloseAddBusiness}
+      />
+      <CommandPalette
+        activeCompanySlug={urlState.company}
+        activeFilters={filterState}
+        companies={companies}
+        facets={mapQuery.data?.facets ?? EMPTY_FACETS}
+        open={isCommandOpen}
+        query={urlState.q}
+        view={urlState.view}
+        year={urlState.year}
+        onAddBusiness={handleOpenAddBusiness}
+        onClearFilters={handleClearFilters}
+        onCopyShare={handleShare}
+        onOpenChange={setIsCommandOpen}
+        onResetCamera={handleResetCamera}
+        onSearchSubmit={handleSearchChange}
+        onSelectCompany={handleSelectCompany}
+        onToggleFacet={handleCommandToggleFacet}
+        onViewChange={handleViewChange}
+        onYearChange={handleYearChange}
       />
     </main>
   );
