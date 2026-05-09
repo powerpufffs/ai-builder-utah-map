@@ -11,13 +11,16 @@ const MAX_LOGO_BYTES = 2 * 1024 * 1024;
 const BADGE_SIZE = 128;
 /** Small gutter inside clip circle so strokes stay crisp; keep roughly synced with deck sizing helpers. */
 const BADGE_LOGO_PADDING = 8;
-const EMBEDDABLE_LOGO_CONTENT_TYPES = new Set([
+const RASTER_LOGO_CONTENT_TYPES = new Set([
   "image/gif",
   "image/jpeg",
   "image/png",
-  "image/svg+xml",
   "image/webp",
 ]);
+const TRANSPARENT_LOGO_BYTES = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=",
+  "base64",
+);
 
 function isHttpUrl(value: string) {
   try {
@@ -84,6 +87,25 @@ function logoSvgResponse(svg: string) {
   });
 }
 
+function transparentLogoResponse() {
+  return new Response(TRANSPARENT_LOGO_BYTES, {
+    headers: {
+      "Access-Control-Allow-Origin": "*",
+      "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=604800",
+      "Content-Length": TRANSPARENT_LOGO_BYTES.byteLength.toString(),
+      "Content-Type": "image/png",
+    },
+  });
+}
+
+function fallbackLogoResponse(logoUrl: string, fallbackMode: string | null) {
+  if (fallbackMode === "transparent") {
+    return transparentLogoResponse();
+  }
+
+  return logoSvgResponse(buildFallbackLogoBadgeSvg(logoUrl));
+}
+
 function buildFallbackLogoBadgeSvg(logoUrl: string) {
   const label = escapeSvgText(logoFallbackLabel(logoUrl));
 
@@ -113,6 +135,7 @@ function buildLogoBadgeSvg(bytes: ArrayBuffer, contentType: string) {
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const logoUrl = searchParams.get("url");
+  const fallbackMode = searchParams.get("fallback");
 
   if (!logoUrl || !isHttpUrl(logoUrl)) {
     return NextResponse.json({ error: "Invalid logo URL." }, { status: 400 });
@@ -139,21 +162,21 @@ export async function GET(request: Request) {
     });
 
     if (!logoResponse.ok) {
-      return logoSvgResponse(buildFallbackLogoBadgeSvg(logoUrl));
+      return fallbackLogoResponse(logoUrl, fallbackMode);
     }
 
     const contentType =
       logoResponse.headers.get("content-type")?.split(";")[0]?.trim() ??
       "image/png";
 
-    if (!EMBEDDABLE_LOGO_CONTENT_TYPES.has(contentType)) {
-      return logoSvgResponse(buildFallbackLogoBadgeSvg(logoUrl));
+    if (!RASTER_LOGO_CONTENT_TYPES.has(contentType)) {
+      return fallbackLogoResponse(logoUrl, fallbackMode);
     }
 
     const body = await logoResponse.arrayBuffer();
 
     if (body.byteLength > MAX_LOGO_BYTES) {
-      return logoSvgResponse(buildFallbackLogoBadgeSvg(logoUrl));
+      return fallbackLogoResponse(logoUrl, fallbackMode);
     }
 
     const fit = searchParams.get("fit");
@@ -174,7 +197,7 @@ export async function GET(request: Request) {
       },
     });
   } catch {
-    return logoSvgResponse(buildFallbackLogoBadgeSvg(logoUrl));
+    return fallbackLogoResponse(logoUrl, fallbackMode);
   } finally {
     clearTimeout(timeout);
   }

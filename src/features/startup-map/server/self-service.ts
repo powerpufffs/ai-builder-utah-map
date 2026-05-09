@@ -747,6 +747,28 @@ export async function createCompanySubmission(
   input: CompanySubmissionInput,
   submitter?: ReviewActor,
 ) {
+  // #region agent log
+  fetch("http://127.0.0.1:7534/ingest/244975af-00a0-4e56-a980-0e7f07cd401d", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Debug-Session-Id": "a5326b",
+    },
+    body: JSON.stringify({
+      sessionId: "a5326b",
+      runId: "pre-fix",
+      hypothesisId: "H2-H3",
+      location: "self-service.ts:createCompanySubmission",
+      message: "enter",
+      data: {
+        intent: input.submissionIntent,
+        hasSubmitter: Boolean(submitter),
+      },
+      timestamp: Date.now(),
+    }),
+  }).catch(() => {});
+  // #endregion
+
   if (!submitter) {
     throw new SelfServiceError(
       "Sign in with a magic link before publishing or claiming a business.",

@@ -184,16 +184,15 @@ export function buildFlatLogoOverlayLayer({
       const targetBadgeDiameter =
         pixelRadius * 2 * FLAT_BADGE_DIAMETER_INSET * flatLogoFlipScale;
 
-      return (
-        clampNumber(
-          logoBadgeTextureSizeForCircleDiameter(targetBadgeDiameter),
-          14 * markerScale,
-          52 * markerScale,
-        ) * 0.62
+      return clampNumber(
+        targetBadgeDiameter * 0.74,
+        10 * markerScale,
+        38 * markerScale,
       );
     },
     loadOptions: LOGO_ICON_LOAD_OPTIONS,
     pickable: false,
+    sizeBasis: "width",
     sizeUnits: "pixels",
     updateTriggers: {
       getColor: [focusedCompanySlugs, mapMode, selectedSlug],
@@ -390,7 +389,7 @@ export function buildPerspectiveLogoIconLayer({
           ),
       ),
     ],
-    getIcon: companyLogoIcon,
+    getIcon: companyBadgeIcon,
     getPixelOffset: [0, 0],
     getPosition: (company) => [
       company.longitude,
@@ -470,6 +469,7 @@ export function buildPerspectiveLogoOverlayLayer({
       (company.slug === selectedSlug ? 13 : 10.5) * markerScale,
     loadOptions: LOGO_ICON_LOAD_OPTIONS,
     pickable: false,
+    sizeBasis: "width",
     sizeUnits: "pixels",
     updateTriggers: {
       getColor: [focusedCompanySlugs, mapMode, selectedSlug],

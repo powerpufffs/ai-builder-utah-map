@@ -13,7 +13,7 @@ export const TOWER_MARKER_CLEARANCE_METERS = 260;
 export const MONOGRAM_FONT_FAMILY =
   "ui-monospace, SFMono-Regular, Menlo, monospace";
 export const LOGO_ICON_ATLAS_SIZE = 128;
-/** Circle diameter inside the square badge SVG (r=58 in `/api/map/logo` fit=circle). */
+/** Circle diameter inside the square generated badge SVG (r=58). */
 export const LOGO_BADGE_INSCRIBED_CIRCLE_DIAMETER_PX = 116;
 
 /** IconLayer `getSize` is the square texture side; map this so the drawn badge matches `targetCircleDiameterPx`. */
@@ -355,7 +355,9 @@ function canUseRemoteMapLogo(logoUrl: string) {
   try {
     const pathname = new URL(logoUrl).pathname.toLowerCase();
 
-    return !pathname.endsWith(".avif") && !pathname.endsWith(".ico");
+    return [".gif", ".jpeg", ".jpg", ".png", ".webp"].some((extension) =>
+      pathname.endsWith(extension),
+    );
   } catch {
     return false;
   }
@@ -388,7 +390,7 @@ export function companyLogoIcon(
     mask: false,
     url:
       company.logoUrl && canUseRemoteMapLogo(company.logoUrl)
-        ? `/api/map/logo?v=7&url=${encodeURIComponent(company.logoUrl)}`
+        ? `/api/map/logo?v=8&fallback=transparent&url=${encodeURIComponent(company.logoUrl)}`
         : generatedCompanyBadgeIconUrl(company),
     width: LOGO_ICON_ATLAS_SIZE,
   };
