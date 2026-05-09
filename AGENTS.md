@@ -88,3 +88,4 @@ Before adding product features:
 - For database changes, edit `src/server/db/schema.ts`, run `pnpm run db:generate`, review generated SQL in `migrations/`, and commit schema plus migrations together.
 - Run `pnpm run check` before handoff when feasible, and `pnpm run ci` before changes that touch build/config/dependencies.
 - Use Conventional Commits; `commit-msg` is enforced by Husky.
+- Log workflow progress in frequent, focused commits. Prefer committing early and often (or after stable checkpoints) so the history documents iterative work rather than long, opaque batches.
