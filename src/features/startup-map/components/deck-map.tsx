@@ -1,7 +1,7 @@
 "use client";
 
 import type { Layer, PickingInfo } from "@deck.gl/core";
-import { ScatterplotLayer, TextLayer } from "@deck.gl/layers";
+import { ColumnLayer, ScatterplotLayer, TextLayer } from "@deck.gl/layers";
 import { MapboxOverlay, type MapboxOverlayProps } from "@deck.gl/mapbox";
 import { useTheme } from "next-themes";
 import { memo, useMemo } from "react";
@@ -11,11 +11,26 @@ import Map, {
   useControl,
   type ViewStateChangeEvent,
 } from "react-map-gl/maplibre";
+import {
+  buildCliffCells,
+  cliffCellHasSelectedCompany,
+  cliffColumnElevation,
+  formatCliffValue,
+  startupMapCliffColumns,
+  type StartupMapCliffCell,
+} from "../map-cliff-layer";
 import { getMapProviderConfig } from "../map-provider";
+import {
+  formatHeightValue,
+  normalizeMapHeightScale,
+  type StartupMapHeightMetric,
+} from "../map-visualization";
 import type { StartupMapCompany } from "../types";
 
 type DeckMapProps = {
   companies: StartupMapCompany[];
+  heightMetric: StartupMapHeightMetric;
+  heightScale: number;
   initialCamera: CameraState;
   selectedSlug: string | null;
   onCameraChange: (viewState: CameraState) => void;
@@ -37,6 +52,8 @@ type ViewState = {
   pitch: number;
   zoom: number;
 };
+
+type StartupMapPickObject = StartupMapCompany | StartupMapCliffCell;
 
 function DeckOverlay(props: MapboxOverlayProps) {
   const overlay = useControl(() => new MapboxOverlay(props));
@@ -73,6 +90,34 @@ function companyColor(
   return [246, 190, 64, 205];
 }
 
+function companyColumnColor(
+  company: StartupMapCompany,
+  selectedSlug: string | null,
+  colorLift = 0,
+  alphaMultiplier = 1,
+): [number, number, number, number] {
+  const [red, green, blue, alpha] = companyColor(company, selectedSlug);
+
+  return [
+    Math.min(255, Math.round(red + (255 - red) * colorLift)),
+    Math.min(255, Math.round(green + (255 - green) * colorLift)),
+    Math.min(255, Math.round(blue + (255 - blue) * colorLift)),
+    Math.min(245, Math.round((alpha + 18) * alphaMultiplier)),
+  ];
+}
+
+function companyGroundColor(
+  company: StartupMapCompany,
+  selectedSlug: string | null,
+  isExtruded: boolean,
+): [number, number, number, number] {
+  const [red, green, blue, alpha] = companyColor(company, selectedSlug);
+
+  return isExtruded
+    ? [red, green, blue, Math.round(alpha * 0.56)]
+    : [red, green, blue, alpha];
+}
+
 function radiusForCompany(company: StartupMapCompany) {
   const maxEmployees = company.employeeCountMax ?? 10;
 
@@ -95,6 +140,29 @@ function radiusForCompany(company: StartupMapCompany) {
   return 150;
 }
 
+function cliffColumnColor(
+  cell: StartupMapCliffCell,
+  selectedSlug: string | null,
+  colorLift: number,
+  alphaMultiplier: number,
+) {
+  const selectedCompany =
+    cell.companies.find((company) => company.slug === selectedSlug) ?? null;
+
+  return companyColumnColor(
+    selectedCompany ?? cell.primaryCompany,
+    selectedSlug,
+    colorLift,
+    alphaMultiplier,
+  );
+}
+
+function isCliffCell(
+  object: StartupMapPickObject | null | undefined,
+): object is StartupMapCliffCell {
+  return Boolean(object && "primaryCompany" in object);
+}
+
 function mapLabel(value: string) {
   return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
 }
@@ -109,8 +177,21 @@ function toViewState(camera: CameraState): ViewState {
   };
 }
 
+function escapeTooltip(value: string) {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+const cliffVerticalDamping = 0.68;
+
 function DeckMapComponent({
   companies,
+  heightMetric,
+  heightScale,
   initialCamera,
   selectedSlug,
   onCameraChange,
@@ -119,14 +200,84 @@ function DeckMapComponent({
   const { resolvedTheme } = useTheme();
   const mapMode = resolvedTheme === "light" ? "light" : "dark";
   const provider = getMapProviderConfig(mapMode);
+  const normalizedHeightScale = normalizeMapHeightScale(heightScale);
+  const isExtruded = heightMetric !== "none";
+  const cliffCells = useMemo(
+    () => buildCliffCells(companies, heightMetric),
+    [companies, heightMetric],
+  );
   const selectedCompany =
     companies.find((company) => company.slug === selectedSlug) ?? null;
 
   const layers = useMemo<Layer[]>(() => {
+    const cliffLayers = isExtruded
+      ? startupMapCliffColumns.map(
+          (column) =>
+            new ColumnLayer<StartupMapCliffCell>({
+              id: `startup-company-cliffs-${column.id}`,
+              angle: 30,
+              coverage: column.coverage,
+              data: cliffCells,
+              diskResolution: 6,
+              elevationScale: 1,
+              extruded: true,
+              flatShading: true,
+              getElevation: (cell) =>
+                cliffColumnElevation(cell, column) *
+                normalizedHeightScale *
+                cliffVerticalDamping,
+              getFillColor: (cell) =>
+                cliffColumnColor(
+                  cell,
+                  selectedSlug,
+                  column.colorLift,
+                  column.alphaMultiplier,
+                ),
+              getLineColor:
+                mapMode === "light" ? [15, 23, 42, 90] : [255, 250, 235, 130],
+              getLineWidth: (cell) =>
+                cliffCellHasSelectedCompany(cell, selectedSlug) ? 42 : 18,
+              getPosition: (cell) => [cell.longitude, cell.latitude],
+              lineWidthMaxPixels: 1.5,
+              lineWidthMinPixels: 0.5,
+              lineWidthUnits: "meters",
+              material: {
+                ambient: 0.42,
+                diffuse: 0.58,
+                shininess: 24,
+                specularColor: [255, 255, 255],
+              },
+              offset: column.offset,
+              pickable: true,
+              radius: column.radius,
+              radiusUnits: "meters",
+              updateTriggers: {
+                getElevation: [
+                  cliffCells,
+                  normalizedHeightScale,
+                  column.heightFraction,
+                ],
+                getFillColor: [
+                  selectedSlug,
+                  column.alphaMultiplier,
+                  column.colorLift,
+                ],
+                getLineWidth: [selectedSlug],
+              },
+              wireframe: true,
+              onClick: (info: PickingInfo<StartupMapCliffCell>) => {
+                if (info.object) {
+                  onSelectCompany(info.object.primaryCompany);
+                }
+              },
+            }),
+        )
+      : [];
     const pointLayer = new ScatterplotLayer<StartupMapCompany>({
-      id: "startup-companies",
+      id: isExtruded ? "startup-company-ground-points" : "startup-companies",
       data: companies,
-      getFillColor: (company) => companyColor(company, selectedSlug),
+      getFillColor: (company) =>
+        companyGroundColor(company, selectedSlug, isExtruded),
       getLineColor: [255, 250, 235, 180],
       getLineWidth: (company) => (company.slug === selectedSlug ? 2 : 0.6),
       getPosition: (company) => [company.longitude, company.latitude],
@@ -139,7 +290,7 @@ function DeckMapComponent({
       radiusUnits: "meters",
       stroked: true,
       updateTriggers: {
-        getFillColor: [selectedSlug],
+        getFillColor: [isExtruded, selectedSlug],
         getLineWidth: [selectedSlug],
       },
       onClick: (info: PickingInfo<StartupMapCompany>) => {
@@ -160,8 +311,19 @@ function DeckMapComponent({
       sizeUnits: "pixels",
     });
 
-    return [pointLayer, labelLayer];
-  }, [companies, mapMode, onSelectCompany, selectedCompany, selectedSlug]);
+    return cliffLayers.length > 0
+      ? [pointLayer, ...cliffLayers, labelLayer]
+      : [pointLayer, labelLayer];
+  }, [
+    cliffCells,
+    companies,
+    isExtruded,
+    mapMode,
+    normalizedHeightScale,
+    onSelectCompany,
+    selectedCompany,
+    selectedSlug,
+  ]);
 
   function handleMoveEnd(event: ViewStateChangeEvent) {
     onCameraChange({
@@ -188,10 +350,23 @@ function DeckMapComponent({
         onMoveEnd={handleMoveEnd}
       >
         <DeckOverlay
-          getTooltip={({ object }: PickingInfo<StartupMapCompany>) =>
+          getTooltip={({ object }: PickingInfo<StartupMapPickObject>) =>
             object
               ? {
-                  html: `<strong>${object.name}</strong><br/>${object.city ?? "Utah"}${object.stage ? ` · ${object.stage.name}` : ""}`,
+                  html: isCliffCell(object)
+                    ? [
+                        `<strong>${escapeTooltip(object.primaryCompany.city ?? "Utah")} cliff cell</strong>`,
+                        `${object.count.toLocaleString()} companies`,
+                        `Height: ${escapeTooltip(formatCliffValue(object.value, heightMetric))}`,
+                      ].join("<br/>")
+                    : [
+                        `<strong>${escapeTooltip(object.name)}</strong>`,
+                        escapeTooltip(object.city ?? "Utah") +
+                          (object.stage
+                            ? ` · ${escapeTooltip(object.stage.name)}`
+                            : ""),
+                        `Height: ${escapeTooltip(formatHeightValue(object, heightMetric))}`,
+                      ].join("<br/>"),
                 }
               : null
           }

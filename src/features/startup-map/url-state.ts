@@ -7,6 +7,8 @@ import {
   parseAsStringEnum,
   type inferParserType,
 } from "nuqs";
+import { startupMapHeightMetrics } from "./map-visualization";
+import type { StartupMapHeightMetric } from "./map-visualization";
 
 export const startupMapUrlParsers = {
   bearing: parseAsFloat.withDefault(-7),
@@ -15,6 +17,10 @@ export const startupMapUrlParsers = {
   founded: parseAsArrayOf(parseAsString).withDefault([]),
   funding: parseAsArrayOf(parseAsString).withDefault([]),
   headcount: parseAsArrayOf(parseAsString).withDefault([]),
+  heightMetric: parseAsStringEnum<StartupMapHeightMetric>([
+    ...startupMapHeightMetrics,
+  ]).withDefault("headcount"),
+  heightScale: parseAsInteger.withDefault(2),
   lat: parseAsFloat.withDefault(40.45),
   lifecycle: parseAsArrayOf(parseAsString).withDefault([]),
   lng: parseAsFloat.withDefault(-111.86),

@@ -12,6 +12,10 @@ import { MapHeader } from "./map-header";
 import { ProfilePanel } from "./profile-panel";
 import { TimelineRail } from "./timeline-rail";
 import { TimelineView } from "./timeline-view";
+import {
+  normalizeMapHeightScale,
+  type StartupMapHeightMetric,
+} from "../map-visualization";
 import { startupMapResponseSchema } from "../schemas";
 import { startupMapUrlParsers } from "../url-state";
 import type { StartupMapFilterKey } from "../filter-options";
@@ -149,6 +153,8 @@ export function StartupMapApp() {
     founded,
     funding,
     headcount,
+    heightMetric,
+    heightScale,
     lat,
     lifecycle,
     lng,
@@ -234,6 +240,7 @@ export function StartupMapApp() {
     }),
     [bearing, lat, lng, pitch, z],
   );
+  const normalizedHeightScale = normalizeMapHeightScale(heightScale);
 
   useEffect(() => {
     if (!isPlaying) {
@@ -325,6 +332,18 @@ export function StartupMapApp() {
     () => void setUrlState({ view: "admin" }),
     [setUrlState],
   );
+  const handleHeightMetricChange = useCallback(
+    (nextHeightMetric: StartupMapHeightMetric) =>
+      void setUrlState({ heightMetric: nextHeightMetric }),
+    [setUrlState],
+  );
+  const handleHeightScaleChange = useCallback(
+    (nextHeightScale: number) =>
+      void setUrlState({
+        heightScale: normalizeMapHeightScale(nextHeightScale),
+      }),
+    [setUrlState],
+  );
 
   const handlePlayToggle = useCallback(
     () => setIsPlaying((value) => !value),
@@ -381,6 +400,8 @@ export function StartupMapApp() {
     return (
       <DeckMap
         companies={companies}
+        heightMetric={heightMetric}
+        heightScale={normalizedHeightScale}
         initialCamera={cameraFromUrl}
         selectedSlug={urlState.company}
         onCameraChange={handleCameraChange}
@@ -417,10 +438,14 @@ export function StartupMapApp() {
         {showMapChrome && mapQuery.data ? (
           <FilterPanel
             facets={mapQuery.data.facets}
+            heightMetric={heightMetric}
+            heightScale={normalizedHeightScale}
             state={filterState}
             totalCompanies={mapQuery.data.summary.totalCompanies}
             visibleCompanies={mapQuery.data.summary.visibleCompanies}
             onClearFilters={handleClearFilters}
+            onHeightMetricChange={handleHeightMetricChange}
+            onHeightScaleChange={handleHeightScaleChange}
             onToggleArray={handleToggleArray}
           />
         ) : showMapChrome ? (

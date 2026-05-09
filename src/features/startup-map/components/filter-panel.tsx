@@ -2,6 +2,8 @@
 
 import { RotateCcw, SlidersHorizontal } from "lucide-react";
 import { memo } from "react";
+import { MapHeightControls } from "./map-height-controls";
+import type { StartupMapHeightMetric } from "../map-visualization";
 import type { ReactNode } from "react";
 import type { StartupMapFilterKey } from "../filter-options";
 import type { StartupMapFacet } from "../types";
@@ -37,9 +39,13 @@ type FilterPanelProps = {
     stages: StartupMapFacet[];
   };
   state: FilterPanelState;
+  heightMetric: StartupMapHeightMetric;
+  heightScale: number;
   totalCompanies: number;
   visibleCompanies: number;
   onClearFilters: () => void;
+  onHeightMetricChange: (metric: StartupMapHeightMetric) => void;
+  onHeightScaleChange: (scale: number) => void;
   onToggleArray: (
     key: StartupMapFilterKey,
     value: string,
@@ -210,7 +216,11 @@ function areFacetsEqual(left: StartupMapFacet[], right: StartupMapFacet[]) {
 
 function FilterPanelComponent({
   facets,
+  heightMetric,
+  heightScale,
   onClearFilters,
+  onHeightMetricChange,
+  onHeightScaleChange,
   onToggleArray,
   state,
   totalCompanies,
@@ -251,6 +261,15 @@ function FilterPanelComponent({
               Reset
             </button>
           </div>
+
+          <MapHeightControls
+            hasFundingData={facets.funding.some((facet) => facet.count > 0)}
+            hasRevenueData={facets.revenue.some((facet) => facet.count > 0)}
+            metric={heightMetric}
+            scale={heightScale}
+            onMetricChange={onHeightMetricChange}
+            onScaleChange={onHeightScaleChange}
+          />
 
           <FilterSection kicker="Investor Fit" title="Signals">
             <FacetGrid
@@ -345,6 +364,10 @@ export const FilterPanel = memo(FilterPanelComponent, (previous, next) => {
     previous.totalCompanies === next.totalCompanies &&
     previous.visibleCompanies === next.visibleCompanies &&
     previous.onClearFilters === next.onClearFilters &&
+    previous.heightMetric === next.heightMetric &&
+    previous.heightScale === next.heightScale &&
+    previous.onHeightMetricChange === next.onHeightMetricChange &&
+    previous.onHeightScaleChange === next.onHeightScaleChange &&
     filterStateKeys.every((key) =>
       areValuesEqual(previous.state[key], next.state[key]),
     ) &&
