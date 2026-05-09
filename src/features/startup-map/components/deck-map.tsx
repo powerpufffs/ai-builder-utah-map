@@ -16,8 +16,8 @@ import {
   cliffCellHasSelectedCompany,
   cliffColumnElevation,
   formatCliffValue,
+  getCenteredCliffColumns,
   normalizeCliffTuning,
-  startupMapCliffColumns,
   type StartupMapCliffTuning,
   type StartupMapCliffCell,
 } from "../map-cliff-layer";
@@ -210,12 +210,16 @@ function DeckMapComponent({
       buildCliffCells(companies, heightMetric, normalizedCliffTuning.cellSize),
     [companies, heightMetric, normalizedCliffTuning.cellSize],
   );
+  const cliffColumns = useMemo(
+    () => getCenteredCliffColumns(normalizedCliffTuning.towerCount),
+    [normalizedCliffTuning.towerCount],
+  );
   const selectedCompany =
     companies.find((company) => company.slug === selectedSlug) ?? null;
 
   const layers = useMemo<Layer[]>(() => {
     const cliffLayers = isExtruded
-      ? startupMapCliffColumns.slice(0, normalizedCliffTuning.towerCount).map(
+      ? cliffColumns.map(
           (column) =>
             new ColumnLayer<StartupMapCliffCell>({
               id: `startup-company-cliffs-${column.id}`,
@@ -321,11 +325,11 @@ function DeckMapComponent({
       : [pointLayer, labelLayer];
   }, [
     cliffCells,
+    cliffColumns,
     companies,
     isExtruded,
     mapMode,
     normalizedCliffTuning.hexRadius,
-    normalizedCliffTuning.towerCount,
     normalizedCliffTuning.verticalDamping,
     normalizedHeightScale,
     onSelectCompany,

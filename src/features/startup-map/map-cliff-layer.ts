@@ -136,6 +136,134 @@ export const startupMapCliffColumns = [
   },
 ] as const satisfies readonly StartupMapCliffColumn[];
 
+function columnsById(ids: string[]) {
+  const columns: StartupMapCliffColumn[] = [];
+
+  for (const id of ids) {
+    const column = startupMapCliffColumns.find((item) => item.id === id);
+
+    if (column) {
+      columns.push(column);
+    }
+  }
+
+  return columns;
+}
+
+function getCliffColumnsForCount(towerCount: number) {
+  if (towerCount <= 1) {
+    return columnsById(["center"]);
+  }
+
+  if (towerCount === 2) {
+    return columnsById(["talus-left", "talus-right"]);
+  }
+
+  if (towerCount === 3) {
+    return columnsById(["center", "talus-left", "talus-right"]);
+  }
+
+  if (towerCount === 4) {
+    return columnsById([
+      "back-left",
+      "back-right",
+      "front-left",
+      "front-right",
+    ]);
+  }
+
+  if (towerCount === 5) {
+    return columnsById([
+      "center",
+      "back-left",
+      "back-right",
+      "front-left",
+      "front-right",
+    ]);
+  }
+
+  if (towerCount === 6) {
+    return columnsById([
+      "back-ridge",
+      "back-left",
+      "back-right",
+      "front-left",
+      "front-right",
+      "talus-front",
+    ]);
+  }
+
+  if (towerCount === 7) {
+    return columnsById([
+      "center",
+      "back-ridge",
+      "back-left",
+      "back-right",
+      "front-left",
+      "front-right",
+      "talus-front",
+    ]);
+  }
+
+  if (towerCount === 8) {
+    return columnsById([
+      "back-ridge",
+      "back-left",
+      "back-right",
+      "front-left",
+      "front-right",
+      "talus-front",
+      "talus-left",
+      "talus-right",
+    ]);
+  }
+
+  return [...startupMapCliffColumns];
+}
+
+export function getCenteredCliffColumns(towerCount: number) {
+  const normalizedTowerCount = normalizeTuningValue(
+    towerCount,
+    startupMapCliffTuningDefaults.towerCount,
+    startupMapCliffTuningRanges.towerCount.min,
+    startupMapCliffTuningRanges.towerCount.max,
+  );
+  const columns = getCliffColumnsForCount(normalizedTowerCount);
+  const totalRadius = columns.reduce((sum, column) => sum + column.radius, 0);
+
+  if (columns.length === 0 || totalRadius <= 0) {
+    return [];
+  }
+
+  let centerX = 0;
+  let centerY = 0;
+
+  for (const column of columns) {
+    centerX += column.offset[0] * column.radius;
+    centerY += column.offset[1] * column.radius;
+  }
+
+  const centerOffset = {
+    x: centerX / totalRadius,
+    y: centerY / totalRadius,
+  };
+
+  return columns.map((column) => {
+    return {
+      alphaMultiplier: column.alphaMultiplier,
+      colorLift: column.colorLift,
+      coverage: column.coverage,
+      heightFraction: column.heightFraction,
+      id: column.id,
+      offset: [
+        column.offset[0] - centerOffset.x,
+        column.offset[1] - centerOffset.y,
+      ] as const,
+      radius: column.radius,
+    };
+  });
+}
+
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
 }
