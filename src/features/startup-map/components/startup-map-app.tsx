@@ -327,6 +327,27 @@ export function StartupMapApp() {
     () => void setUrlState({ company: null }, { history: "push" }),
     [setUrlState],
   );
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (!urlState.company) {
+        return;
+      }
+      if (event.key !== "Escape") {
+        return;
+      }
+      if (isCommandOpen || isAddBusinessOpen) {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      handleCloseProfile();
+    }
+
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => document.removeEventListener("keydown", onKeyDown, true);
+  }, [handleCloseProfile, isAddBusinessOpen, isCommandOpen, urlState.company]);
+
   const handleCommandSelectCompany = useCallback(
     (companySlug: string) => {
       setCompanyFlyToRequest((current) => ({

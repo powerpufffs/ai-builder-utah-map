@@ -432,12 +432,7 @@ function ProfilePanelComponent({
               </div>
             ) : null}
             {onOpenFocusedProfile ? (
-              <div
-                className={cn(
-                  "border-t border-white/10",
-                  compact ? "px-3 pb-3 pt-0" : "px-3.5 py-2.5",
-                )}
-              >
+              <div className={compact ? "px-3 pb-3 pt-0" : "px-3.5 py-2.5"}>
                 <button
                   className={cn(
                     "startup-action-label inline-flex w-full items-center justify-center gap-2 border border-[#8ecbff]/60 bg-[#8ecbff]/10 px-3 text-[#8ecbff] transition hover:bg-[#8ecbff]/15",

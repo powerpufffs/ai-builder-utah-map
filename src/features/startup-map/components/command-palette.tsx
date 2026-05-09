@@ -18,7 +18,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CommandPaletteFilterGroups } from "./command-palette-filter-groups";
 import type { StartupMapFilterKey } from "../filter-options";
 import type {
@@ -128,6 +128,7 @@ export function CommandPalette({
   year,
 }: CommandPaletteProps) {
   const [search, setSearch] = useState("");
+  const listRef = useRef<HTMLDivElement>(null);
   const trimmedSearch = search.trim();
   const selectedCompany = useMemo(
     () => companies.find((company) => company.slug === activeCompanySlug),
@@ -152,6 +153,10 @@ export function CommandPalette({
 
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [onOpenChange, open, query]);
+
+  useLayoutEffect(() => {
+    listRef.current?.scrollTo({ top: 0 });
+  }, [search]);
 
   function handleOpenChange(nextOpen: boolean) {
     if (nextOpen) {
@@ -247,7 +252,7 @@ export function CommandPalette({
         {selectedCompany ? <span>{selectedCompany.name}</span> : null}
       </div>
 
-      <Command.List className="startup-command-list">
+      <Command.List ref={listRef} className="startup-command-list">
         <Command.Empty>
           <div className="startup-command-empty">
             <Sparkles className="size-5 text-[#8ecbff]" />

@@ -88,7 +88,7 @@ export function StartupMapHudView({
   year,
 }: StartupMapHudViewProps) {
   const [filtersOpen, setFiltersOpen] = useState(true);
-  const [timelineOpen, setTimelineOpen] = useState(true);
+  const [timelineOpen, setTimelineOpen] = useState(false);
   const handleFiltersCollapsedChange = useCallback((collapsed: boolean) => {
     setFiltersOpen(!collapsed);
   }, []);
@@ -114,12 +114,16 @@ export function StartupMapHudView({
         {data ? (
           <div
             className={cn(
-              "pointer-events-none absolute left-4 top-4 z-20 w-[340px] transition-[height,width] duration-200 max-xl:w-[300px] max-lg:inset-x-3 max-lg:bottom-auto max-lg:top-4 max-lg:w-auto max-lg:max-w-none",
+              "pointer-events-none absolute left-4 top-4 z-20 w-[340px] transition-[height,width,bottom] duration-200 max-xl:w-[300px] max-lg:inset-x-3 max-lg:bottom-auto max-lg:top-4 max-lg:w-auto max-lg:max-w-none",
               !filtersOpen
                 ? "h-auto w-[230px] max-xl:w-[220px] max-lg:h-auto"
                 : timelineOpen
-                  ? "bottom-52 max-lg:h-[38dvh]"
-                  : "bottom-4 max-lg:h-[38dvh]",
+                  ? isFilterFocusActive
+                    ? "bottom-[23rem] max-lg:h-[38dvh]"
+                    : "bottom-52 max-lg:h-[38dvh]"
+                  : isFilterFocusActive
+                    ? "bottom-[13.5rem] max-lg:h-[38dvh]"
+                    : "bottom-4 max-lg:h-[38dvh]",
             )}
           >
             <FilterPanel
@@ -139,19 +143,8 @@ export function StartupMapHudView({
         ) : null}
 
         {data && isFilterFocusActive ? (
-          <div
-            className={cn(
-              "pointer-events-none absolute top-4 z-20 w-[320px] transition-[left,bottom,height] duration-200 max-xl:w-[300px] max-lg:inset-x-3 max-lg:top-auto max-lg:w-auto",
-              filtersOpen
-                ? "left-[calc(1rem+340px+0.75rem)] max-xl:left-[calc(1rem+300px+0.75rem)]"
-                : "left-[calc(1rem+230px+0.75rem)] max-xl:left-[calc(1rem+220px+0.75rem)]",
-              timelineOpen
-                ? "bottom-52 max-lg:bottom-[calc(38dvh+4.75rem)]"
-                : "bottom-4 max-lg:bottom-3",
-            )}
-          >
+          <div className="pointer-events-none absolute inset-x-3 bottom-3 z-20 lg:hidden">
             <FilterResultsIsland
-              className="h-full"
               companies={filteredCompanies}
               selectedSlug={selectedCompany?.slug ?? null}
               totalCompanies={data.summary.totalCompanies}
@@ -176,7 +169,12 @@ export function StartupMapHudView({
         ) : null}
 
         {selectedCompany ? (
-          <div className="pointer-events-none absolute right-4 top-4 z-20 w-[360px] max-xl:w-[340px] max-lg:inset-x-3 max-lg:top-auto max-lg:bottom-3 max-lg:w-auto">
+          <div
+            className={cn(
+              "pointer-events-none absolute right-4 top-4 z-20 w-[360px] max-xl:w-[340px] max-lg:inset-x-3 max-lg:top-auto max-lg:w-auto",
+              isFilterFocusActive ? "max-lg:bottom-[15rem]" : "max-lg:bottom-3",
+            )}
+          >
             <ProfilePanel
               className="pointer-events-auto rounded-lg border border-white/15 bg-[#050b12]/90 shadow-[0_24px_80px_rgb(0_0_0_/_44%)] backdrop-blur-xl"
               company={selectedCompany}
@@ -193,38 +191,50 @@ export function StartupMapHudView({
           </div>
         ) : null}
 
-        <div className="pointer-events-none absolute inset-x-4 bottom-4 z-20 max-lg:hidden">
-          <button
-            aria-expanded={timelineOpen}
-            aria-label={timelineOpen ? "Hide timeline" : "Show timeline"}
-            className={cn(
-              "pointer-events-auto absolute right-0 z-10 inline-flex h-10 items-center gap-2 rounded-lg border border-white/15 bg-[#050b12]/90 px-3 text-slate-300 shadow-[0_14px_45px_rgb(0_0_0_/_35%)] backdrop-blur-xl transition hover:border-[#5f95c8]/70 hover:text-[#8ecbff]",
-              timelineOpen ? "-top-12" : "bottom-0",
-            )}
-            type="button"
-            onClick={() => setTimelineOpen((open) => !open)}
-          >
-            <History className="size-4" />
-            <span className="startup-kicker">
-              {timelineOpen ? "Hide timeline" : "Timeline"}
-            </span>
-            {timelineOpen ? (
-              <ChevronDown className="size-4" />
-            ) : (
-              <ChevronUp className="size-4" />
-            )}
-          </button>
-
-          {timelineOpen ? (
-            <TimelineRail
-              className="pointer-events-auto overflow-hidden rounded-lg border border-white/15 bg-[#050b12]/88 shadow-[0_24px_90px_rgb(0_0_0_/_42%)] backdrop-blur-xl"
-              data={data}
-              isPlaying={isPlaying}
-              year={year}
-              onPlayToggle={onPlayToggle}
-              onYearChange={onYearChange}
+        <div className="pointer-events-none absolute inset-x-4 bottom-4 z-20 hidden max-h-[min(42dvh,calc(100dvh-10rem))] flex-col justify-end gap-2 lg:flex">
+          {data && isFilterFocusActive ? (
+            <FilterResultsIsland
+              className="max-h-[min(15.5rem,32dvh)] shrink-0"
+              companies={filteredCompanies}
+              selectedSlug={selectedCompany?.slug ?? null}
+              totalCompanies={data.summary.totalCompanies}
+              onSelectCompany={onSelectFilterResult}
             />
           ) : null}
+
+          <div className="relative shrink-0">
+            <button
+              aria-expanded={timelineOpen}
+              aria-label={timelineOpen ? "Hide timeline" : "Show timeline"}
+              className={cn(
+                "pointer-events-auto absolute right-0 z-10 inline-flex h-10 items-center gap-2 rounded-lg border border-white/15 bg-[#050b12]/90 px-3 text-slate-300 shadow-[0_14px_45px_rgb(0_0_0/35%)] backdrop-blur-xl transition hover:border-[#5f95c8]/70 hover:text-[#8ecbff]",
+                timelineOpen ? "-top-12" : "bottom-0",
+              )}
+              type="button"
+              onClick={() => setTimelineOpen((open) => !open)}
+            >
+              <History className="size-4" />
+              <span className="startup-kicker">
+                {timelineOpen ? "Hide timeline" : "Timeline"}
+              </span>
+              {timelineOpen ? (
+                <ChevronDown className="size-4" />
+              ) : (
+                <ChevronUp className="size-4" />
+              )}
+            </button>
+
+            {timelineOpen ? (
+              <TimelineRail
+                className="pointer-events-auto overflow-hidden rounded-lg border border-white/15 bg-[#050b12]/88 shadow-[0_24px_90px_rgb(0_0_0/42%)] backdrop-blur-xl"
+                data={data}
+                isPlaying={isPlaying}
+                year={year}
+                onPlayToggle={onPlayToggle}
+                onYearChange={onYearChange}
+              />
+            ) : null}
+          </div>
         </div>
 
         {isPending ? (
