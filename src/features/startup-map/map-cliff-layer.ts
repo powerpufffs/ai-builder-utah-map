@@ -42,7 +42,7 @@ export const startupMapCliffTuningDefaults = {
 
 export const startupMapCliffTuningRanges = {
   cellSize: { max: 3_000, min: 700, step: 100 },
-  hexRadius: { max: 2.4, min: 0.35, step: 0.05 },
+  hexRadius: { max: 2.4, min: 0.1, step: 0.05 },
   towerCount: { max: 9, min: 1, step: 1 },
   verticalDamping: { max: 1.25, min: 0.15, step: 0.05 },
 } as const;
@@ -245,8 +245,8 @@ export function buildCliffCells(
       maxElevation: number;
       primaryCompany: StartupMapCompany;
       value: number;
-      x: number;
-      y: number;
+      xSum: number;
+      ySum: number;
     }
   >();
 
@@ -261,14 +261,14 @@ export function buildCliffCells(
     const cellX = Math.round(point.x / cellSize);
     const cellY = Math.round(point.y / cellSize);
     const id = `${cellX}:${cellY}`;
-    const centerX = cellX * cellSize;
-    const centerY = cellY * cellSize;
     const existing = cells.get(id);
 
     if (existing) {
       existing.companies.push(company);
       existing.elevationSum += companyElevation;
       existing.value += heightValueForCompany(company, metric);
+      existing.xSum += point.x;
+      existing.ySum += point.y;
 
       if (companyElevation > existing.maxElevation) {
         existing.maxElevation = companyElevation;
@@ -284,8 +284,8 @@ export function buildCliffCells(
       maxElevation: companyElevation,
       primaryCompany: company,
       value: heightValueForCompany(company, metric),
-      x: centerX,
-      y: centerY,
+      xSum: point.x,
+      ySum: point.y,
     });
   }
 
@@ -301,8 +301,8 @@ export function buildCliffCells(
         cell.maxElevation * 0.88 + densityBoost + shoulderBoost,
       ),
       id,
-      latitude: cell.y / metersPerLatitudeDegree,
-      longitude: cell.x / metersPerLongitudeDegree,
+      latitude: cell.ySum / cell.companies.length / metersPerLatitudeDegree,
+      longitude: cell.xSum / cell.companies.length / metersPerLongitudeDegree,
       primaryCompany: cell.primaryCompany,
       value: cell.value,
     };
