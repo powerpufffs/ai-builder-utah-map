@@ -80,6 +80,22 @@ const workspaceAdminSchema = z.object({
 
 export type WorkspaceAdmin = z.infer<typeof workspaceAdminSchema>;
 
+const companyOwnershipSchema = z.object({
+  companyId: z.string(),
+  companyName: z.string(),
+  companySlug: z.string(),
+  createdAt: z.string().nullable(),
+  email: z.string().nullable(),
+  id: z.string(),
+  name: z.string().nullable(),
+  role: z.string(),
+  updatedAt: z.string().nullable(),
+  userId: z.string(),
+  verifiedAt: z.string().nullable(),
+});
+
+export type CompanyOwnership = z.infer<typeof companyOwnershipSchema>;
+
 const adminMeResponseSchema = z.discriminatedUnion("isAdmin", [
   z.object({
     isAdmin: z.literal(true),
@@ -111,6 +127,10 @@ const workspaceAdminsResponseSchema = z.object({
   admins: z.array(workspaceAdminSchema),
 });
 
+const companyOwnershipsResponseSchema = z.object({
+  ownerships: z.array(companyOwnershipSchema),
+});
+
 const reviewSubmissionResponseSchema = z.object({
   company: z
     .object({
@@ -125,6 +145,36 @@ const reviewSubmissionResponseSchema = z.object({
 const createWorkspaceAdminResponseSchema = z.object({
   admin: workspaceAdminSchema,
 });
+
+const ownershipOverrideResponseSchema = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("assign"),
+    company: z.object({
+      id: z.string(),
+      name: z.string(),
+      slug: z.string(),
+    }),
+    membership: z.unknown(),
+    owner: z.object({
+      email: z.string(),
+      id: z.string(),
+      name: z.string().nullable(),
+    }),
+  }),
+  z.object({
+    action: z.literal("remove"),
+    company: z.object({
+      id: z.string(),
+      name: z.string(),
+      slug: z.string(),
+    }),
+    owner: z.object({
+      email: z.string(),
+      id: z.string(),
+      name: z.string().nullable(),
+    }),
+  }),
+]);
 
 async function parseJson<T>(
   response: Response,
@@ -190,6 +240,13 @@ export function fetchWorkspaceAdmins() {
   );
 }
 
+export function fetchCompanyOwnerships() {
+  return requestJson(
+    "/api/admin/company-ownerships",
+    companyOwnershipsResponseSchema,
+  );
+}
+
 export function createWorkspaceAdmin(input: {
   email: string;
   invitedByEmail: string;
@@ -199,6 +256,25 @@ export function createWorkspaceAdmin(input: {
   return requestJson(
     "/api/admin/workspace-admins",
     createWorkspaceAdminResponseSchema,
+    {
+      body: JSON.stringify(input),
+      headers: {
+        "Content-Type": "application/json",
+      },
+      method: "POST",
+    },
+  );
+}
+
+export function overrideCompanyOwnership(input: {
+  action: "assign" | "remove";
+  companySlug: string;
+  email: string;
+  name: string;
+}) {
+  return requestJson(
+    "/api/admin/company-ownerships",
+    ownershipOverrideResponseSchema,
     {
       body: JSON.stringify(input),
       headers: {

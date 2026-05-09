@@ -12,17 +12,21 @@ import {
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { authClient } from "@/lib/auth-client";
+import { cn } from "@/lib/utils";
 import { AdminSignInPanel } from "./admin-sign-in-panel";
 import { AdminWorkspacePanel } from "./admin-workspace-panel";
 import {
   createWorkspaceAdmin,
   fetchAdminMe,
+  fetchCompanyOwnerships,
   fetchCompanySubmissions,
   fetchWorkspaceAdmins,
+  overrideCompanyOwnership,
   reviewCompanySubmission,
   statusLabels,
   statusOrder,
   type CompanySubmission,
+  type CompanyOwnership,
   type WorkspaceAdmin,
 } from "./admin-view-api";
 import {
@@ -33,20 +37,33 @@ import {
 } from "./admin-view-parts";
 
 type AdminViewProps = {
+  addBusinessDisabled?: boolean | undefined;
   onOpenAddBusiness: () => void;
 };
 
 const emptySubmissions: CompanySubmission[] = [];
 const emptyAdmins: WorkspaceAdmin[] = [];
+const emptyOwnerships: CompanyOwnership[] = [];
 
 function EvidenceValue({ submission }: { submission: CompanySubmission }) {
-  const sourceUrl = submission.evidence?.sourceUrl;
+  const evidence = submission.evidence;
+  const sourceUrl = evidence?.sourceUrl;
+  const status = evidence?.lightVerificationStatus;
+  const method = evidence?.method;
+  const domainMatches = evidence?.domainMatchesWebsite;
+  const note = evidence?.note;
+  const summary = [
+    typeof status === "string" ? `Status: ${status}` : null,
+    typeof method === "string" ? `Method: ${method}` : null,
+    domainMatches === true ? "Domain email matches website" : null,
+    typeof sourceUrl === "string" ? sourceUrl : null,
+    typeof note === "string" ? note : null,
+  ]
+    .filter(Boolean)
+    .join(" / ");
 
   return (
-    <DetailRow
-      label="Evidence"
-      value={typeof sourceUrl === "string" ? sourceUrl : "No source URL"}
-    />
+    <DetailRow label="Evidence" value={summary || "No evidence supplied"} />
   );
 }
 
@@ -237,7 +254,10 @@ function ReviewButton({
   );
 }
 
-export function AdminView({ onOpenAddBusiness }: AdminViewProps) {
+export function AdminView({
+  addBusinessDisabled = false,
+  onOpenAddBusiness,
+}: AdminViewProps) {
   const queryClient = useQueryClient();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [decisionNote, setDecisionNote] = useState("");
@@ -245,6 +265,9 @@ export function AdminView({ onOpenAddBusiness }: AdminViewProps) {
   const [adminName, setAdminName] = useState("");
   const [adminRole, setAdminRole] =
     useState<WorkspaceAdmin["role"]>("reviewer");
+  const [ownershipCompanySlug, setOwnershipCompanySlug] = useState("");
+  const [ownershipEmail, setOwnershipEmail] = useState("");
+  const [ownershipName, setOwnershipName] = useState("");
   const adminMeQuery = useQuery({
     queryFn: fetchAdminMe,
     queryKey: ["admin", "me"],
@@ -263,6 +286,11 @@ export function AdminView({ onOpenAddBusiness }: AdminViewProps) {
     enabled: isAdmin,
     queryFn: fetchWorkspaceAdmins,
     queryKey: ["admin", "workspace-admins"],
+  });
+  const ownershipsQuery = useQuery({
+    enabled: isAdmin,
+    queryFn: fetchCompanyOwnerships,
+    queryKey: ["admin", "company-ownerships"],
   });
 
   const submissions = submissionsQuery.data?.submissions ?? emptySubmissions;
@@ -318,6 +346,29 @@ export function AdminView({ onOpenAddBusiness }: AdminViewProps) {
     },
   });
 
+  const ownershipMutation = useMutation({
+    mutationFn: (action: "assign" | "remove") =>
+      overrideCompanyOwnership({
+        action,
+        companySlug: ownershipCompanySlug,
+        email: ownershipEmail,
+        name: ownershipName,
+      }),
+    onSuccess: async () => {
+      setOwnershipCompanySlug("");
+      setOwnershipEmail("");
+      setOwnershipName("");
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["admin", "company-ownerships"],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["startup-map"],
+        }),
+      ]);
+    },
+  });
+
   const counts = submissionsQuery.data?.counts ?? {
     approved: 0,
     duplicate: 0,
@@ -362,9 +413,20 @@ export function AdminView({ onOpenAddBusiness }: AdminViewProps) {
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <button
-              className="inline-flex h-11 items-center justify-center gap-2 border border-[#8ecbff]/70 px-4 font-mono text-xs font-semibold uppercase text-[#8ecbff] transition hover:bg-[#8ecbff]/10"
+              className={cn(
+                "inline-flex h-11 items-center justify-center gap-2 border px-4 font-mono text-xs font-semibold uppercase transition",
+                addBusinessDisabled
+                  ? "cursor-not-allowed border-white/10 text-slate-600"
+                  : "border-[#8ecbff]/70 text-[#8ecbff] hover:bg-[#8ecbff]/10",
+              )}
+              disabled={addBusinessDisabled}
+              title={
+                addBusinessDisabled
+                  ? "Wait until map facet data finishes loading."
+                  : undefined
+              }
               type="button"
-              onClick={onOpenAddBusiness}
+              onClick={() => onOpenAddBusiness()}
             >
               <Plus className="size-4" />
               Add business
@@ -441,10 +503,19 @@ export function AdminView({ onOpenAddBusiness }: AdminViewProps) {
           admins={adminsQuery.data?.admins ?? emptyAdmins}
           canManageWorkspace={canManageWorkspace}
           isPending={adminMutation.isPending}
+          isOwnershipPending={ownershipMutation.isPending}
+          ownershipCompanySlug={ownershipCompanySlug}
+          ownershipEmail={ownershipEmail}
+          ownershipName={ownershipName}
+          ownerships={ownershipsQuery.data?.ownerships ?? emptyOwnerships}
           onAdminEmailChange={setAdminEmail}
           onAdminNameChange={setAdminName}
           onAdminRoleChange={setAdminRole}
           onInviteAdmin={() => adminMutation.mutate()}
+          onOwnershipCompanySlugChange={setOwnershipCompanySlug}
+          onOwnershipEmailChange={setOwnershipEmail}
+          onOwnershipNameChange={setOwnershipName}
+          onOverrideOwnership={(action) => ownershipMutation.mutate(action)}
         />
       </div>
     </div>

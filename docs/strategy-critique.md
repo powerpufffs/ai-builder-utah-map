@@ -27,7 +27,7 @@ That means the winning bet is not maximum novelty. It is high-trust exploration 
 
 5. PostGIS is desirable, not sacred. Verify PlanetScale Postgres extension support before relying on it. If extension support is constrained, store latitude/longitude and use H3 or bounding-box queries first; migrate to native spatial indexes later.
 
-6. Magic links are right, but claim flows need abuse controls. A state-visible company page cannot be editable by anyone who can receive a generic email. Domain email, LinkedIn/company URL evidence, moderation, and audit logs are more important than passwordless polish.
+6. Hackathon scope update, May 9: treat self-service data like a trusted communal sheet. A magic-link verified email is enough to add a business, claim a profile, or publish a correction immediately. The abuse controls are a max of two claimed businesses per verified email, visible provenance/audit records, and admin ownership overrides.
 
 7. LLM-inferred "mafia" relationships are dangerous. Founder genealogies should be curated, cited, and labeled. Hallucinated relationship edges are reputationally worse than missing edges.
 
