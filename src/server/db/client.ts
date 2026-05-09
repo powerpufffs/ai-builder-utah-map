@@ -14,11 +14,13 @@ function createPool() {
     throw new Error("DATABASE_URL is required to initialize the database.");
   }
 
+  const requiresSsl =
+    connectionString.includes("sslmode=require") ||
+    connectionString.includes("sslmode=verify-full");
+
   return new Pool({
     connectionString,
-    ssl: connectionString.includes("sslmode=require")
-      ? { rejectUnauthorized: false }
-      : undefined,
+    ssl: requiresSsl ? true : undefined,
   });
 }
 

@@ -41,6 +41,20 @@ pnpm run db:migrate
 
 Drizzle records applied migrations in a table inside the database, so it knows what has already run.
 
+## PlanetScale Postgres
+
+The app is meant to run against PlanetScale Postgres, not a throwaway local
+database. Use two URLs when possible:
+
+```bash
+DATABASE_URL="postgresql://ROLE.BRANCH:PASSWORD@HOST.horizon.psdb.cloud:6432/postgres?sslmode=require"
+DIRECT_DATABASE_URL="postgresql://ROLE.BRANCH:PASSWORD@HOST.horizon.psdb.cloud:5432/postgres?sslmode=require"
+```
+
+`DATABASE_URL` is for the Next.js app. Prefer the PgBouncer port `6432` for
+application traffic. `DIRECT_DATABASE_URL` is for Drizzle migrations and admin
+imports. It should point at the direct primary connection on `5432`.
+
 To seed the Startup State map after migrations:
 
 ```bash

@@ -3,10 +3,13 @@ import { defineConfig } from "drizzle-kit";
 
 config();
 
+const migrationDatabaseUrl =
+  process.env.DIRECT_DATABASE_URL || process.env.DATABASE_URL || "";
+
 export default defineConfig({
   casing: "snake_case",
   dbCredentials: {
-    url: process.env.DATABASE_URL ?? "",
+    url: migrationDatabaseUrl,
   },
   dialect: "postgresql",
   out: "./migrations",
