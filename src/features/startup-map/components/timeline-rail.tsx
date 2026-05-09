@@ -9,9 +9,11 @@ import {
   SkipForward,
 } from "lucide-react";
 import { memo } from "react";
+import { cn } from "@/lib/utils";
 import type { StartupMapResponse, StartupTimelineYearBucket } from "../types";
 
 type TimelineRailProps = {
+  className?: string | undefined;
   data: StartupMapResponse | undefined;
   isPlaying: boolean;
   year: number;
@@ -227,6 +229,7 @@ function TimelineBar({
 }
 
 function TimelineRailComponent({
+  className,
   data,
   isPlaying,
   onPlayToggle,
@@ -242,7 +245,12 @@ function TimelineRailComponent({
   const selectedBucket = buckets.find((bucket) => bucket.year === year);
 
   return (
-    <footer className="grid min-h-44 grid-cols-[260px_minmax(0,1fr)_260px] border-t border-white/10 bg-[#050b12]/95 max-lg:grid-cols-1">
+    <footer
+      className={cn(
+        "grid min-h-44 grid-cols-[260px_minmax(0,1fr)_260px] border-t border-white/10 bg-[#050b12]/95 max-lg:grid-cols-1",
+        className,
+      )}
+    >
       <div className="flex items-center gap-5 border-r border-white/10 px-7 max-lg:border-b max-lg:border-r-0 max-lg:py-5">
         <button
           aria-label={isPlaying ? "Pause timeline" : "Play timeline"}

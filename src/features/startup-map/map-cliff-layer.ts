@@ -35,11 +35,11 @@ export type StartupMapCliffTuning = {
 };
 
 export const startupMapCliffTuningDefaults = {
-  cellSize: 1_700,
-  hexRadius: 1,
-  markerScale: 1.12,
+  cellSize: 700,
+  hexRadius: 0.1,
+  markerScale: 1.8,
   towerCount: 9,
-  verticalDamping: 0.68,
+  verticalDamping: 0.4,
 } satisfies StartupMapCliffTuning;
 
 export const startupMapCliffTuningRanges = {

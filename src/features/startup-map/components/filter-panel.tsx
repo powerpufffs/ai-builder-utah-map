@@ -1,10 +1,8 @@
 "use client";
 
-import { RotateCcw, SlidersHorizontal } from "lucide-react";
+import { ChevronDown, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { memo } from "react";
-import { MapHeightControls } from "./map-height-controls";
-import type { StartupMapCliffTuning } from "../map-cliff-layer";
-import type { StartupMapHeightMetric } from "../map-visualization";
+import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
 import type { StartupMapFilterKey } from "../filter-options";
 import type { StartupMapFacet } from "../types";
@@ -28,6 +26,10 @@ type FilterPanelState = Pick<
 >;
 
 type FilterPanelProps = {
+  className?: string | undefined;
+  collapsed?: boolean | undefined;
+  collapsible?: boolean | undefined;
+  contentClassName?: string | undefined;
   facets: {
     counties: StartupMapFacet[];
     founded: StartupMapFacet[];
@@ -40,16 +42,10 @@ type FilterPanelProps = {
     stages: StartupMapFacet[];
   };
   state: FilterPanelState;
-  cliffTuning: StartupMapCliffTuning;
-  heightMetric: StartupMapHeightMetric;
-  heightScale: number;
-  showMapHeightControls: boolean;
   totalCompanies: number;
   visibleCompanies: number;
   onClearFilters: () => void;
-  onCliffTuningChange: (tuning: Partial<StartupMapCliffTuning>) => void;
-  onHeightMetricChange: (metric: StartupMapHeightMetric) => void;
-  onHeightScaleChange: (scale: number) => void;
+  onCollapsedChange?: ((collapsed: boolean) => void) | undefined;
   onToggleArray: (
     key: StartupMapFilterKey,
     value: string,
@@ -219,16 +215,14 @@ function areFacetsEqual(left: StartupMapFacet[], right: StartupMapFacet[]) {
 }
 
 function FilterPanelComponent({
-  cliffTuning,
+  className,
+  collapsed = false,
+  collapsible = false,
+  contentClassName,
   facets,
-  heightMetric,
-  heightScale,
   onClearFilters,
-  onCliffTuningChange,
-  onHeightMetricChange,
-  onHeightScaleChange,
+  onCollapsedChange,
   onToggleArray,
-  showMapHeightControls,
   state,
   totalCompanies,
   visibleCompanies,
@@ -240,8 +234,18 @@ function FilterPanelComponent({
   );
 
   return (
-    <aside className="flex min-h-0 flex-col border-r border-white/10 bg-[#050b12]/95 max-lg:order-2 max-lg:border-b max-lg:border-r-0">
-      <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+    <aside
+      className={cn(
+        "flex min-h-0 flex-col border-r border-white/10 bg-[#050b12]/95 max-lg:order-2 max-lg:border-b max-lg:border-r-0",
+        className,
+      )}
+    >
+      <div
+        className={cn(
+          "flex items-center justify-between border-white/10 px-5 py-4",
+          collapsed ? "border-b-0" : "border-b",
+        )}
+      >
         <div>
           <p className="startup-kicker text-[#5f95c8]">FILTERS</p>
           <p className="startup-meta mt-1 text-[#8ecbff]">
@@ -249,123 +253,136 @@ function FilterPanelComponent({
             {totalCompanies.toLocaleString()}
           </p>
         </div>
-        <SlidersHorizontal className="size-4 text-slate-400" />
+        {collapsible ? (
+          <button
+            aria-expanded={!collapsed}
+            aria-label={
+              collapsed ? "Expand map filters" : "Collapse map filters"
+            }
+            className="grid size-9 place-items-center border border-white/10 bg-white/[0.035] text-slate-400 transition hover:border-[#5f95c8]/70 hover:text-[#8ecbff]"
+            type="button"
+            onClick={() => onCollapsedChange?.(!collapsed)}
+          >
+            <ChevronDown
+              className={cn(
+                "size-4 transition-transform",
+                collapsed ? "-rotate-90" : "rotate-0",
+              )}
+            />
+          </button>
+        ) : (
+          <SlidersHorizontal className="size-4 text-slate-400" />
+        )}
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 max-lg:flex-none max-lg:overflow-visible">
-        <div className="space-y-6">
-          <div className="flex items-center justify-between gap-3 border border-white/10 bg-white/[0.025] px-3 py-2">
-            <p className="startup-kicker text-slate-500">
-              {activeFilterCount} active
-            </p>
-            <button
-              className="startup-kicker inline-flex items-center gap-2 text-slate-500 transition hover:text-[#8ecbff] disabled:pointer-events-none disabled:opacity-40"
-              disabled={activeFilterCount === 0}
-              type="button"
-              onClick={onClearFilters}
-            >
-              <RotateCcw className="size-3" />
-              Reset
-            </button>
+      {collapsed ? null : (
+        <div
+          className={cn(
+            "min-h-0 flex-1 overflow-y-auto px-5 py-5 max-lg:flex-none max-lg:overflow-visible",
+            contentClassName,
+          )}
+        >
+          <div className="space-y-6">
+            <div className="flex items-center justify-between gap-3 border border-white/10 bg-white/[0.025] px-3 py-2">
+              <p className="startup-kicker text-slate-500">
+                {activeFilterCount} active
+              </p>
+              <button
+                className="startup-kicker inline-flex items-center gap-2 text-slate-500 transition hover:text-[#8ecbff] disabled:pointer-events-none disabled:opacity-40"
+                disabled={activeFilterCount === 0}
+                type="button"
+                onClick={onClearFilters}
+              >
+                <RotateCcw className="size-3" />
+                Reset
+              </button>
+            </div>
+
+            <FilterSection kicker="Investor Fit" title="Signals">
+              <FacetGrid
+                activeValues={state.signal}
+                columns={1}
+                facets={facets.signals}
+                keyName="signal"
+                onToggleArray={onToggleArray}
+              />
+            </FilterSection>
+
+            <FilterSection title="Headcount">
+              <FacetGrid
+                activeValues={state.headcount}
+                facets={facets.headcounts}
+                keyName="headcount"
+                onToggleArray={onToggleArray}
+              />
+            </FilterSection>
+
+            <FilterSection title="Sector">
+              <FacetGrid
+                activeValues={state.sector}
+                facets={facets.sectors}
+                keyName="sector"
+                onToggleArray={onToggleArray}
+              />
+            </FilterSection>
+
+            <FilterSection title="Stage">
+              <FacetGrid
+                activeValues={state.stage}
+                facets={facets.stages}
+                keyName="stage"
+                onToggleArray={onToggleArray}
+              />
+            </FilterSection>
+
+            <FilterSection title="Lifecycle">
+              <FacetGrid
+                activeValues={state.lifecycle}
+                facets={facets.lifecycles}
+                keyName="lifecycle"
+                onToggleArray={onToggleArray}
+              />
+            </FilterSection>
+
+            <FilterSection title="Founded">
+              <FacetGrid
+                activeValues={state.founded}
+                facets={facets.founded}
+                keyName="founded"
+                onToggleArray={onToggleArray}
+              />
+            </FilterSection>
+
+            <MetricFilterSection
+              activeValues={state.revenue}
+              facets={facets.revenue}
+              keyName="revenue"
+              note="Revenue filters are wired, but no sourced revenue observations are loaded yet."
+              title="Revenue"
+              onToggleArray={onToggleArray}
+            />
+
+            <MetricFilterSection
+              activeValues={state.funding}
+              facets={facets.funding}
+              keyName="funding"
+              note="Funding filters are wired for investor screening once enrichment data lands."
+              title="Funding"
+              onToggleArray={onToggleArray}
+            />
+
+            <FilterSection title="County">
+              <FacetGrid
+                activeValues={state.county}
+                columns={1}
+                facets={topCounties}
+                keyName="county"
+                onToggleArray={onToggleArray}
+              />
+            </FilterSection>
           </div>
-
-          {showMapHeightControls ? (
-            <MapHeightControls
-              cliffTuning={cliffTuning}
-              hasFundingData={facets.funding.some((facet) => facet.count > 0)}
-              hasRevenueData={facets.revenue.some((facet) => facet.count > 0)}
-              metric={heightMetric}
-              scale={heightScale}
-              onCliffTuningChange={onCliffTuningChange}
-              onMetricChange={onHeightMetricChange}
-              onScaleChange={onHeightScaleChange}
-            />
-          ) : null}
-
-          <FilterSection kicker="Investor Fit" title="Signals">
-            <FacetGrid
-              activeValues={state.signal}
-              columns={1}
-              facets={facets.signals}
-              keyName="signal"
-              onToggleArray={onToggleArray}
-            />
-          </FilterSection>
-
-          <FilterSection title="Headcount">
-            <FacetGrid
-              activeValues={state.headcount}
-              facets={facets.headcounts}
-              keyName="headcount"
-              onToggleArray={onToggleArray}
-            />
-          </FilterSection>
-
-          <FilterSection title="Sector">
-            <FacetGrid
-              activeValues={state.sector}
-              facets={facets.sectors}
-              keyName="sector"
-              onToggleArray={onToggleArray}
-            />
-          </FilterSection>
-
-          <FilterSection title="Stage">
-            <FacetGrid
-              activeValues={state.stage}
-              facets={facets.stages}
-              keyName="stage"
-              onToggleArray={onToggleArray}
-            />
-          </FilterSection>
-
-          <FilterSection title="Lifecycle">
-            <FacetGrid
-              activeValues={state.lifecycle}
-              facets={facets.lifecycles}
-              keyName="lifecycle"
-              onToggleArray={onToggleArray}
-            />
-          </FilterSection>
-
-          <FilterSection title="Founded">
-            <FacetGrid
-              activeValues={state.founded}
-              facets={facets.founded}
-              keyName="founded"
-              onToggleArray={onToggleArray}
-            />
-          </FilterSection>
-
-          <MetricFilterSection
-            activeValues={state.revenue}
-            facets={facets.revenue}
-            keyName="revenue"
-            note="Revenue filters are wired, but no sourced revenue observations are loaded yet."
-            title="Revenue"
-            onToggleArray={onToggleArray}
-          />
-
-          <MetricFilterSection
-            activeValues={state.funding}
-            facets={facets.funding}
-            keyName="funding"
-            note="Funding filters are wired for investor screening once enrichment data lands."
-            title="Funding"
-            onToggleArray={onToggleArray}
-          />
-
-          <FilterSection title="County">
-            <FacetGrid
-              activeValues={state.county}
-              columns={1}
-              facets={topCounties}
-              keyName="county"
-              onToggleArray={onToggleArray}
-            />
-          </FilterSection>
         </div>
-      </div>
+      )}
     </aside>
   );
 }
@@ -373,20 +390,14 @@ function FilterPanelComponent({
 export const FilterPanel = memo(FilterPanelComponent, (previous, next) => {
   return (
     previous.onToggleArray === next.onToggleArray &&
+    previous.className === next.className &&
+    previous.collapsed === next.collapsed &&
+    previous.collapsible === next.collapsible &&
+    previous.contentClassName === next.contentClassName &&
     previous.totalCompanies === next.totalCompanies &&
     previous.visibleCompanies === next.visibleCompanies &&
     previous.onClearFilters === next.onClearFilters &&
-    previous.heightMetric === next.heightMetric &&
-    previous.heightScale === next.heightScale &&
-    previous.showMapHeightControls === next.showMapHeightControls &&
-    previous.cliffTuning.cellSize === next.cliffTuning.cellSize &&
-    previous.cliffTuning.hexRadius === next.cliffTuning.hexRadius &&
-    previous.cliffTuning.markerScale === next.cliffTuning.markerScale &&
-    previous.cliffTuning.towerCount === next.cliffTuning.towerCount &&
-    previous.cliffTuning.verticalDamping === next.cliffTuning.verticalDamping &&
-    previous.onCliffTuningChange === next.onCliffTuningChange &&
-    previous.onHeightMetricChange === next.onHeightMetricChange &&
-    previous.onHeightScaleChange === next.onHeightScaleChange &&
+    previous.onCollapsedChange === next.onCollapsedChange &&
     filterStateKeys.every((key) =>
       areValuesEqual(previous.state[key], next.state[key]),
     ) &&

@@ -38,6 +38,8 @@ type SignInState =
 
 const employeeBands = ["1-10", "11-50", "51-200", "201-500", "501-1K", "1K+"];
 
+const currentCalendarYear = new Date().getFullYear();
+
 function stringValue(formData: FormData, key: string) {
   const value = formData.get(key);
   return typeof value === "string" ? value.trim() : "";
@@ -289,21 +291,22 @@ export function AddBusinessDialog({
               <input
                 className="mt-2 h-11 w-full border border-white/10 bg-white/[0.04] px-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-[#5f95c8]"
                 name="websiteUrl"
-                placeholder="https://example.com"
+                placeholder="example.com or https://example.com"
                 required
-                type="url"
+                type="text"
                 value={websiteValue}
                 onChange={(event) => setWebsiteValue(event.target.value)}
               />
             </label>
 
             <label>
-              <span className="startup-label text-slate-500">LinkedIn</span>
+              <span className="startup-label text-slate-500">LinkedIn *</span>
               <input
                 className="mt-2 h-11 w-full border border-white/10 bg-white/[0.04] px-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-[#5f95c8]"
                 name="linkedinUrl"
-                placeholder="https://linkedin.com/company/example"
-                type="url"
+                placeholder="linkedin.com/company/example"
+                required
+                type="text"
                 defaultValue={initialCompany?.linkedinUrl ?? ""}
               />
             </label>
@@ -326,13 +329,14 @@ export function AddBusinessDialog({
             </label>
 
             <label>
-              <span className="startup-label text-slate-500">Stage</span>
+              <span className="startup-label text-slate-500">Stage *</span>
               <select
                 className="mt-2 h-11 w-full border border-white/10 bg-[#081522] px-3 text-sm text-white outline-none transition focus:border-[#5f95c8]"
                 name="stageSlug"
+                required={facets.stages.length > 0}
                 defaultValue={initialCompany?.stage?.slug ?? ""}
               >
-                <option value="">Unknown</option>
+                <option value="">Select stage</option>
                 {facets.stages.map((stage) => (
                   <option key={stage.slug} value={stage.slug}>
                     {stage.label}
@@ -353,13 +357,14 @@ export function AddBusinessDialog({
             </label>
 
             <label>
-              <span className="startup-label text-slate-500">County</span>
+              <span className="startup-label text-slate-500">County *</span>
               <select
                 className="mt-2 h-11 w-full border border-white/10 bg-[#081522] px-3 text-sm text-white outline-none transition focus:border-[#5f95c8]"
                 name="county"
+                required={facets.counties.length > 0}
                 defaultValue={initialCompany?.county ?? ""}
               >
-                <option value="">Unknown</option>
+                <option value="">Select county</option>
                 {facets.counties.map((county) => (
                   <option key={county.slug} value={county.label}>
                     {county.label}
@@ -369,13 +374,14 @@ export function AddBusinessDialog({
             </label>
 
             <label>
-              <span className="startup-label text-slate-500">Founded</span>
+              <span className="startup-label text-slate-500">Founded *</span>
               <input
                 className="mt-2 h-11 w-full border border-white/10 bg-white/[0.04] px-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-[#5f95c8]"
-                max="2026"
+                max={currentCalendarYear}
                 min="1800"
                 name="yearFounded"
                 placeholder="2022"
+                required
                 type="number"
                 defaultValue={initialCompany?.yearFounded ?? ""}
               />
@@ -383,14 +389,15 @@ export function AddBusinessDialog({
 
             <label>
               <span className="startup-label text-slate-500">
-                Employee band
+                Employee band *
               </span>
               <select
                 className="mt-2 h-11 w-full border border-white/10 bg-[#081522] px-3 text-sm text-white outline-none transition focus:border-[#5f95c8]"
                 name="employeeBand"
+                required
                 defaultValue={initialCompany?.employeeBand ?? ""}
               >
-                <option value="">Unknown</option>
+                <option value="">Select employee band</option>
                 {employeeBands.map((band) => (
                   <option key={band} value={band}>
                     {band}
@@ -542,7 +549,7 @@ export function AddBusinessDialog({
                     className="mt-2 h-11 w-full border border-white/10 bg-white/[0.04] px-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-[#5f95c8]"
                     name="evidenceUrl"
                     placeholder="Press, website, state filing, funding news"
-                    type="url"
+                    type="text"
                   />
                 </label>
 

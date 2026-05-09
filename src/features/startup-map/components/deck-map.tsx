@@ -39,6 +39,9 @@ type DeckMapProps = {
   heightMetric: StartupMapHeightMetric;
   heightScale: number;
   initialCamera: CameraState;
+  resetCameraTarget?: CameraState;
+  focusedCompanySlugs: ReadonlySet<string> | null;
+  resetCameraRequest: number;
   selectedSlug: string | null;
   onCameraChange: (viewState: CameraState) => void;
   onSelectCompany: (company: StartupMapCompany) => void;
@@ -144,6 +147,9 @@ function DeckMapComponent({
   heightMetric,
   heightScale,
   initialCamera,
+  resetCameraTarget = initialCamera,
+  focusedCompanySlugs,
+  resetCameraRequest,
   selectedSlug,
   onCameraChange,
   onSelectCompany,
@@ -352,15 +358,30 @@ function DeckMapComponent({
     }
 
     handledFlySequenceRef.current = flyToRequest.sequence;
+    const stayFlatBev = isFlatCamera(cameraFromMap(map));
     map.flyTo({
       bearing: map.getBearing(),
       center: [company.longitude, company.latitude],
       curve: 1.25,
       duration: 1150,
-      pitch: Math.max(map.getPitch(), 42),
-      zoom: Math.max(map.getZoom(), 10.4),
+      pitch: stayFlatBev ? 0 : Math.max(map.getPitch(), 50),
+      zoom: Math.max(map.getZoom(), 12.15),
     });
   }, [companies, flyToRequest, isMapLoaded]);
+
+  useEffect(() => {
+    if (!isMapLoaded || resetCameraRequest === 0 || !mapRef.current) {
+      return;
+    }
+
+    mapRef.current.easeTo({
+      bearing: resetCameraTarget.bearing,
+      center: [resetCameraTarget.lng, resetCameraTarget.lat],
+      duration: 520,
+      pitch: resetCameraTarget.pitch,
+      zoom: resetCameraTarget.z,
+    });
+  }, [isMapLoaded, resetCameraRequest, resetCameraTarget]);
 
   useOptionCameraDrag({
     cameraFromMap,
@@ -387,6 +408,7 @@ function DeckMapComponent({
         mapMode,
         normalizedCliffTuning,
         normalizedHeightScale,
+        focusedCompanySlugs,
         onSelectCompany,
         selectedSlug,
       }),
@@ -402,6 +424,7 @@ function DeckMapComponent({
       mapMode,
       normalizedCliffTuning,
       normalizedHeightScale,
+      focusedCompanySlugs,
       onSelectCompany,
       selectedSlug,
     ],
@@ -466,30 +489,32 @@ function DeckMapComponent({
         onMove={handleMove}
         onMoveEnd={handleMoveEnd}
       >
-        <DeckOverlay
-          getTooltip={({ object }: PickingInfo<StartupMapPickObject>) =>
-            object
-              ? {
-                  html: isCliffCell(object)
-                    ? [
-                        `<strong>${escapeTooltip(object.primaryCompany.city ?? "Utah")} cliff cell</strong>`,
-                        `${object.count.toLocaleString()} companies`,
-                        `Height: ${escapeTooltip(formatCliffValue(object.value, heightMetric))}`,
-                      ].join("<br/>")
-                    : [
-                        `<strong>${escapeTooltip(object.name)}</strong>`,
-                        escapeTooltip(object.city ?? "Utah") +
-                          (object.stage
-                            ? ` · ${escapeTooltip(object.stage.name)}`
-                            : ""),
-                        `Height: ${escapeTooltip(formatHeightValue(object, heightMetric))}`,
-                      ].join("<br/>"),
-                }
-              : null
-          }
-          interleaved={false}
-          layers={layers}
-        />
+        {isMapLoaded ? (
+          <DeckOverlay
+            getTooltip={({ object }: PickingInfo<StartupMapPickObject>) =>
+              object
+                ? {
+                    html: isCliffCell(object)
+                      ? [
+                          `<strong>${escapeTooltip(object.primaryCompany.city ?? "Utah")} cliff cell</strong>`,
+                          `${object.count.toLocaleString()} companies`,
+                          `Height: ${escapeTooltip(formatCliffValue(object.value, heightMetric))}`,
+                        ].join("<br/>")
+                      : [
+                          `<strong>${escapeTooltip(object.name)}</strong>`,
+                          escapeTooltip(object.city ?? "Utah") +
+                            (object.stage
+                              ? ` · ${escapeTooltip(object.stage.name)}`
+                              : ""),
+                          `Height: ${escapeTooltip(formatHeightValue(object, heightMetric))}`,
+                        ].join("<br/>"),
+                  }
+                : null
+            }
+            interleaved={false}
+            layers={layers}
+          />
+        ) : null}
         <NavigationControl position="top-right" visualizePitch />
         <ScaleControl position="bottom-left" unit="imperial" />
       </Map>

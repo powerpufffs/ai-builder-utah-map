@@ -1,8 +1,16 @@
 "use client";
 
-import { ChevronDown, Copy, FileText, Search, UserRound } from "lucide-react";
+import {
+  ChevronDown,
+  Copy,
+  FileText,
+  Plus,
+  Search,
+  UserRound,
+} from "lucide-react";
 import { memo } from "react";
 import { ThemeToggle } from "./theme-toggle";
+import { cn } from "@/lib/utils";
 import type { StartupMapView } from "../types";
 
 const viewOptions: {
@@ -10,15 +18,17 @@ const viewOptions: {
   value: StartupMapView;
 }[] = [
   { label: "Map", value: "map" },
-  { label: "Timeline", value: "timeline" },
-  { label: "Graph", value: "graph" },
-  { label: "Profiles", value: "profiles" },
+  { label: "Resources", value: "resources" },
 ];
 
 type MapHeaderProps = {
+  className?: string | undefined;
+  addBusinessDisabled?: boolean | undefined;
+  addBusinessDisabledTitle?: string | undefined;
   copied: boolean;
   q: string;
   view: StartupMapView;
+  onOpenAddBusiness: () => void;
   onOpenAdmin: () => void;
   onOpenCommand: () => void;
   onShare: () => void;
@@ -37,7 +47,11 @@ function ActiveNavCorners() {
 }
 
 function MapHeaderComponent({
+  className,
+  addBusinessDisabled = false,
+  addBusinessDisabledTitle = "Wait until map data finishes loading.",
   copied,
+  onOpenAddBusiness,
   onOpenAdmin,
   onOpenCommand,
   onShare,
@@ -46,7 +60,12 @@ function MapHeaderComponent({
   view,
 }: MapHeaderProps) {
   return (
-    <header className="flex h-16 shrink-0 items-stretch border-b border-white/10 bg-[#03070d] max-lg:h-auto max-lg:flex-col">
+    <header
+      className={cn(
+        "flex h-16 shrink-0 items-stretch border-b border-white/10 bg-[#03070d] max-lg:h-auto max-lg:flex-col",
+        className,
+      )}
+    >
       <div className="flex w-[320px] shrink-0 items-center gap-4 border-r border-white/10 px-5 max-xl:w-[260px] max-lg:w-full max-lg:border-b max-lg:border-r-0 max-lg:py-4">
         <div className="relative grid size-9 place-items-center text-[#8ecbff]">
           <span className="absolute inset-0 border border-[#8ecbff]/80" />
@@ -86,7 +105,8 @@ function MapHeaderComponent({
 
       <div className="flex w-[610px] shrink-0 items-center justify-end gap-3 px-5 max-2xl:w-[540px] max-xl:w-[440px] max-lg:w-full max-lg:justify-start max-lg:py-3">
         <button
-          className="relative h-10 min-w-0 flex-1 border border-white/10 bg-white/[0.04] pl-10 pr-16 text-left text-sm font-medium text-white outline-none transition hover:border-white/20 focus:border-[#5f95c8] max-lg:w-[calc(100%-104px)] max-lg:flex-none"
+          className="relative h-10 min-w-0 flex-1 cursor-text border border-white/10 bg-white/[0.04] pl-10 pr-16 text-left text-sm font-medium text-white outline-none transition hover:border-white/20 focus:border-[#5f95c8]"
+          data-cursor="text"
           type="button"
           onClick={onOpenCommand}
         >
@@ -101,6 +121,24 @@ function MapHeaderComponent({
           </span>
         </button>
         <ThemeToggle />
+        <button
+          aria-label="Add your business"
+          className={cn(
+            "startup-action-label inline-flex h-10 shrink-0 items-center justify-center gap-2 border px-3 max-xl:px-2",
+            addBusinessDisabled
+              ? "cursor-not-allowed border-white/10 text-slate-500"
+              : "border-[#8ecbff]/60 text-[#8ecbff] transition hover:bg-[#8ecbff]/10",
+          )}
+          disabled={addBusinessDisabled}
+          title={
+            addBusinessDisabled ? addBusinessDisabledTitle : "Add your business"
+          }
+          type="button"
+          onClick={() => onOpenAddBusiness()}
+        >
+          <Plus className="size-4" />
+          <span className="max-2xl:hidden">ADD</span>
+        </button>
         <button
           aria-label="Copy share link"
           className="grid size-10 shrink-0 place-items-center border border-white/10 text-slate-300 transition hover:border-[#5f95c8] hover:text-white"

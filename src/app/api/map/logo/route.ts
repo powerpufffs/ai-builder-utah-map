@@ -9,7 +9,15 @@ export const runtime = "nodejs";
 const APPROVED_LOGO_URLS = new Set<string>();
 const MAX_LOGO_BYTES = 2 * 1024 * 1024;
 const BADGE_SIZE = 128;
-const BADGE_LOGO_PADDING = 24;
+/** Small gutter inside clip circle so strokes stay crisp; keep roughly synced with deck sizing helpers. */
+const BADGE_LOGO_PADDING = 8;
+const EMBEDDABLE_LOGO_CONTENT_TYPES = new Set([
+  "image/gif",
+  "image/jpeg",
+  "image/png",
+  "image/svg+xml",
+  "image/webp",
+]);
 
 function isHttpUrl(value: string) {
   try {
@@ -40,6 +48,50 @@ async function isApprovedLogoUrl(url: string) {
 
 function toBase64(bytes: ArrayBuffer) {
   return Buffer.from(bytes).toString("base64");
+}
+
+function escapeSvgText(value: string) {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+}
+
+function logoFallbackLabel(logoUrl: string) {
+  try {
+    const host = new URL(logoUrl).hostname.replace(/^www\./, "");
+    const parts = host.split(/[.-]/).filter(Boolean);
+    const label = parts
+      .slice(0, 2)
+      .map((part) => part[0] ?? "")
+      .join("")
+      .toUpperCase();
+
+    return label || "UT";
+  } catch {
+    return "UT";
+  }
+}
+
+function logoSvgResponse(svg: string) {
+  return new Response(svg, {
+    headers: {
+      "Access-Control-Allow-Origin": "*",
+      "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=604800",
+      "Content-Length": Buffer.byteLength(svg).toString(),
+      "Content-Type": "image/svg+xml; charset=utf-8",
+    },
+  });
+}
+
+function buildFallbackLogoBadgeSvg(logoUrl: string) {
+  const label = escapeSvgText(logoFallbackLabel(logoUrl));
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${BADGE_SIZE}" height="${BADGE_SIZE}" viewBox="0 0 ${BADGE_SIZE} ${BADGE_SIZE}">
+  <circle cx="64" cy="64" r="58" fill="#07131f"/>
+  <circle cx="64" cy="64" r="57" fill="none" stroke="#8ecbff" stroke-width="5"/>
+  <text x="64" y="71" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="34" font-weight="700" fill="#8ecbff">${label}</text>
+</svg>`;
 }
 
 function buildLogoBadgeSvg(bytes: ArrayBuffer, contentType: string) {
@@ -79,7 +131,7 @@ export async function GET(request: Request) {
     const logoResponse = await fetch(logoUrl, {
       headers: {
         Accept:
-          "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8",
+          "image/png,image/jpeg,image/webp,image/svg+xml,image/*;q=0.8,*/*;q=0.5",
         "User-Agent": "StartupStateUtahMap/1.0 (+https://startup.utah.gov)",
       },
       redirect: "follow",
@@ -87,30 +139,21 @@ export async function GET(request: Request) {
     });
 
     if (!logoResponse.ok) {
-      return NextResponse.json(
-        { error: "Logo host returned an error." },
-        { status: 502 },
-      );
+      return logoSvgResponse(buildFallbackLogoBadgeSvg(logoUrl));
     }
 
     const contentType =
       logoResponse.headers.get("content-type")?.split(";")[0]?.trim() ??
       "image/png";
 
-    if (!contentType.startsWith("image/")) {
-      return NextResponse.json(
-        { error: "Logo response was not an image." },
-        { status: 415 },
-      );
+    if (!EMBEDDABLE_LOGO_CONTENT_TYPES.has(contentType)) {
+      return logoSvgResponse(buildFallbackLogoBadgeSvg(logoUrl));
     }
 
     const body = await logoResponse.arrayBuffer();
 
     if (body.byteLength > MAX_LOGO_BYTES) {
-      return NextResponse.json(
-        { error: "Logo response was too large." },
-        { status: 413 },
-      );
+      return logoSvgResponse(buildFallbackLogoBadgeSvg(logoUrl));
     }
 
     const fit = searchParams.get("fit");
@@ -118,15 +161,7 @@ export async function GET(request: Request) {
     if (fit === "circle") {
       const badge = buildLogoBadgeSvg(body, contentType);
 
-      return new Response(badge, {
-        headers: {
-          "Access-Control-Allow-Origin": "*",
-          "Cache-Control":
-            "public, s-maxage=86400, stale-while-revalidate=604800",
-          "Content-Length": Buffer.byteLength(badge).toString(),
-          "Content-Type": "image/svg+xml; charset=utf-8",
-        },
-      });
+      return logoSvgResponse(badge);
     }
 
     return new Response(body, {
@@ -139,10 +174,7 @@ export async function GET(request: Request) {
       },
     });
   } catch {
-    return NextResponse.json(
-      { error: "Unable to fetch logo." },
-      { status: 502 },
-    );
+    return logoSvgResponse(buildFallbackLogoBadgeSvg(logoUrl));
   } finally {
     clearTimeout(timeout);
   }

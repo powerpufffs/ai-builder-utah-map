@@ -203,10 +203,10 @@
   --app-orange-soft: rgb(48 72 99 / 12%);
   --app-red-text: rgb(139 50 69);
   --app-red-fill: rgb(184 70 92);
-  --map-grid-line: rgb(8 28 48 / 6.5%);
-  --map-grid-line-strong: rgb(8 28 48 / 4.5%);
-  --map-vignette-mid: rgb(203 219 234 / 10%);
-  --map-vignette-edge: rgb(173 194 214 / 34%);
+  --map-grid-line: rgb(8 28 48 / 4.5%);
+  --map-grid-line-strong: rgb(8 28 48 / 3%);
+  --map-vignette-mid: rgb(203 219 234 / 4%);
+  --map-vignette-edge: rgb(122 149 176 / 18%);
 }
 
 @layer base {
@@ -224,6 +224,60 @@
   }
   html {
     @apply font-sans;
+  }
+  :where(
+      a[href],
+      button,
+      summary,
+      label,
+      select,
+      input[type="button"],
+      input[type="checkbox"],
+      input[type="file"],
+      input[type="radio"],
+      input[type="reset"],
+      input[type="submit"],
+      [role="button"],
+      [role="checkbox"],
+      [role="menuitem"],
+      [role="option"],
+      [role="radio"],
+      [role="switch"],
+      [role="tab"],
+      [tabindex]:not([tabindex="-1"])
+    ):not(:disabled):not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+  :where(
+      input:not(
+        [type="button"],
+        [type="checkbox"],
+        [type="color"],
+        [type="file"],
+        [type="image"],
+        [type="radio"],
+        [type="range"],
+        [type="reset"],
+        [type="submit"]
+      ),
+      textarea,
+      [contenteditable="true"],
+      [data-cursor="text"]
+    ):not(:disabled):not([aria-disabled="true"]) {
+    cursor: text;
+  }
+  :where(input[type="range"], [draggable="true"], [data-cursor="drag"]):not(
+      :disabled
+    ):not([aria-disabled="true"]) {
+    cursor: grab;
+  }
+  :where([aria-grabbed="true"], [data-cursor="dragging"]):not(:disabled):not(
+      [aria-disabled="true"]
+    ) {
+    cursor: grabbing;
+  }
+  :where(:disabled, [aria-disabled="true"]) {
+    cursor: not-allowed;
   }
 }
 
@@ -291,6 +345,15 @@
   text-transform: uppercase;
 }
 
+.startup-profile-title-compact {
+  font-family: var(--font-space-grotesk);
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.55rem;
+  text-transform: uppercase;
+}
+
 .startup-metric-value {
   font-family: var(--font-space-grotesk);
   font-size: 1.125rem;
@@ -344,12 +407,12 @@
 }
 
 .light [data-map-mode="light"] .maplibregl-canvas {
-  filter: brightness(0.88) contrast(0.96) saturate(0.82);
+  filter: brightness(0.98) contrast(1.08) saturate(0.96);
 }
 
 .light [data-map-mode="light"] .startup-map-grid-overlay {
-  background-color: rgb(191 211 230 / 18%);
-  mix-blend-mode: multiply;
+  background-color: transparent;
+  mix-blend-mode: normal;
 }
 
 .startup-profile-selection-pulse {
@@ -751,6 +814,14 @@
   }
 }
 
+.dark {
+  color-scheme: dark;
+}
+
+.light {
+  color-scheme: light;
+}
+
 .light .startup-state-shell {
   color: var(--app-text);
 }
@@ -767,6 +838,10 @@
   background-color: var(--app-bg-90) !important;
 }
 
+.light .startup-state-shell [class~="bg-[#050b12]/88"] {
+  background-color: var(--app-bg-90) !important;
+}
+
 .light .startup-state-shell [class~="bg-[#050b12]/80"] {
   background-color: var(--app-bg-80) !important;
 }
@@ -775,20 +850,62 @@
   background-color: var(--app-bg-70) !important;
 }
 
+.light .startup-state-shell [class~="bg-[#050b12]/60"] {
+  background-color: var(--app-bg-55) !important;
+}
+
 .light .startup-state-shell [class~="bg-[#050b12]/55"] {
   background-color: var(--app-bg-55) !important;
+}
+
+.light .startup-state-shell [class~="bg-[#050b12]/50"] {
+  background-color: var(--app-bg-45) !important;
 }
 
 .light .startup-state-shell [class~="bg-[#050b12]/45"] {
   background-color: var(--app-bg-45) !important;
 }
 
+.light .startup-state-shell [class~="bg-[#050b12]/35"] {
+  background-color: color-mix(
+    in srgb,
+    var(--app-bg) 40%,
+    transparent
+  ) !important;
+}
+
+.light .startup-state-shell [class~="bg-[#02060b]/80"] {
+  background-color: rgb(219 231 241 / 78%) !important;
+}
+
 .light .startup-state-shell [class~="bg-[#03070d]"] {
   background-color: var(--app-header) !important;
 }
 
+.light .startup-state-shell [class~="bg-[#03070d]/88"] {
+  background-color: color-mix(
+    in srgb,
+    var(--app-header) 88%,
+    transparent
+  ) !important;
+}
+
 .light .startup-state-shell [class~="bg-[#081522]"] {
   background-color: var(--app-field) !important;
+}
+
+.light .startup-state-shell [class~="bg-[#06111d]/95"],
+.light .startup-state-shell [class~="bg-[#07131f]"],
+.light .startup-state-shell [class~="bg-[#07131f]/90"],
+.light .startup-state-shell [class~="bg-[#07131f]/80"],
+.light .startup-state-shell [class~="bg-[#071827]/95"] {
+  background-color: var(--app-header) !important;
+}
+
+.light .startup-state-shell [class~="bg-[#07131f]/50"],
+.light .startup-state-shell [class~="bg-[#07131f]/35"],
+.light .startup-state-shell [class~="bg-[#0a2136]"] {
+  background-color: var(--app-panel-strong) !important;
 }
 
 .light .startup-state-shell [class~="bg-black/30"],
@@ -803,7 +920,9 @@
 .light .startup-state-shell [class~="border-white/10"],
 .light .startup-state-shell [class~="border-white/15"],
 .light .startup-state-shell [class~="border-white/20"],
-.light .startup-state-shell [class~="border-white/35"] {
+.light .startup-state-shell [class~="border-white/35"],
+.light .startup-state-shell [class~="border-[#050b12]/50"],
+.light .startup-state-shell [class~="border-[#375a78]/50"] {
   border-color: var(--app-border) !important;
 }
 
@@ -843,7 +962,10 @@
 }
 
 .light .startup-state-shell [class~="border-[#8ecbff]"],
+.light .startup-state-shell [class~="border-[#8ecbff]/20"],
+.light .startup-state-shell [class~="border-[#8ecbff]/30"],
 .light .startup-state-shell [class~="border-[#8ecbff]/35"],
+.light .startup-state-shell [class~="border-[#8ecbff]/40"],
 .light .startup-state-shell [class~="border-[#8ecbff]/45"],
 .light .startup-state-shell [class~="border-[#8ecbff]/50"],
 .light .startup-state-shell [class~="border-[#8ecbff]/60"],
@@ -860,6 +982,8 @@
 
 .light .startup-state-shell [class~="bg-[#8ecbff]/5"],
 .light .startup-state-shell [class~="bg-[#8ecbff]/10"],
+.light .startup-state-shell [class~="bg-[#8ecbff]/15"],
+.light .startup-state-shell [class~="bg-[#8ecbff]/18"],
 .light .startup-state-shell [class~="hover:bg-[#8ecbff]/5"]:hover,
 .light .startup-state-shell [class~="hover:bg-[#8ecbff]/10"]:hover {
   background-color: var(--app-gold-soft) !important;
@@ -882,10 +1006,14 @@
 }
 
 .light .startup-state-shell [class~="border-[#5f95c8]"],
+.light .startup-state-shell [class~="border-[#5f95c8]/30"],
+.light .startup-state-shell [class~="border-[#5f95c8]/35"],
 .light .startup-state-shell [class~="border-[#5f95c8]/40"],
 .light .startup-state-shell [class~="border-[#5f95c8]/45"],
 .light .startup-state-shell [class~="border-[#5f95c8]/50"],
-.light .startup-state-shell [class~="border-[#5f95c8]/60"] {
+.light .startup-state-shell [class~="border-[#5f95c8]/60"],
+.light .startup-state-shell [class~="border-[#5f95c8]/70"],
+.light .startup-state-shell [class~="border-[#5f95c8]/80"] {
   border-color: var(--app-cyan-border) !important;
 }
 
@@ -906,7 +1034,9 @@
 }
 
 .light .startup-state-shell [class~="border-[#a9bed3]/30"],
+.light .startup-state-shell [class~="border-[#a9bed3]/35"],
 .light .startup-state-shell [class~="border-[#a9bed3]/40"],
+.light .startup-state-shell [class~="border-[#a9bed3]/45"],
 .light .startup-state-shell [class~="border-[#a9bed3]/50"],
 .light .startup-state-shell [class~="border-[#a9bed3]/60"] {
   border-color: var(--app-orange-border) !important;
@@ -922,6 +1052,58 @@
 
 .light .startup-state-shell [class~="bg-[#d6687a]"] {
   background-color: var(--app-red-fill) !important;
+}
+
+.light .startup-state-shell [class~="border-[#d6687a]/40"] {
+  border-color: color-mix(
+    in srgb,
+    var(--app-red-text) 42%,
+    transparent
+  ) !important;
+}
+
+.light .startup-state-shell [class~="bg-[#d6687a]/10"] {
+  background-color: color-mix(
+    in srgb,
+    var(--app-red-fill) 12%,
+    transparent
+  ) !important;
+}
+
+.light .startup-state-shell [class~="text-[#8bd17c]"],
+.light .startup-state-shell [class~="text-[#7cd395]"] {
+  color: rgb(37 109 68) !important;
+}
+
+.light .startup-state-shell [class~="border-[#8bd17c]/40"],
+.light .startup-state-shell [class~="border-[#8bd17c]/45"] {
+  border-color: rgb(37 109 68 / 38%) !important;
+}
+
+.light .startup-state-shell [class~="bg-[#8bd17c]/10"] {
+  background-color: rgb(37 109 68 / 10%) !important;
+}
+
+.light .startup-command-overlay {
+  background:
+    radial-gradient(
+      circle at 50% 18%,
+      color-mix(in srgb, var(--app-cyan-text) 14%, transparent),
+      transparent 34%
+    ),
+    radial-gradient(
+      circle at 18% 78%,
+      color-mix(in srgb, var(--app-gold-text) 10%, transparent),
+      transparent 30%
+    ),
+    rgb(222 233 243 / 76%);
+}
+
+.light .startup-command-content {
+  box-shadow:
+    0 0 0 1px rgb(9 22 36 / 12%),
+    0 34px 90px var(--app-shadow),
+    inset 0 1px 0 rgb(255 255 255 / 62%);
 }
 
 .maplibregl-ctrl-bottom-left,

@@ -51,7 +51,7 @@ function parseArgs(argv: string[]) {
       continue;
     }
 
-    if (key === "--slug") {
+    if (key === "--slug" || key === "--slugs" || key === "--companies") {
       options.slugs.push(...value.split(",").map((slug) => slug.trim()));
     }
 
@@ -239,6 +239,8 @@ async function main() {
       where e.confidence_score >= $1
         and e.proposed_event_type <> 'other'
         and e.source_document_id is not null
+        and e.promoted_event_id is null
+        and e.review_status = 'candidate'
         and ($2::text[] is null or c.slug = any($2::text[]))
       order by c.name, e.event_date desc nulls last, e.confidence_score desc
       limit $3

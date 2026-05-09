@@ -30,6 +30,7 @@
     "db:enrich:logos": "tsx scripts/enrich-logos.ts",
     "db:promote:events": "tsx scripts/promote-enriched-events.ts",
     "db:seed:map-csv": "tsx scripts/seed-map-csv.ts",
+    "db:enrich:geocodes": "tsx scripts/enrich-geocodes.ts",
     "repo:whitespace": "git diff --check",
     "audit:prod": "pnpm audit --prod",
     "fix": "pnpm run format && pnpm run lint:ox:fix && pnpm run lint:eslint:fix",

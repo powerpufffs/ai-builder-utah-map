@@ -192,7 +192,13 @@ function parseAddress(value: string | null) {
     };
   }
 
-  const postalCode = value.match(/\b\d{5}(?:-\d{4})?\b/)?.[0] ?? null;
+  const postalCodeMatches = [...value.matchAll(/\b\d{5}(?:-\d{4})?\b/g)].map(
+    (match) => match[0],
+  );
+  const postalCode =
+    postalCodeMatches.findLast((candidate) => candidate.startsWith("84")) ??
+    postalCodeMatches.at(-1) ??
+    null;
   const city = [...cityCounty.keys()]
     .toSorted((a, b) => b.length - a.length)
     .find((candidate) =>

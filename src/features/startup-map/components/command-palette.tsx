@@ -37,6 +37,7 @@ type CommandPaletteProps = {
   query: string;
   view: StartupMapView;
   year: number;
+  addBusinessDisabled?: boolean | undefined;
   onAddBusiness: () => void;
   onClearFilters: () => void;
   onCopyShare: () => void;
@@ -108,6 +109,7 @@ function CompanyMark({ company }: { company: StartupMapCompany }) {
 export function CommandPalette({
   activeCompanySlug,
   activeFilters,
+  addBusinessDisabled = false,
   companies,
   facets,
   onAddBusiness,
@@ -305,6 +307,7 @@ export function CommandPalette({
 
         <Command.Group heading="Actions">
           <Command.Item
+            disabled={addBusinessDisabled}
             keywords={["submit", "business", "company", "intake"]}
             value="Add missing business"
             onSelect={() => runCommand(onAddBusiness)}
@@ -312,7 +315,11 @@ export function CommandPalette({
             <CommandIcon icon={FilePlus2} />
             <div className="min-w-0 flex-1">
               <p>Add missing business</p>
-              <span>Open the self-service submission flow.</span>
+              <span>
+                {addBusinessDisabled
+                  ? "Wait for map data to finish loading."
+                  : "Open the self-service submission flow."}
+              </span>
             </div>
           </Command.Item>
           <Command.Item
@@ -323,7 +330,7 @@ export function CommandPalette({
             <CommandIcon icon={Copy} />
             <div className="min-w-0 flex-1">
               <p>Copy share link</p>
-              <span>Preserve the current filters, camera, and selection.</span>
+              <span>Preserve the current filters and selection.</span>
             </div>
           </Command.Item>
           <Command.Item

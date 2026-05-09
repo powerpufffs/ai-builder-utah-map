@@ -1,7 +1,7 @@
 // oxlint-disable max-lines eslint/max-lines
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
@@ -292,9 +292,9 @@ export function buildTimelineItems(
 
 export function DetailStat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="min-w-0 border-r border-white/10 px-4 py-4 last:border-r-0 max-xl:px-3">
+    <div className="min-w-0 border-r border-white/10 px-3 py-3 last:border-r-0">
       <p className="startup-label text-slate-500">{label}</p>
-      <p className="startup-metric-value mt-2 truncate text-slate-100">
+      <p className="startup-metric-value mt-1.5 truncate text-slate-100">
         {value}
       </p>
     </div>
@@ -303,9 +303,11 @@ export function DetailStat({ label, value }: { label: string; value: string }) {
 
 export function StatusBadge({
   children,
+  compact = false,
   tone = "cyan",
 }: {
   children: ReactNode;
+  compact?: boolean | undefined;
   tone?: StartupProfileBadgeTone;
 }) {
   const toneClass =
@@ -324,7 +326,8 @@ export function StatusBadge({
   return (
     <span
       className={cn(
-        "startup-kicker inline-flex min-h-7 items-center border px-3",
+        "startup-kicker inline-flex items-center border",
+        compact ? "min-h-5 px-2" : "min-h-6 px-2.5",
         toneClass,
       )}
     >
@@ -334,13 +337,18 @@ export function StatusBadge({
 }
 
 export function ProfileLogo({
+  compact = false,
   logoUrl,
   name,
 }: {
+  compact?: boolean | undefined;
   logoUrl: string | null;
   name: string;
 }) {
   const [hasLogoError, setHasLogoError] = useState(false);
+  const proxiedLogoUrl = useMemo(() => {
+    return logoUrl ? `/api/map/logo?url=${encodeURIComponent(logoUrl)}` : null;
+  }, [logoUrl]);
   const initials = name
     .split(/\s+/)
     .filter(Boolean)
@@ -350,45 +358,37 @@ export function ProfileLogo({
 
   return (
     <div
-      className="relative grid size-16 shrink-0 place-items-center border border-white/15 bg-black/30 p-1 shadow-[0_0_34px_rgba(99,210,198,0.16)]"
-      style={{
-        clipPath: "polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0 50%)",
-      }}
+      className={cn(
+        "relative grid shrink-0 place-items-center overflow-hidden border border-white/15 bg-[#07131f] p-1 shadow-[0_0_28px_rgba(99,210,198,0.14)]",
+        compact ? "size-11" : "size-14",
+      )}
     >
       <div
-        className="absolute inset-1"
-        style={{
-          background:
-            "conic-gradient(from 35deg, #8ecbff, #a9bed3, #97b4d4, #74baf0, #5f95c8, #8ecbff)",
-          clipPath:
-            "polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0 50%)",
-        }}
-      />
-      <div
         className={cn(
-          "absolute inset-[7px] grid place-items-center overflow-hidden border border-white/20",
-          logoUrl && !hasLogoError ? "bg-slate-100" : "bg-[#050b12]",
+          "relative grid size-full place-items-center overflow-hidden border border-white/10",
+          proxiedLogoUrl && !hasLogoError ? "bg-slate-100" : "bg-[#050b12]",
         )}
-        style={{
-          clipPath:
-            "polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0 50%)",
-        }}
       >
-        {logoUrl && !hasLogoError ? (
+        {proxiedLogoUrl && !hasLogoError ? (
           // Sourced logos are nice-to-have enrichment; initials stay as the resilient fallback.
           <Image
             alt={`${name} logo`}
-            className="size-full object-contain p-1 drop-shadow-[0_1px_1px_rgba(0,0,0,0.45)]"
+            className="object-contain p-1.5 drop-shadow-[0_1px_1px_rgba(0,0,0,0.35)]"
             fill
             onError={() => {
               setHasLogoError(true);
             }}
-            sizes="64px"
-            src={logoUrl}
+            sizes={compact ? "44px" : "64px"}
+            src={proxiedLogoUrl}
             unoptimized
           />
         ) : (
-          <span className="startup-metric-value text-[#8ecbff]">
+          <span
+            className={cn(
+              "text-[#8ecbff]",
+              compact ? "startup-section-title" : "startup-metric-value",
+            )}
+          >
             {initials || "UT"}
           </span>
         )}
@@ -399,15 +399,19 @@ export function ProfileLogo({
 
 export function ProfileLink({
   children,
+  compact = false,
   href,
   label,
 }: {
   children: ReactNode;
+  compact?: boolean | undefined;
   href: string | null;
   label: string;
 }) {
-  const className =
-    "startup-action-label inline-flex h-11 min-w-0 items-center justify-center gap-2 border border-white/15 px-3 text-slate-200 transition";
+  const className = cn(
+    "startup-action-label inline-flex min-w-0 items-center justify-center gap-2 border border-white/15 text-slate-200 transition",
+    compact ? "h-9 px-2.5" : "h-10 px-3",
+  );
 
   if (!href) {
     return (
@@ -446,7 +450,7 @@ export function TimelineRow({
     item.sources.length === 1 ? "1 source" : `${item.sources.length} sources`;
 
   return (
-    <div className="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-3">
+    <div className="grid grid-cols-[1.1rem_minmax(0,1fr)] gap-2.5">
       <div className="relative flex justify-center">
         <span className="relative z-10 mt-1 grid size-4 place-items-center rounded-full border border-[#8ecbff] bg-[#050b12]">
           <span className="size-1.5 rounded-full bg-[#8ecbff]" />
@@ -455,9 +459,9 @@ export function TimelineRow({
           <span className="absolute bottom-[-1.15rem] top-5 w-px bg-gradient-to-b from-[#8ecbff] to-[#8ecbff]/25" />
         ) : null}
       </div>
-      <div className="min-w-0 pb-4">
+      <div className="min-w-0 pb-3">
         <details className="group/event rounded-sm border border-white/10 bg-[#050b12]/45 transition open:border-[#5f95c8]/45 open:bg-[#050b12]/80">
-          <summary className="cursor-pointer list-none px-3 py-3 transition hover:bg-white/[0.03]">
+          <summary className="cursor-pointer list-none px-3 py-2.5 transition hover:bg-white/[0.03]">
             <div className="flex flex-wrap items-center gap-2">
               <span className="startup-kicker border border-[#5f95c8]/35 bg-[#5f95c8]/10 px-2 py-1 text-[#5f95c8]">
                 {item.eventTypeLabel}
@@ -487,15 +491,15 @@ export function TimelineRow({
                 <ChevronDown className="size-4 shrink-0 text-slate-500 transition group-open/event:rotate-180 group-open/event:text-[#5f95c8]" />
               ) : null}
             </div>
-            <p className="startup-body-compact mt-2 whitespace-normal break-words font-semibold text-slate-100">
+            <p className="startup-body-compact mt-1.5 whitespace-normal break-words font-semibold text-slate-100">
               {item.title}
             </p>
             {item.summary ? (
-              <p className="startup-body-compact mt-2 whitespace-normal break-words text-slate-400">
+              <p className="startup-body-compact mt-1.5 whitespace-normal break-words text-slate-400">
                 {item.summary}
               </p>
             ) : null}
-            <div className="mt-2 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+            <div className="mt-1.5 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
               <span className="startup-meta text-slate-500">
                 {hasSources ? "Sources" : "Source"}
               </span>

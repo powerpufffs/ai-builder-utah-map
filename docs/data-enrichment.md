@@ -58,6 +58,37 @@ Enrichment writes to a staging layer before it touches public timeline rows.
 This keeps the app honest: search tools discover evidence, while reviewed
 events power the investor-facing timeline.
 
+## Geocode Enrichment
+
+The seed CSV contains street addresses but no coordinates. The public map
+therefore falls back to city/county/state centroids until `company_locations`
+has stored latitude and longitude values.
+
+Use the Utah Geospatial Resource Center API as the first geocoder because it is
+Utah-specific and backed by state/county address point and road centerline data.
+The script stores the coordinates plus match metadata directly on
+`company_locations`: provider, status, score, locator, match address, input,
+source URL, payload, and geocoded timestamp.
+
+Dry run the parsed address inputs:
+
+```sh
+pnpm run db:enrich:geocodes -- --dry-run --limit=20
+```
+
+Run the conservative pass:
+
+```sh
+UGRC_API_KEY=... pnpm run db:enrich:geocodes -- --concurrency=4
+```
+
+By default, only high-scoring UGRC address-point matches are accepted and
+written to `latitude` / `longitude`. Road-centerline matches, tied candidates,
+low scores, missing addresses, and non-Utah results are recorded as review
+states instead of being promoted to map coordinates. Use
+`--allow-road-centerlines` only when interpolated road coordinates are acceptable
+for the demo.
+
 ## Logo Enrichment
 
 Logos are stored as `media_assets` rows with `asset_type = logo`. The URL is a

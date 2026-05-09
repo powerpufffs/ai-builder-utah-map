@@ -24,7 +24,6 @@ export function Providers({ children }: { children: ReactNode }) {
       attribute="class"
       defaultTheme="dark"
       disableTransitionOnChange
-      enableColorScheme={false}
       enableSystem={false}
     >
       <NuqsAdapter>

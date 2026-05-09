@@ -1,3 +1,4 @@
+// oxlint-disable max-lines eslint/max-lines
 import type { Layer, PickingInfo } from "@deck.gl/core";
 import { ColumnLayer, ScatterplotLayer, TextLayer } from "@deck.gl/layers";
 import {
@@ -18,6 +19,8 @@ import {
   companyMonogram,
   flatCircleSpringScale,
   flatMetricRadiusForCompany,
+  focusAlphaForCliffCell,
+  focusAlphaForCompany,
   markerCompanyForCliffCell,
   markerElevationForCliffCell,
   markerElevationForCompany,
@@ -26,8 +29,11 @@ import {
 } from "./deck-map-layer-style";
 import {
   buildFlatLogoIconLayer,
+  buildFlatLogoOverlayLayer,
   buildPerspectiveLogoIconLayer,
+  buildPerspectiveLogoOverlayLayer,
   buildTowerLogoIconLayer,
+  buildTowerLogoOverlayLayer,
 } from "./deck-map-logo-layers";
 export type StartupMapPickObject = StartupMapCompany | StartupMapCliffCell;
 
@@ -35,6 +41,13 @@ export function isCliffCell(
   object: StartupMapPickObject | null | undefined,
 ): object is StartupMapCliffCell {
   return Boolean(object && "primaryCompany" in object);
+}
+
+function withFocusAlpha(
+  color: [number, number, number, number],
+  focusAlpha: number,
+): [number, number, number, number] {
+  return [color[0], color[1], color[2], Math.round(color[3] * focusAlpha)];
 }
 
 type BuildDeckMapLayersArgs = {
@@ -49,6 +62,7 @@ type BuildDeckMapLayersArgs = {
   mapMode: "dark" | "light";
   normalizedCliffTuning: StartupMapCliffTuning;
   normalizedHeightScale: number;
+  focusedCompanySlugs: ReadonlySet<string> | null;
   onSelectCompany: (company: StartupMapCompany) => void;
   selectedSlug: string | null;
 };
@@ -65,6 +79,7 @@ export function buildDeckMapLayers({
   mapMode,
   normalizedCliffTuning,
   normalizedHeightScale,
+  focusedCompanySlugs,
   onSelectCompany,
   selectedSlug,
 }: BuildDeckMapLayersArgs): Layer[] {
@@ -105,12 +120,34 @@ export function buildDeckMapLayers({
                 cell,
                 selectedSlug,
                 column.colorLift,
-                column.alphaMultiplier * visibleCliffOpacity,
+                column.alphaMultiplier *
+                  visibleCliffOpacity *
+                  focusAlphaForCliffCell(
+                    cell,
+                    selectedSlug,
+                    focusedCompanySlugs,
+                    mapMode,
+                  ),
               ),
-            getLineColor: cliffLineColor,
+            getLineColor: (cell) =>
+              withFocusAlpha(
+                cliffLineColor,
+                focusAlphaForCliffCell(
+                  cell,
+                  selectedSlug,
+                  focusedCompanySlugs,
+                  mapMode,
+                ),
+              ),
             getLineWidth: (cell) =>
               (cliffCellHasSelectedCompany(cell, selectedSlug) ? 42 : 18) *
-              visibleCliffOpacity,
+              visibleCliffOpacity *
+              focusAlphaForCliffCell(
+                cell,
+                selectedSlug,
+                focusedCompanySlugs,
+                mapMode,
+              ),
             getPosition: (cell) => [cell.longitude, cell.latitude],
             lineWidthMaxPixels: 1.5,
             lineWidthMinPixels: 0.5,
@@ -136,15 +173,30 @@ export function buildDeckMapLayers({
                 selectedSlug,
                 column.alphaMultiplier,
                 column.colorLift,
+                focusedCompanySlugs,
+                mapMode,
+                visibleCliffOpacity,
+                selectedSlug,
+              ],
+              getLineColor: [
+                focusedCompanySlugs,
+                mapMode,
+                selectedSlug,
                 visibleCliffOpacity,
               ],
-              getLineColor: [mapMode, visibleCliffOpacity],
-              getLineWidth: [selectedSlug, visibleCliffOpacity],
+              getLineWidth: [
+                focusedCompanySlugs,
+                mapMode,
+                selectedSlug,
+                visibleCliffOpacity,
+              ],
             },
             wireframe: true,
             onClick: (info: PickingInfo<StartupMapCliffCell>) => {
               if (info.object) {
-                onSelectCompany(info.object.primaryCompany);
+                onSelectCompany(
+                  markerCompanyForCliffCell(info.object, selectedSlug),
+                );
               }
             },
           }),
@@ -156,10 +208,27 @@ export function buildDeckMapLayers({
     data: pointLayerData,
     billboard: !isFlat,
     getFillColor: (company) =>
-      isFlat
-        ? companyMarkerFillColor(company, selectedSlug, mapMode, 0.95)
-        : companyGroundColor(company, selectedSlug, isExtruded),
-    getLineColor: mapMode === "light" ? [9, 22, 36, 145] : [132, 205, 255, 205],
+      withFocusAlpha(
+        isFlat
+          ? companyMarkerFillColor(company, selectedSlug, mapMode, 0.95)
+          : companyGroundColor(company, selectedSlug, isExtruded),
+        focusAlphaForCompany(
+          company,
+          selectedSlug,
+          focusedCompanySlugs,
+          mapMode,
+        ),
+      ),
+    getLineColor: (company) =>
+      withFocusAlpha(
+        mapMode === "light" ? [9, 22, 36, 145] : [132, 205, 255, 205],
+        focusAlphaForCompany(
+          company,
+          selectedSlug,
+          focusedCompanySlugs,
+          mapMode,
+        ),
+      ),
     getLineWidth: (company) =>
       isFlat
         ? company.slug === selectedSlug
@@ -188,7 +257,14 @@ export function buildDeckMapLayers({
     radiusUnits: isFlat ? "pixels" : "meters",
     stroked: true,
     updateTriggers: {
-      getFillColor: [isExtruded, isFlat, mapMode, selectedSlug],
+      getFillColor: [
+        focusedCompanySlugs,
+        isExtruded,
+        isFlat,
+        mapMode,
+        selectedSlug,
+      ],
+      getLineColor: [focusedCompanySlugs, mapMode, selectedSlug],
       getLineWidth: [isFlat, selectedSlug],
       getRadius: [
         flatSpringScale,
@@ -206,16 +282,36 @@ export function buildDeckMapLayers({
       }
     },
   });
-  const flatLogoIconLayer = buildFlatLogoIconLayer({
-    companiesWithLogos,
-    flatLogoFlipScale,
-    flatSpringScale,
-    heightMetric,
-    isFlat,
-    markerScale,
-    normalizedHeightScale,
-    selectedSlug,
-  });
+  const flatLogoIconLayer =
+    companiesWithLogos.length > 0
+      ? buildFlatLogoIconLayer({
+          companiesWithLogos,
+          flatLogoFlipScale,
+          flatSpringScale,
+          heightMetric,
+          isFlat,
+          mapMode,
+          markerScale,
+          normalizedHeightScale,
+          focusedCompanySlugs,
+          selectedSlug,
+        })
+      : null;
+  const flatLogoOverlayLayer =
+    companiesWithLogos.length > 0
+      ? buildFlatLogoOverlayLayer({
+          companiesWithLogos,
+          flatLogoFlipScale,
+          flatSpringScale,
+          heightMetric,
+          isFlat,
+          mapMode,
+          markerScale,
+          normalizedHeightScale,
+          focusedCompanySlugs,
+          selectedSlug,
+        })
+      : null;
   const flatLogoLayer = new TextLayer<StartupMapCompany>({
     id: "startup-company-flat-monograms",
     billboard: true,
@@ -224,7 +320,16 @@ export function buildDeckMapLayers({
     fontSettings: { sdf: true },
     fontWeight: 700,
     getAlignmentBaseline: "center",
-    getColor: mapMode === "light" ? [5, 11, 18, 226] : [235, 247, 255, 232],
+    getColor: (company) =>
+      withFocusAlpha(
+        mapMode === "light" ? [5, 11, 18, 226] : [235, 247, 255, 232],
+        focusAlphaForCompany(
+          company,
+          selectedSlug,
+          focusedCompanySlugs,
+          mapMode,
+        ),
+      ),
     getPixelOffset: [0, 0],
     getPosition: (company) => [company.longitude, company.latitude, 12],
     getSize: (company) =>
@@ -246,6 +351,7 @@ export function buildDeckMapLayers({
     outlineWidth: 0.12,
     sizeUnits: "pixels",
     updateTriggers: {
+      getColor: [focusedCompanySlugs, mapMode, selectedSlug],
       getSize: [
         flatLogoFlipScale,
         flatSpringScale,
@@ -281,13 +387,28 @@ export function buildDeckMapLayers({
             203,
             255,
             Math.round(
-              (12 + Math.round(markerFlipGlow * 0.28)) * visibleCliffOpacity,
+              (12 + Math.round(markerFlipGlow * 0.28)) *
+                visibleCliffOpacity *
+                focusAlphaForCliffCell(
+                  cell,
+                  selectedSlug,
+                  focusedCompanySlugs,
+                  mapMode,
+                ),
             ),
           ],
-    getLineColor:
-      mapMode === "light"
-        ? [10, 74, 123, Math.round(190 * visibleCliffOpacity)]
-        : [215, 236, 255, Math.round(210 * visibleCliffOpacity)],
+    getLineColor: (cell) =>
+      withFocusAlpha(
+        mapMode === "light"
+          ? [10, 74, 123, Math.round(190 * visibleCliffOpacity)]
+          : [215, 236, 255, Math.round(210 * visibleCliffOpacity)],
+        focusAlphaForCliffCell(
+          cell,
+          selectedSlug,
+          focusedCompanySlugs,
+          mapMode,
+        ),
+      ),
     getLineWidth: (cell) =>
       cliffCellHasSelectedCompany(cell, selectedSlug) ? 2.5 : 1.5,
     getPosition: (cell) => [
@@ -308,7 +429,19 @@ export function buildDeckMapLayers({
     radiusUnits: "pixels",
     stroked: true,
     updateTriggers: {
-      getFillColor: [markerFlipGlow, selectedSlug, visibleCliffOpacity],
+      getFillColor: [
+        focusedCompanySlugs,
+        mapMode,
+        markerFlipGlow,
+        selectedSlug,
+        visibleCliffOpacity,
+      ],
+      getLineColor: [
+        focusedCompanySlugs,
+        mapMode,
+        selectedSlug,
+        visibleCliffOpacity,
+      ],
       getLineWidth: [selectedSlug],
       getPosition: [
         normalizedHeightScale,
@@ -326,12 +459,26 @@ export function buildDeckMapLayers({
         markerCompanyForCliffCell(cell, selectedSlug),
         selectedSlug,
         mapMode,
-        visibleCliffOpacity,
+        visibleCliffOpacity *
+          focusAlphaForCliffCell(
+            cell,
+            selectedSlug,
+            focusedCompanySlugs,
+            mapMode,
+          ),
       ),
-    getLineColor:
-      mapMode === "light"
-        ? [8, 28, 48, Math.round(170 * visibleCliffOpacity)]
-        : [244, 249, 255, Math.round(215 * visibleCliffOpacity)],
+    getLineColor: (cell) =>
+      withFocusAlpha(
+        mapMode === "light"
+          ? [8, 28, 48, Math.round(170 * visibleCliffOpacity)]
+          : [244, 249, 255, Math.round(215 * visibleCliffOpacity)],
+        focusAlphaForCliffCell(
+          cell,
+          selectedSlug,
+          focusedCompanySlugs,
+          mapMode,
+        ),
+      ),
     getLineWidth: (cell) =>
       cliffCellHasSelectedCompany(cell, selectedSlug) ? 2.2 : 1.2,
     getPosition: (cell) => [
@@ -352,7 +499,18 @@ export function buildDeckMapLayers({
     radiusUnits: "pixels",
     stroked: true,
     updateTriggers: {
-      getFillColor: [mapMode, selectedSlug, visibleCliffOpacity],
+      getFillColor: [
+        focusedCompanySlugs,
+        mapMode,
+        selectedSlug,
+        visibleCliffOpacity,
+      ],
+      getLineColor: [
+        focusedCompanySlugs,
+        mapMode,
+        selectedSlug,
+        visibleCliffOpacity,
+      ],
       getLineWidth: [selectedSlug],
       getPosition: [
         normalizedHeightScale,
@@ -366,15 +524,34 @@ export function buildDeckMapLayers({
       }
     },
   });
-  const towerLogoIconLayer = buildTowerLogoIconLayer({
-    markerScale,
-    markerFlipScale,
-    normalizedCliffTuning,
-    normalizedHeightScale,
-    selectedSlug,
-    towerLogoIconData,
-    visibleCliffOpacity,
-  });
+  const towerLogoIconLayer =
+    towerLogoIconData.length > 0
+      ? buildTowerLogoIconLayer({
+          markerScale,
+          markerFlipScale,
+          mapMode,
+          normalizedCliffTuning,
+          normalizedHeightScale,
+          focusedCompanySlugs,
+          selectedSlug,
+          towerLogoIconData,
+          visibleCliffOpacity,
+        })
+      : null;
+  const towerLogoOverlayLayer =
+    towerLogoIconData.length > 0
+      ? buildTowerLogoOverlayLayer({
+          markerScale,
+          markerFlipScale,
+          mapMode,
+          normalizedCliffTuning,
+          normalizedHeightScale,
+          focusedCompanySlugs,
+          selectedSlug,
+          towerLogoIconData,
+          visibleCliffOpacity,
+        })
+      : null;
   const towerLogoLayer = new TextLayer<StartupMapCliffCell>({
     id: "startup-company-tower-marker-monograms",
     billboard: true,
@@ -383,10 +560,18 @@ export function buildDeckMapLayers({
     fontSettings: { sdf: true },
     fontWeight: 700,
     getAlignmentBaseline: "center",
-    getColor:
-      mapMode === "light"
-        ? [5, 11, 18, Math.round(235 * visibleCliffOpacity)]
-        : [235, 247, 255, Math.round(238 * visibleCliffOpacity)],
+    getColor: (cell) =>
+      withFocusAlpha(
+        mapMode === "light"
+          ? [5, 11, 18, Math.round(235 * visibleCliffOpacity)]
+          : [235, 247, 255, Math.round(238 * visibleCliffOpacity)],
+        focusAlphaForCliffCell(
+          cell,
+          selectedSlug,
+          focusedCompanySlugs,
+          mapMode,
+        ),
+      ),
     getPixelOffset: [0, 0],
     getPosition: (cell) => [
       cell.longitude,
@@ -415,28 +600,64 @@ export function buildDeckMapLayers({
         normalizedHeightScale,
         normalizedCliffTuning.verticalDamping,
       ],
+      getColor: [
+        focusedCompanySlugs,
+        mapMode,
+        selectedSlug,
+        visibleCliffOpacity,
+      ],
       getSize: [markerFlipScale, markerScale, selectedSlug],
       getText: [selectedSlug],
     },
   });
-  const perspectiveLogoIconLayer = buildPerspectiveLogoIconLayer({
-    companiesWithLogos,
-    heightMetric,
-    isExtruded,
-    isFlat,
-    markerScale,
-    normalizedCliffTuning,
-    normalizedHeightScale,
-    selectedSlug,
-  });
+  const perspectiveLogoIconLayer =
+    companiesWithLogos.length > 0
+      ? buildPerspectiveLogoIconLayer({
+          companiesWithLogos,
+          heightMetric,
+          isExtruded,
+          isFlat,
+          mapMode,
+          markerScale,
+          normalizedCliffTuning,
+          normalizedHeightScale,
+          focusedCompanySlugs,
+          selectedSlug,
+        })
+      : null;
+  const perspectiveLogoOverlayLayer =
+    companiesWithLogos.length > 0
+      ? buildPerspectiveLogoOverlayLayer({
+          companiesWithLogos,
+          heightMetric,
+          isExtruded,
+          isFlat,
+          mapMode,
+          markerScale,
+          normalizedCliffTuning,
+          normalizedHeightScale,
+          focusedCompanySlugs,
+          selectedSlug,
+        })
+      : null;
   const perspectiveFallbackLogoLayer = new TextLayer<StartupMapCompany>({
     id: "startup-company-perspective-ground-monograms",
     billboard: true,
     data: !isFlat && !isExtruded ? companiesWithoutLogos : [],
     fontFamily: MONOGRAM_FONT_FAMILY,
+    fontSettings: { sdf: true },
     fontWeight: 700,
     getAlignmentBaseline: "center",
-    getColor: mapMode === "light" ? [5, 11, 18, 230] : [235, 247, 255, 235],
+    getColor: (company) =>
+      withFocusAlpha(
+        mapMode === "light" ? [5, 11, 18, 230] : [235, 247, 255, 235],
+        focusAlphaForCompany(
+          company,
+          selectedSlug,
+          focusedCompanySlugs,
+          mapMode,
+        ),
+      ),
     getPixelOffset: [0, 0],
     getPosition: (company) => [
       company.longitude,
@@ -456,6 +677,7 @@ export function buildDeckMapLayers({
     outlineWidth: 0.1,
     sizeUnits: "pixels",
     updateTriggers: {
+      getColor: [focusedCompanySlugs, mapMode, selectedSlug],
       getSize: [markerScale, selectedSlug],
     },
   });
@@ -463,13 +685,16 @@ export function buildDeckMapLayers({
   return [
     pointLayer,
     ...cliffLayers,
-    flatLogoIconLayer,
+    ...(flatLogoIconLayer ? [flatLogoIconLayer] : []),
+    ...(flatLogoOverlayLayer ? [flatLogoOverlayLayer] : []),
     flatLogoLayer,
     towerHaloLayer,
     towerCoreLayer,
-    towerLogoIconLayer,
+    ...(towerLogoIconLayer ? [towerLogoIconLayer] : []),
+    ...(towerLogoOverlayLayer ? [towerLogoOverlayLayer] : []),
     towerLogoLayer,
-    perspectiveLogoIconLayer,
+    ...(perspectiveLogoIconLayer ? [perspectiveLogoIconLayer] : []),
+    ...(perspectiveLogoOverlayLayer ? [perspectiveLogoOverlayLayer] : []),
     perspectiveFallbackLogoLayer,
   ];
 }

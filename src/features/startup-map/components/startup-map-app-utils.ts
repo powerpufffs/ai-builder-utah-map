@@ -1,6 +1,10 @@
+import {
+  normalizeMapHeightScale,
+  startupMapHeightMetrics,
+  type StartupMapHeightMetric,
+} from "../map-visualization";
 import { startupMapResponseSchema } from "../schemas";
 import type { StartupMapResponse, StartupTimelineEvent } from "../types";
-import type { CameraState } from "./deck-map";
 
 type MapDataUrlState = {
   county: string[];
@@ -29,7 +33,20 @@ export const EMPTY_FACETS: StartupMapResponse["facets"] = {
   stages: [],
 };
 
-const cameraUrlKeys = ["bearing", "lat", "lng", "pitch", "z"] as const;
+const internalMapUrlKeys = [
+  "bearing",
+  "cliffCellSize",
+  "cliffHexRadius",
+  "cliffMarkerScale",
+  "cliffTowerCount",
+  "cliffVerticalDamping",
+  "heightMetric",
+  "heightScale",
+  "lat",
+  "lng",
+  "pitch",
+  "z",
+] as const;
 
 export function buildMapDataUrl(state: MapDataUrlState) {
   const params = new URLSearchParams();
@@ -101,19 +118,115 @@ function renderRelativeUrl(url: URL) {
   return `${url.pathname}${search ? `?${search}` : ""}${url.hash}`;
 }
 
-export function replaceCameraUrl(camera: CameraState) {
+export function removeInternalMapUrlState() {
   const url = new URL(window.location.href);
+  let didRemoveInternalState = false;
 
-  for (const key of cameraUrlKeys) {
-    url.searchParams.set(key, camera[key].toString());
+  for (const key of internalMapUrlKeys) {
+    if (url.searchParams.has(key)) {
+      url.searchParams.delete(key);
+      didRemoveInternalState = true;
+    }
   }
 
-  // Map panning is high-frequency UI state. Bypass Next/nuqs history patches so
-  // the address bar stays shareable without forcing the whole app to reconcile.
-  window.History.prototype.replaceState.call(
-    window.history,
-    window.history.state,
-    "",
-    renderRelativeUrl(url),
+  if (!didRemoveInternalState) {
+    return;
+  }
+
+  window.history.replaceState(window.history.state, "", renderRelativeUrl(url));
+}
+
+const MAP_CANVAS_SESSION_KEY = "startup-map-canvas-v1";
+
+export type PersistedMapCanvasState = {
+  camera: {
+    bearing: number;
+    lat: number;
+    lng: number;
+    pitch: number;
+    z: number;
+  };
+  heightMetric: StartupMapHeightMetric;
+  heightScale: number;
+};
+
+function isHeightMetric(value: unknown): value is StartupMapHeightMetric {
+  return (
+    typeof value === "string" &&
+    (startupMapHeightMetrics as readonly string[]).includes(value)
   );
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+function isUnknownRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+export function loadPersistedMapCanvas(): PersistedMapCanvasState | null {
+  if (typeof sessionStorage === "undefined") {
+    return null;
+  }
+
+  try {
+    const raw = sessionStorage.getItem(MAP_CANVAS_SESSION_KEY);
+    if (!raw) {
+      return null;
+    }
+
+    const data = JSON.parse(raw) as unknown;
+    if (!isUnknownRecord(data)) {
+      return null;
+    }
+
+    const camRaw = data.camera;
+    if (!isUnknownRecord(camRaw)) {
+      return null;
+    }
+
+    if (
+      !isFiniteNumber(camRaw.bearing) ||
+      !isFiniteNumber(camRaw.lat) ||
+      !isFiniteNumber(camRaw.lng) ||
+      !isFiniteNumber(camRaw.pitch) ||
+      !isFiniteNumber(camRaw.z)
+    ) {
+      return null;
+    }
+
+    if (
+      !isHeightMetric(data.heightMetric) ||
+      !isFiniteNumber(data.heightScale)
+    ) {
+      return null;
+    }
+
+    return {
+      camera: {
+        bearing: camRaw.bearing,
+        lat: camRaw.lat,
+        lng: camRaw.lng,
+        pitch: camRaw.pitch,
+        z: camRaw.z,
+      },
+      heightMetric: data.heightMetric,
+      heightScale: normalizeMapHeightScale(data.heightScale),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function persistMapCanvas(state: PersistedMapCanvasState): void {
+  if (typeof sessionStorage === "undefined") {
+    return;
+  }
+
+  try {
+    sessionStorage.setItem(MAP_CANVAS_SESSION_KEY, JSON.stringify(state));
+  } catch {
+    // Private mode / quota — ignore.
+  }
 }

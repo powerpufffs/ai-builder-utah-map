@@ -18,11 +18,72 @@ import {
 const currentYear = new Date().getFullYear();
 const selfServiceClaimLimit = 2;
 
+/** Utah county labels (no "County" suffix), aligned with map location data. */
+const utahCountyLabels = new Set([
+  "Beaver",
+  "Box Elder",
+  "Cache",
+  "Carbon",
+  "Daggett",
+  "Davis",
+  "Duchesne",
+  "Emery",
+  "Garfield",
+  "Grand",
+  "Iron",
+  "Juab",
+  "Kane",
+  "Millard",
+  "Morgan",
+  "Piute",
+  "Rich",
+  "Salt Lake",
+  "San Juan",
+  "Sanpete",
+  "Sevier",
+  "Summit",
+  "Tooele",
+  "Uintah",
+  "Utah",
+  "Wasatch",
+  "Washington",
+  "Wayne",
+  "Weber",
+]);
+
+const employeeBandValues = [
+  "1-10",
+  "11-50",
+  "51-200",
+  "201-500",
+  "501-1K",
+  "1K+",
+] as const;
+
 const optionalText = z
   .string()
   .trim()
   .optional()
   .transform((value) => (value && value.length > 0 ? value : null));
+
+function normalizeHttpUrlString(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return null;
+  }
+
+  const withScheme = /^[a-zA-Z][a-zA-Z\d+.-]*:/.test(trimmed)
+    ? trimmed
+    : `https://${trimmed}`;
+
+  try {
+    const url = new URL(withScheme);
+    url.hash = "";
+    return url.toString().replace(/\/$/, "");
+  } catch {
+    return null;
+  }
+}
 
 const optionalUrl = z
   .string()
@@ -33,8 +94,16 @@ const optionalUrl = z
       return null;
     }
 
-    const parsed = z.string().url().safeParse(value);
+    const normalized = normalizeHttpUrlString(value);
+    if (!normalized) {
+      context.addIssue({
+        code: "custom",
+        message: "Must be a valid URL.",
+      });
+      return z.NEVER;
+    }
 
+    const parsed = z.string().url().safeParse(normalized);
     if (!parsed.success) {
       context.addIssue({
         code: "custom",
@@ -46,10 +115,32 @@ const optionalUrl = z
     return parsed.data;
   });
 
-const optionalYear = z
-  .union([z.coerce.number().int().min(1800).max(currentYear), z.literal("")])
-  .optional()
-  .transform((value) => (typeof value === "number" ? value : null));
+const requiredHttpUrl = (emptyMessage: string) =>
+  z
+    .string()
+    .trim()
+    .min(1, emptyMessage)
+    .transform((value, context) => {
+      const normalized = normalizeHttpUrlString(value);
+      if (!normalized) {
+        context.addIssue({
+          code: "custom",
+          message: "Must be a valid URL.",
+        });
+        return z.NEVER;
+      }
+
+      const parsed = z.string().url().safeParse(normalized);
+      if (!parsed.success) {
+        context.addIssue({
+          code: "custom",
+          message: "Must be a valid URL.",
+        });
+        return z.NEVER;
+      }
+
+      return parsed.data;
+    });
 
 function normalizeEmail(value: string) {
   return value.trim().toLowerCase();
@@ -61,16 +152,22 @@ export const companySubmissionInputSchema = z.object({
     .refine((value) => value, "Submitter authorization is required."),
   city: optionalText,
   companyName: z.string().trim().min(2).max(160),
-  county: optionalText,
+  county: z
+    .string()
+    .trim()
+    .min(1, "County is required.")
+    .refine((value) => utahCountyLabels.has(value), "Select a Utah county."),
   description: optionalText,
-  employeeBand: optionalText,
+  employeeBand: z.enum(employeeBandValues, {
+    message: "Employee band is required.",
+  }),
   evidenceNote: optionalText,
   evidenceUrl: optionalUrl,
   existingCompanyId: z.string().uuid().optional().nullable(),
   legalName: optionalText,
-  linkedinUrl: optionalUrl,
+  linkedinUrl: requiredHttpUrl("LinkedIn URL is required."),
   sectorSlugs: z.array(z.string().trim().min(1)).max(4).default([]),
-  stageSlug: optionalText,
+  stageSlug: z.string().trim().min(1, "Stage is required."),
   state: z.string().trim().min(2).max(32).default("UT"),
   submittedByEmail: z.string().trim().email().transform(normalizeEmail),
   submittedByName: optionalText,
@@ -82,8 +179,25 @@ export const companySubmissionInputSchema = z.object({
   verificationMethod: z
     .enum(["verified_email", "domain_email", "public_evidence", "linkedin"])
     .default("verified_email"),
-  websiteUrl: optionalUrl,
-  yearFounded: optionalYear,
+  websiteUrl: requiredHttpUrl("Website URL is required."),
+  yearFounded: z.preprocess(
+    (val) => {
+      if (val === "" || val === null || val === undefined) {
+        return undefined;
+      }
+
+      const n = typeof val === "number" ? val : Number(val);
+      return Number.isFinite(n) ? n : val;
+    },
+    z
+      .number({ error: "Founded year is required." })
+      .int()
+      .min(1800, `Founded year must be between 1800 and ${currentYear}.`)
+      .max(
+        currentYear,
+        `Founded year must be between 1800 and ${currentYear}.`,
+      ),
+  ),
 });
 
 export const workspaceAdminInputSchema = z.object({
@@ -540,6 +654,9 @@ async function publishNewCompanyFromSubmission(
     input.websiteUrl,
   );
   const stageId = await resolveStageId(tx, input.stageSlug);
+  if (!stageId) {
+    throw new SelfServiceError("Select a valid growth stage.", 400);
+  }
   const companySlug = await createUniqueCompanySlug(tx, input.companyName);
   const [createdCompany] = await tx
     .insert(companies)
@@ -590,6 +707,9 @@ async function updateExistingCompanyFromSubmission(
     input.existingCompanyId,
   );
   const stageId = await resolveStageId(tx, input.stageSlug);
+  if (!stageId) {
+    throw new SelfServiceError("Select a valid growth stage.", 400);
+  }
   const [updatedCompany] = await tx
     .update(companies)
     .set({

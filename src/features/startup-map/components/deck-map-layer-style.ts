@@ -1,4 +1,7 @@
-import type { StartupMapCliffCell } from "../map-cliff-layer";
+import {
+  cliffCellHasSelectedCompany,
+  type StartupMapCliffCell,
+} from "../map-cliff-layer";
 import {
   elevationForCompany,
   heightValueForCompany,
@@ -10,6 +13,24 @@ export const TOWER_MARKER_CLEARANCE_METERS = 260;
 export const MONOGRAM_FONT_FAMILY =
   "ui-monospace, SFMono-Regular, Menlo, monospace";
 export const LOGO_ICON_ATLAS_SIZE = 128;
+/** Circle diameter inside the square badge SVG (r=58 in `/api/map/logo` fit=circle). */
+export const LOGO_BADGE_INSCRIBED_CIRCLE_DIAMETER_PX = 116;
+
+/** IconLayer `getSize` is the square texture side; map this so the drawn badge matches `targetCircleDiameterPx`. */
+export function logoBadgeTextureSizeForCircleDiameter(
+  targetCircleDiameterPx: number,
+) {
+  return (
+    targetCircleDiameterPx /
+    (LOGO_BADGE_INSCRIBED_CIRCLE_DIAMETER_PX / LOGO_ICON_ATLAS_SIZE)
+  );
+}
+
+const ENABLE_DECK_LOGO_ICONS = true;
+const DARK_SURROUNDING_FOCUS_OPACITY = 0.16;
+const DARK_FILTERED_OUT_OPACITY = 0.12;
+const LIGHT_SURROUNDING_FOCUS_OPACITY = 0.42;
+const LIGHT_FILTERED_OUT_OPACITY = 0.26;
 
 type StartupMapLogoIcon = {
   anchorX: number;
@@ -18,6 +39,12 @@ type StartupMapLogoIcon = {
   mask: false;
   url: string;
   width: number;
+};
+
+type GeneratedBadgeColors = {
+  fill: string;
+  stroke: string;
+  text: string;
 };
 
 const FLAT_METRIC_RADIUS_MIN_PIXELS = 5.5;
@@ -59,7 +86,7 @@ export function companyMarkerFillColor(
   alphaMultiplier = 1,
 ): [number, number, number, number] {
   if (mapMode === "light") {
-    return companyColumnColor(company, selectedSlug, 0.26, alphaMultiplier);
+    return companyColumnColor(company, selectedSlug, 0.12, alphaMultiplier);
   }
 
   if (company.slug === selectedSlug) {
@@ -206,6 +233,55 @@ export function cliffColumnColor(
   );
 }
 
+export function focusAlphaForCompany(
+  company: StartupMapCompany,
+  selectedSlug: string | null,
+  focusedCompanySlugs: ReadonlySet<string> | null = null,
+  mapMode: "dark" | "light" = "dark",
+) {
+  if (company.slug === selectedSlug) {
+    return 1;
+  }
+
+  if (focusedCompanySlugs && !focusedCompanySlugs.has(company.slug)) {
+    return mapMode === "light"
+      ? LIGHT_FILTERED_OUT_OPACITY
+      : DARK_FILTERED_OUT_OPACITY;
+  }
+
+  return selectedSlug
+    ? mapMode === "light"
+      ? LIGHT_SURROUNDING_FOCUS_OPACITY
+      : DARK_SURROUNDING_FOCUS_OPACITY
+    : 1;
+}
+
+export function focusAlphaForCliffCell(
+  cell: StartupMapCliffCell,
+  selectedSlug: string | null,
+  focusedCompanySlugs: ReadonlySet<string> | null = null,
+  mapMode: "dark" | "light" = "dark",
+) {
+  if (cliffCellHasSelectedCompany(cell, selectedSlug)) {
+    return 1;
+  }
+
+  if (
+    focusedCompanySlugs &&
+    !cell.companies.some((company) => focusedCompanySlugs.has(company.slug))
+  ) {
+    return mapMode === "light"
+      ? LIGHT_FILTERED_OUT_OPACITY
+      : DARK_FILTERED_OUT_OPACITY;
+  }
+
+  return selectedSlug
+    ? mapMode === "light"
+      ? LIGHT_SURROUNDING_FOCUS_OPACITY
+      : DARK_SURROUNDING_FOCUS_OPACITY
+    : 1;
+}
+
 export function companyMonogram(company: StartupMapCompany) {
   const words = company.name
     .replace(/[^a-z0-9 ]/gi, " ")
@@ -221,7 +297,85 @@ export function companyMonogram(company: StartupMapCompany) {
 }
 
 export function companyHasLogo(company: StartupMapCompany) {
-  return Boolean(company.logoUrl);
+  return ENABLE_DECK_LOGO_ICONS || Boolean(company.logoUrl);
+}
+
+export function companyHasRemoteLogo(company: StartupMapCompany) {
+  return Boolean(company.logoUrl && canUseRemoteMapLogo(company.logoUrl));
+}
+
+function generatedBadgeColors(
+  company: StartupMapCompany,
+): GeneratedBadgeColors {
+  const primarySector = company.sectors[0]?.slug;
+
+  if (primarySector === "fintech") {
+    return { fill: "#071a2a", stroke: "#69aee5", text: "#d8f0ff" };
+  }
+
+  if (primarySector === "bio-medical-tech") {
+    return { fill: "#102033", stroke: "#bfdff7", text: "#f1f8ff" };
+  }
+
+  if (primarySector === "energy") {
+    return { fill: "#071c1c", stroke: "#8ee6c4", text: "#e5fff6" };
+  }
+
+  if (primarySector === "consumer") {
+    return { fill: "#14182a", stroke: "#c8b6ff", text: "#f3efff" };
+  }
+
+  if (primarySector === "security") {
+    return { fill: "#1a1424", stroke: "#ffb1d3", text: "#fff1f7" };
+  }
+
+  return { fill: "#07131f", stroke: "#8ecbff", text: "#e8f7ff" };
+}
+
+function generatedCompanyBadgeIconUrl(
+  company: StartupMapCompany,
+  { showLabel = true }: { showLabel?: boolean } = {},
+) {
+  const colors = generatedBadgeColors(company);
+  const label = companyMonogram(company);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${LOGO_ICON_ATLAS_SIZE}" height="${LOGO_ICON_ATLAS_SIZE}" viewBox="0 0 ${LOGO_ICON_ATLAS_SIZE} ${LOGO_ICON_ATLAS_SIZE}">
+  <circle cx="64" cy="64" r="58" fill="${showLabel ? colors.fill : "#f8fbff"}"/>
+  <circle cx="64" cy="64" r="57" fill="none" stroke="${colors.stroke}" stroke-width="5"/>
+  ${
+    showLabel
+      ? `<text x="64" y="72" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="34" font-weight="800" fill="${colors.text}">${label}</text>`
+      : ""
+  }
+</svg>`;
+
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+function canUseRemoteMapLogo(logoUrl: string) {
+  try {
+    const pathname = new URL(logoUrl).pathname.toLowerCase();
+
+    return !pathname.endsWith(".avif") && !pathname.endsWith(".ico");
+  } catch {
+    return false;
+  }
+}
+
+export function companyBadgeIcon(
+  company: StartupMapCompany,
+): StartupMapLogoIcon {
+  const hasRemoteLogo = company.logoUrl
+    ? canUseRemoteMapLogo(company.logoUrl)
+    : false;
+
+  return {
+    anchorX: LOGO_ICON_ATLAS_SIZE / 2,
+    anchorY: LOGO_ICON_ATLAS_SIZE / 2,
+    height: LOGO_ICON_ATLAS_SIZE,
+    mask: false,
+    url: generatedCompanyBadgeIconUrl(company, { showLabel: !hasRemoteLogo }),
+    width: LOGO_ICON_ATLAS_SIZE,
+  };
 }
 
 export function companyLogoIcon(
@@ -232,9 +386,10 @@ export function companyLogoIcon(
     anchorY: LOGO_ICON_ATLAS_SIZE / 2,
     height: LOGO_ICON_ATLAS_SIZE,
     mask: false,
-    url: company.logoUrl
-      ? `/api/map/logo?fit=circle&url=${encodeURIComponent(company.logoUrl)}`
-      : "",
+    url:
+      company.logoUrl && canUseRemoteMapLogo(company.logoUrl)
+        ? `/api/map/logo?v=7&url=${encodeURIComponent(company.logoUrl)}`
+        : generatedCompanyBadgeIconUrl(company),
     width: LOGO_ICON_ATLAS_SIZE,
   };
 }

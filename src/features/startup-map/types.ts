@@ -5,6 +5,7 @@ export type StartupMapView =
   | "timeline"
   | "graph"
   | "profiles"
+  | "resources"
   | "admin";
 
 export type StartupMapSector = {
