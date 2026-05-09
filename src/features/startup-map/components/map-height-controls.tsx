@@ -2,6 +2,11 @@
 
 import { BarChart3, Box, Layers3 } from "lucide-react";
 import {
+  normalizeCliffTuning,
+  startupMapCliffTuningRanges,
+  type StartupMapCliffTuning,
+} from "../map-cliff-layer";
+import {
   normalizeMapHeightScale,
   startupMapHeightMetricOptions,
   startupMapHeightScale,
@@ -11,8 +16,10 @@ import {
 type MapHeightControlsProps = {
   hasFundingData: boolean;
   hasRevenueData: boolean;
+  cliffTuning: StartupMapCliffTuning;
   metric: StartupMapHeightMetric;
   scale: number;
+  onCliffTuningChange: (tuning: Partial<StartupMapCliffTuning>) => void;
   onMetricChange: (metric: StartupMapHeightMetric) => void;
   onScaleChange: (scale: number) => void;
 };
@@ -29,15 +36,19 @@ function metricIsPending(
 }
 
 export function MapHeightControls({
+  cliffTuning,
   hasFundingData,
   hasRevenueData,
   metric,
+  onCliffTuningChange,
   onMetricChange,
   onScaleChange,
   scale,
 }: MapHeightControlsProps) {
+  const normalizedCliffTuning = normalizeCliffTuning(cliffTuning);
   const normalizedScale = normalizeMapHeightScale(scale);
   const pendingMetric = metricIsPending(metric, hasFundingData, hasRevenueData);
+  const tuningDisabled = metric === "none";
 
   return (
     <section className="border border-white/10 bg-white/[0.025] p-3">
@@ -101,7 +112,7 @@ export function MapHeightControls({
         <input
           aria-label="Map height multiplier"
           className="mt-3 h-2 w-full cursor-pointer accent-[#f7c948]"
-          disabled={metric === "none"}
+          disabled={tuningDisabled}
           max={startupMapHeightScale.max}
           min={startupMapHeightScale.min}
           step={1}
@@ -109,6 +120,54 @@ export function MapHeightControls({
           value={normalizedScale}
           onChange={(event) => onScaleChange(Number(event.currentTarget.value))}
         />
+      </div>
+
+      <div className="mt-4 border-t border-white/10 pt-4">
+        <p className="startup-kicker text-[#ff8a4c]">Temporary visual tuning</p>
+        <div className="mt-3 space-y-4">
+          <TuningSlider
+            disabled={tuningDisabled}
+            label="Tower count"
+            max={startupMapCliffTuningRanges.towerCount.max}
+            min={startupMapCliffTuningRanges.towerCount.min}
+            step={startupMapCliffTuningRanges.towerCount.step}
+            value={normalizedCliffTuning.towerCount}
+            valueLabel={normalizedCliffTuning.towerCount.toString()}
+            onChange={(towerCount) => onCliffTuningChange({ towerCount })}
+          />
+          <TuningSlider
+            disabled={tuningDisabled}
+            label="Hex size"
+            max={startupMapCliffTuningRanges.hexRadius.max}
+            min={startupMapCliffTuningRanges.hexRadius.min}
+            step={startupMapCliffTuningRanges.hexRadius.step}
+            value={normalizedCliffTuning.hexRadius}
+            valueLabel={`${normalizedCliffTuning.hexRadius.toFixed(2)}x`}
+            onChange={(hexRadius) => onCliffTuningChange({ hexRadius })}
+          />
+          <TuningSlider
+            disabled={tuningDisabled}
+            label="Cell size"
+            max={startupMapCliffTuningRanges.cellSize.max}
+            min={startupMapCliffTuningRanges.cellSize.min}
+            step={startupMapCliffTuningRanges.cellSize.step}
+            value={normalizedCliffTuning.cellSize}
+            valueLabel={`${normalizedCliffTuning.cellSize}m`}
+            onChange={(cellSize) => onCliffTuningChange({ cellSize })}
+          />
+          <TuningSlider
+            disabled={tuningDisabled}
+            label="Vertical squash"
+            max={startupMapCliffTuningRanges.verticalDamping.max}
+            min={startupMapCliffTuningRanges.verticalDamping.min}
+            step={startupMapCliffTuningRanges.verticalDamping.step}
+            value={normalizedCliffTuning.verticalDamping}
+            valueLabel={`${normalizedCliffTuning.verticalDamping.toFixed(2)}x`}
+            onChange={(verticalDamping) =>
+              onCliffTuningChange({ verticalDamping })
+            }
+          />
+        </div>
       </div>
 
       <p className="startup-body-compact mt-3 text-slate-500">
@@ -120,5 +179,45 @@ export function MapHeightControls({
         </p>
       ) : null}
     </section>
+  );
+}
+
+function TuningSlider({
+  disabled,
+  label,
+  max,
+  min,
+  onChange,
+  step,
+  value,
+  valueLabel,
+}: {
+  disabled: boolean;
+  label: string;
+  max: number;
+  min: number;
+  onChange: (value: number) => void;
+  step: number;
+  value: number;
+  valueLabel: string;
+}) {
+  return (
+    <div>
+      <span className="startup-kicker flex items-center justify-between text-slate-500">
+        <span>{label}</span>
+        <span className="text-[#f7c948]">{valueLabel}</span>
+      </span>
+      <input
+        aria-label={label}
+        className="mt-2 h-2 w-full cursor-pointer accent-[#63d2c6]"
+        disabled={disabled}
+        max={max}
+        min={min}
+        step={step}
+        type="range"
+        value={value}
+        onChange={(event) => onChange(Number(event.currentTarget.value))}
+      />
+    </div>
   );
 }

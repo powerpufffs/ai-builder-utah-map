@@ -18,6 +18,7 @@ import {
 } from "../map-visualization";
 import { startupMapResponseSchema } from "../schemas";
 import { startupMapUrlParsers } from "../url-state";
+import { useCliffTuning } from "../use-cliff-tuning";
 import type { StartupMapFilterKey } from "../filter-options";
 import type {
   StartupMapCompany,
@@ -149,6 +150,10 @@ export function StartupMapApp() {
   });
   const {
     bearing,
+    cliffCellSize,
+    cliffHexRadius,
+    cliffTowerCount,
+    cliffVerticalDamping,
     county,
     founded,
     funding,
@@ -241,6 +246,13 @@ export function StartupMapApp() {
     [bearing, lat, lng, pitch, z],
   );
   const normalizedHeightScale = normalizeMapHeightScale(heightScale);
+  const { cliffTuning, handleCliffTuningChange } = useCliffTuning({
+    cellSize: cliffCellSize,
+    hexRadius: cliffHexRadius,
+    setUrlState,
+    towerCount: cliffTowerCount,
+    verticalDamping: cliffVerticalDamping,
+  });
 
   useEffect(() => {
     if (!isPlaying) {
@@ -344,7 +356,6 @@ export function StartupMapApp() {
       }),
     [setUrlState],
   );
-
   const handlePlayToggle = useCallback(
     () => setIsPlaying((value) => !value),
     [],
@@ -399,6 +410,7 @@ export function StartupMapApp() {
 
     return (
       <DeckMap
+        cliffTuning={cliffTuning}
         companies={companies}
         heightMetric={heightMetric}
         heightScale={normalizedHeightScale}
@@ -437,6 +449,7 @@ export function StartupMapApp() {
       >
         {showMapChrome && mapQuery.data ? (
           <FilterPanel
+            cliffTuning={cliffTuning}
             facets={mapQuery.data.facets}
             heightMetric={heightMetric}
             heightScale={normalizedHeightScale}
@@ -444,6 +457,7 @@ export function StartupMapApp() {
             totalCompanies={mapQuery.data.summary.totalCompanies}
             visibleCompanies={mapQuery.data.summary.visibleCompanies}
             onClearFilters={handleClearFilters}
+            onCliffTuningChange={handleCliffTuningChange}
             onHeightMetricChange={handleHeightMetricChange}
             onHeightScaleChange={handleHeightScaleChange}
             onToggleArray={handleToggleArray}

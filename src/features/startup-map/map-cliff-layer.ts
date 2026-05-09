@@ -26,7 +26,27 @@ export type StartupMapCliffColumn = {
   radius: number;
 };
 
-const cliffCellSizeMeters = 1_700;
+export type StartupMapCliffTuning = {
+  cellSize: number;
+  hexRadius: number;
+  towerCount: number;
+  verticalDamping: number;
+};
+
+export const startupMapCliffTuningDefaults = {
+  cellSize: 1_700,
+  hexRadius: 1,
+  towerCount: 9,
+  verticalDamping: 0.68,
+} satisfies StartupMapCliffTuning;
+
+export const startupMapCliffTuningRanges = {
+  cellSize: { max: 3_000, min: 700, step: 100 },
+  hexRadius: { max: 2.4, min: 0.35, step: 0.05 },
+  towerCount: { max: 9, min: 1, step: 1 },
+  verticalDamping: { max: 1.25, min: 0.15, step: 0.05 },
+} as const;
+
 const metersPerLatitudeDegree = 111_320;
 const utahAnchorLatitude = 40.45;
 const metersPerLongitudeDegree =
@@ -116,6 +136,59 @@ export const startupMapCliffColumns = [
   },
 ] as const satisfies readonly StartupMapCliffColumn[];
 
+function clamp(value: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, value));
+}
+
+function normalizeTuningValue(
+  value: number,
+  fallback: number,
+  min: number,
+  max: number,
+  precision = 0,
+) {
+  if (!Number.isFinite(value)) {
+    return fallback;
+  }
+
+  const multiplier = 10 ** precision;
+
+  return Math.round(clamp(value, min, max) * multiplier) / multiplier;
+}
+
+export function normalizeCliffTuning(
+  tuning: Partial<StartupMapCliffTuning>,
+): StartupMapCliffTuning {
+  return {
+    cellSize: normalizeTuningValue(
+      tuning.cellSize ?? startupMapCliffTuningDefaults.cellSize,
+      startupMapCliffTuningDefaults.cellSize,
+      startupMapCliffTuningRanges.cellSize.min,
+      startupMapCliffTuningRanges.cellSize.max,
+    ),
+    hexRadius: normalizeTuningValue(
+      tuning.hexRadius ?? startupMapCliffTuningDefaults.hexRadius,
+      startupMapCliffTuningDefaults.hexRadius,
+      startupMapCliffTuningRanges.hexRadius.min,
+      startupMapCliffTuningRanges.hexRadius.max,
+      2,
+    ),
+    towerCount: normalizeTuningValue(
+      tuning.towerCount ?? startupMapCliffTuningDefaults.towerCount,
+      startupMapCliffTuningDefaults.towerCount,
+      startupMapCliffTuningRanges.towerCount.min,
+      startupMapCliffTuningRanges.towerCount.max,
+    ),
+    verticalDamping: normalizeTuningValue(
+      tuning.verticalDamping ?? startupMapCliffTuningDefaults.verticalDamping,
+      startupMapCliffTuningDefaults.verticalDamping,
+      startupMapCliffTuningRanges.verticalDamping.min,
+      startupMapCliffTuningRanges.verticalDamping.max,
+      2,
+    ),
+  };
+}
+
 function companyToCliffPoint(company: StartupMapCompany) {
   return {
     x: company.longitude * metersPerLongitudeDegree,
@@ -158,6 +231,7 @@ export function cliffCellHasSelectedCompany(
 export function buildCliffCells(
   companies: StartupMapCompany[],
   metric: StartupMapHeightMetric,
+  cellSize = startupMapCliffTuningDefaults.cellSize,
 ): StartupMapCliffCell[] {
   if (metric === "none") {
     return [];
@@ -184,11 +258,11 @@ export function buildCliffCells(
     }
 
     const point = companyToCliffPoint(company);
-    const cellX = Math.round(point.x / cliffCellSizeMeters);
-    const cellY = Math.round(point.y / cliffCellSizeMeters);
+    const cellX = Math.round(point.x / cellSize);
+    const cellY = Math.round(point.y / cellSize);
     const id = `${cellX}:${cellY}`;
-    const centerX = cellX * cliffCellSizeMeters;
-    const centerY = cellY * cliffCellSizeMeters;
+    const centerX = cellX * cellSize;
+    const centerY = cellY * cellSize;
     const existing = cells.get(id);
 
     if (existing) {

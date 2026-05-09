@@ -16,7 +16,9 @@ import {
   cliffCellHasSelectedCompany,
   cliffColumnElevation,
   formatCliffValue,
+  normalizeCliffTuning,
   startupMapCliffColumns,
+  type StartupMapCliffTuning,
   type StartupMapCliffCell,
 } from "../map-cliff-layer";
 import { getMapProviderConfig } from "../map-provider";
@@ -29,6 +31,7 @@ import type { StartupMapCompany } from "../types";
 
 type DeckMapProps = {
   companies: StartupMapCompany[];
+  cliffTuning: StartupMapCliffTuning;
   heightMetric: StartupMapHeightMetric;
   heightScale: number;
   initialCamera: CameraState;
@@ -186,9 +189,8 @@ function escapeTooltip(value: string) {
     .replaceAll("'", "&#039;");
 }
 
-const cliffVerticalDamping = 0.68;
-
 function DeckMapComponent({
+  cliffTuning,
   companies,
   heightMetric,
   heightScale,
@@ -200,18 +202,20 @@ function DeckMapComponent({
   const { resolvedTheme } = useTheme();
   const mapMode = resolvedTheme === "light" ? "light" : "dark";
   const provider = getMapProviderConfig(mapMode);
+  const normalizedCliffTuning = normalizeCliffTuning(cliffTuning);
   const normalizedHeightScale = normalizeMapHeightScale(heightScale);
   const isExtruded = heightMetric !== "none";
   const cliffCells = useMemo(
-    () => buildCliffCells(companies, heightMetric),
-    [companies, heightMetric],
+    () =>
+      buildCliffCells(companies, heightMetric, normalizedCliffTuning.cellSize),
+    [companies, heightMetric, normalizedCliffTuning.cellSize],
   );
   const selectedCompany =
     companies.find((company) => company.slug === selectedSlug) ?? null;
 
   const layers = useMemo<Layer[]>(() => {
     const cliffLayers = isExtruded
-      ? startupMapCliffColumns.map(
+      ? startupMapCliffColumns.slice(0, normalizedCliffTuning.towerCount).map(
           (column) =>
             new ColumnLayer<StartupMapCliffCell>({
               id: `startup-company-cliffs-${column.id}`,
@@ -225,7 +229,7 @@ function DeckMapComponent({
               getElevation: (cell) =>
                 cliffColumnElevation(cell, column) *
                 normalizedHeightScale *
-                cliffVerticalDamping,
+                normalizedCliffTuning.verticalDamping,
               getFillColor: (cell) =>
                 cliffColumnColor(
                   cell,
@@ -249,13 +253,14 @@ function DeckMapComponent({
               },
               offset: column.offset,
               pickable: true,
-              radius: column.radius,
+              radius: column.radius * normalizedCliffTuning.hexRadius,
               radiusUnits: "meters",
               updateTriggers: {
                 getElevation: [
                   cliffCells,
                   normalizedHeightScale,
                   column.heightFraction,
+                  normalizedCliffTuning.verticalDamping,
                 ],
                 getFillColor: [
                   selectedSlug,
@@ -319,6 +324,9 @@ function DeckMapComponent({
     companies,
     isExtruded,
     mapMode,
+    normalizedCliffTuning.hexRadius,
+    normalizedCliffTuning.towerCount,
+    normalizedCliffTuning.verticalDamping,
     normalizedHeightScale,
     onSelectCompany,
     selectedCompany,

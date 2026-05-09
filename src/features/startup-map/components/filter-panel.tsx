@@ -3,6 +3,7 @@
 import { RotateCcw, SlidersHorizontal } from "lucide-react";
 import { memo } from "react";
 import { MapHeightControls } from "./map-height-controls";
+import type { StartupMapCliffTuning } from "../map-cliff-layer";
 import type { StartupMapHeightMetric } from "../map-visualization";
 import type { ReactNode } from "react";
 import type { StartupMapFilterKey } from "../filter-options";
@@ -39,11 +40,13 @@ type FilterPanelProps = {
     stages: StartupMapFacet[];
   };
   state: FilterPanelState;
+  cliffTuning: StartupMapCliffTuning;
   heightMetric: StartupMapHeightMetric;
   heightScale: number;
   totalCompanies: number;
   visibleCompanies: number;
   onClearFilters: () => void;
+  onCliffTuningChange: (tuning: Partial<StartupMapCliffTuning>) => void;
   onHeightMetricChange: (metric: StartupMapHeightMetric) => void;
   onHeightScaleChange: (scale: number) => void;
   onToggleArray: (
@@ -215,10 +218,12 @@ function areFacetsEqual(left: StartupMapFacet[], right: StartupMapFacet[]) {
 }
 
 function FilterPanelComponent({
+  cliffTuning,
   facets,
   heightMetric,
   heightScale,
   onClearFilters,
+  onCliffTuningChange,
   onHeightMetricChange,
   onHeightScaleChange,
   onToggleArray,
@@ -263,10 +268,12 @@ function FilterPanelComponent({
           </div>
 
           <MapHeightControls
+            cliffTuning={cliffTuning}
             hasFundingData={facets.funding.some((facet) => facet.count > 0)}
             hasRevenueData={facets.revenue.some((facet) => facet.count > 0)}
             metric={heightMetric}
             scale={heightScale}
+            onCliffTuningChange={onCliffTuningChange}
             onMetricChange={onHeightMetricChange}
             onScaleChange={onHeightScaleChange}
           />
@@ -366,6 +373,11 @@ export const FilterPanel = memo(FilterPanelComponent, (previous, next) => {
     previous.onClearFilters === next.onClearFilters &&
     previous.heightMetric === next.heightMetric &&
     previous.heightScale === next.heightScale &&
+    previous.cliffTuning.cellSize === next.cliffTuning.cellSize &&
+    previous.cliffTuning.hexRadius === next.cliffTuning.hexRadius &&
+    previous.cliffTuning.towerCount === next.cliffTuning.towerCount &&
+    previous.cliffTuning.verticalDamping === next.cliffTuning.verticalDamping &&
+    previous.onCliffTuningChange === next.onCliffTuningChange &&
     previous.onHeightMetricChange === next.onHeightMetricChange &&
     previous.onHeightScaleChange === next.onHeightScaleChange &&
     filterStateKeys.every((key) =>
