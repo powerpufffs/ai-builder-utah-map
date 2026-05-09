@@ -1,21 +1,27 @@
 import { z } from "zod";
 
-const serverEnvSchema = z.object({
-  ADMIN_EMAILS: z.string().optional(),
-  AUTH_SECRET: z.string().min(32).optional(),
-  BETTER_AUTH_SECRET: z.string().min(32).optional(),
-  BETTER_AUTH_URL: z.string().url().optional(),
-  DATABASE_URL: z.string().url(),
-  DIRECT_DATABASE_URL: z.string().url().optional().or(z.literal("")),
-  EMAIL_FROM: z.string().optional(),
-  FIRECRAWL_API_KEY: z.string().optional(),
-  NODE_ENV: z
-    .enum(["development", "test", "production"])
-    .default("development"),
-  OPENAI_API_KEY: z.string().optional(),
-  PERPLEXITY_API_KEY: z.string().optional(),
-  RESEND_API_KEY: z.string().optional(),
-});
+const serverEnvSchema = z
+  .object({
+    ADMIN_EMAILS: z.string().optional(),
+    AUTH_SECRET: z.string().min(32).optional(),
+    BETTER_AUTH_SECRET: z.string().min(32).optional(),
+    BETTER_AUTH_URL: z.string().url().optional(),
+    DATABASE_URL: z.string().url().optional(),
+    DATABASE_URL2: z.string().url().optional(),
+    DIRECT_DATABASE_URL: z.string().url().optional().or(z.literal("")),
+    EMAIL_FROM: z.string().optional(),
+    FIRECRAWL_API_KEY: z.string().optional(),
+    NODE_ENV: z
+      .enum(["development", "test", "production"])
+      .default("development"),
+    OPENAI_API_KEY: z.string().optional(),
+    PERPLEXITY_API_KEY: z.string().optional(),
+    RESEND_API_KEY: z.string().optional(),
+  })
+  .refine((env) => env.DATABASE_URL || env.DATABASE_URL2, {
+    message: "DATABASE_URL or DATABASE_URL2 is required.",
+    path: ["DATABASE_URL"],
+  });
 
 const clientEnvSchema = z.object({
   NEXT_PUBLIC_APP_URL: z.string().url().optional(),

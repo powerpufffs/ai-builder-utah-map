@@ -7,11 +7,31 @@ declare global {
   var db: NodePgDatabase | undefined;
 }
 
-function createPool() {
-  const connectionString = process.env.DATABASE_URL;
+function normalizePostgresUrlForNode(url: string) {
+  const parsed = new URL(url);
 
+  if (parsed.searchParams.get("sslrootcert") === "system") {
+    parsed.searchParams.delete("sslrootcert");
+  }
+
+  return parsed.toString();
+}
+
+function createPool() {
+  const rawConnectionString =
+    process.env.DATABASE_URL ?? process.env.DATABASE_URL2;
+
+  if (!rawConnectionString) {
+    throw new Error(
+      "DATABASE_URL or DATABASE_URL2 is required to initialize the database.",
+    );
+  }
+
+  const connectionString = normalizePostgresUrlForNode(rawConnectionString);
   if (!connectionString) {
-    throw new Error("DATABASE_URL is required to initialize the database.");
+    throw new Error(
+      "DATABASE_URL or DATABASE_URL2 is required to initialize the database.",
+    );
   }
 
   const requiresSsl =

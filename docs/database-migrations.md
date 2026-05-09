@@ -55,6 +55,10 @@ DIRECT_DATABASE_URL="postgresql://ROLE.BRANCH:PASSWORD@HOST.horizon.psdb.cloud:5
 application traffic. `DIRECT_DATABASE_URL` is for Drizzle migrations and admin
 imports. It should point at the direct primary connection on `5432`.
 
+The code also accepts `DATABASE_URL2` as a temporary privileged fallback because
+some PlanetScale copy/paste flows make it easy to add a second URL before
+renaming it. Prefer `DIRECT_DATABASE_URL` once the project settles.
+
 To seed the Startup State map after migrations:
 
 ```bash
