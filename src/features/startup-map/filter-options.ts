@@ -56,6 +56,7 @@ export const signalFilterOptions: StaticFilterOption[] = [
   { label: "Investor ready", slug: "investor-ready" },
   { label: "Verified", slug: "verified" },
   { label: "Hiring", slug: "hiring" },
+  { label: "Raising", slug: "raising" },
   { label: "Recently confirmed", slug: "recently-confirmed" },
   { label: "Needs update", slug: "needs-update" },
   { label: "Unclaimed", slug: "unclaimed" },

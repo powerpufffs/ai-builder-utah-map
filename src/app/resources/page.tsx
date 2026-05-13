@@ -7,7 +7,7 @@ export const metadata: Metadata = {
     canonical: "/resources",
   },
   description:
-    "Navigate Utah founder resources by journey, sector, stage, and context.",
+    "Navigate Utah startup resources, companies, workspaces, funding paths, workforce support, and trade help by journey and context.",
   title: "Resources | Startup State",
 };
 

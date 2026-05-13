@@ -5,11 +5,14 @@ import { getDb } from "@/server/db/client";
 import {
   companies,
   companyClaims,
+  companyEvents,
   companyLocations,
   companyMemberships,
   companySectors,
   companySubmissions,
+  eventSources,
   sectors,
+  sourceDocuments,
   stages,
   users,
   workspaceAdmins,
@@ -59,6 +62,11 @@ const employeeBandValues = [
   "501-1K",
   "1K+",
 ] as const;
+
+const hiringStatusValues = ["unknown", "hiring", "not_hiring"] as const;
+const fundraisingStatusValues = ["unknown", "raising", "not_raising"] as const;
+const hiringSignalTtlDays = 30;
+const fundraisingSignalTtlDays = 90;
 
 const optionalText = z
   .string()
@@ -146,59 +154,92 @@ function normalizeEmail(value: string) {
   return value.trim().toLowerCase();
 }
 
-export const companySubmissionInputSchema = z.object({
-  authorizedToSubmit: z
-    .boolean()
-    .refine((value) => value, "Submitter authorization is required."),
-  city: optionalText,
-  companyName: z.string().trim().min(2).max(160),
-  county: z
-    .string()
-    .trim()
-    .min(1, "County is required.")
-    .refine((value) => utahCountyLabels.has(value), "Select a Utah county."),
-  description: optionalText,
-  employeeBand: z.enum(employeeBandValues, {
-    message: "Employee band is required.",
-  }),
-  evidenceNote: optionalText,
-  evidenceUrl: optionalUrl,
-  existingCompanyId: z.string().uuid().optional().nullable(),
-  legalName: optionalText,
-  linkedinUrl: requiredHttpUrl("LinkedIn URL is required."),
-  sectorSlugs: z.array(z.string().trim().min(1)).max(4).default([]),
-  stageSlug: z.string().trim().min(1, "Stage is required."),
-  state: z.string().trim().min(2).max(32).default("UT"),
-  submittedByEmail: z.string().trim().email().transform(normalizeEmail),
-  submittedByName: optionalText,
-  submissionIntent: z.enum(["add", "claim", "edit"]).default("add"),
-  submitterRelationship: z
-    .enum(["founder", "owner", "executive", "employee", "investor", "advisor"])
-    .default("founder"),
-  submitterTitle: optionalText,
-  verificationMethod: z
-    .enum(["verified_email", "domain_email", "public_evidence", "linkedin"])
-    .default("verified_email"),
-  websiteUrl: requiredHttpUrl("Website URL is required."),
-  yearFounded: z.preprocess(
-    (val) => {
-      if (val === "" || val === null || val === undefined) {
-        return undefined;
-      }
+export const companySubmissionInputSchema = z
+  .object({
+    authorizedToSubmit: z
+      .boolean()
+      .refine((value) => value, "Submitter authorization is required."),
+    city: optionalText,
+    companyName: z.string().trim().min(2).max(160),
+    county: z
+      .string()
+      .trim()
+      .min(1, "County is required.")
+      .refine((value) => utahCountyLabels.has(value), "Select a Utah county."),
+    description: optionalText,
+    employeeBand: z.enum(employeeBandValues, {
+      message: "Employee band is required.",
+    }),
+    evidenceNote: optionalText,
+    evidenceUrl: optionalUrl,
+    existingCompanyId: z.string().uuid().optional().nullable(),
+    fundraisingDesiredRound: optionalText,
+    fundraisingStatus: z.enum(fundraisingStatusValues).default("unknown"),
+    fundraisingUrl: optionalUrl,
+    hiringPageUrl: optionalUrl,
+    hiringStatus: z.enum(hiringStatusValues).default("unknown"),
+    legalName: optionalText,
+    linkedinUrl: requiredHttpUrl("LinkedIn URL is required."),
+    sectorSlugs: z.array(z.string().trim().min(1)).max(4).default([]),
+    stageSlug: z.string().trim().min(1, "Stage is required."),
+    state: z.string().trim().min(2).max(32).default("UT"),
+    submittedByEmail: z.string().trim().email().transform(normalizeEmail),
+    submittedByName: optionalText,
+    submissionIntent: z.enum(["add", "claim", "edit"]).default("add"),
+    submitterRelationship: z
+      .enum([
+        "founder",
+        "owner",
+        "executive",
+        "employee",
+        "investor",
+        "advisor",
+      ])
+      .default("founder"),
+    submitterTitle: optionalText,
+    verificationMethod: z
+      .enum(["verified_email", "domain_email", "public_evidence", "linkedin"])
+      .default("verified_email"),
+    websiteUrl: requiredHttpUrl("Website URL is required."),
+    yearFounded: z.preprocess(
+      (val) => {
+        if (val === "" || val === null || val === undefined) {
+          return undefined;
+        }
 
-      const n = typeof val === "number" ? val : Number(val);
-      return Number.isFinite(n) ? n : val;
-    },
-    z
-      .number({ error: "Founded year is required." })
-      .int()
-      .min(1800, `Founded year must be between 1800 and ${currentYear}.`)
-      .max(
-        currentYear,
-        `Founded year must be between 1800 and ${currentYear}.`,
-      ),
-  ),
-});
+        const n = typeof val === "number" ? val : Number(val);
+        return Number.isFinite(n) ? n : val;
+      },
+      z
+        .number({ error: "Founded year is required." })
+        .int()
+        .min(1800, `Founded year must be between 1800 and ${currentYear}.`)
+        .max(
+          currentYear,
+          `Founded year must be between 1800 and ${currentYear}.`,
+        ),
+    ),
+  })
+  .superRefine((input, context) => {
+    if (input.hiringStatus === "hiring" && !input.hiringPageUrl) {
+      context.addIssue({
+        code: "custom",
+        message: "Hiring profiles need a jobs or careers URL.",
+        path: ["hiringPageUrl"],
+      });
+    }
+
+    if (
+      input.fundraisingStatus === "raising" &&
+      !input.fundraisingDesiredRound
+    ) {
+      context.addIssue({
+        code: "custom",
+        message: "Raising profiles need a desired round.",
+        path: ["fundraisingDesiredRound"],
+      });
+    }
+  });
 
 export const workspaceAdminInputSchema = z.object({
   email: z.string().trim().email().transform(normalizeEmail),
@@ -300,6 +341,11 @@ function buildLightVerificationEvidence(input: CompanySubmissionInput) {
     authorizedToSubmit: input.authorizedToSubmit,
     domainMatchesWebsite,
     emailDomain,
+    fundraisingDesiredRound: input.fundraisingDesiredRound,
+    fundraisingStatus: input.fundraisingStatus,
+    fundraisingUrl: input.fundraisingUrl,
+    hiringPageUrl: input.hiringPageUrl,
+    hiringStatus: input.hiringStatus,
     lightVerificationStatus: domainMatchesWebsite
       ? "domain_match"
       : "verified_email",
@@ -642,6 +688,158 @@ async function createApprovedSubmissionRecord(
   return formatSubmission(created);
 }
 
+function addDays(value: Date, days: number) {
+  const next = new Date(value);
+  next.setDate(next.getDate() + days);
+  return next;
+}
+
+function dateOnly(value: Date) {
+  return value.toISOString().slice(0, 10);
+}
+
+async function attachEventSource(
+  tx: DbTransaction,
+  eventId: string,
+  input: {
+    publisher: string;
+    quote: string;
+    sourceType: "company_site" | "founder_submission";
+    title: string;
+    url: string | null;
+  },
+) {
+  if (!input.url) {
+    return;
+  }
+
+  const [source] = await tx
+    .insert(sourceDocuments)
+    .values({
+      publisher: input.publisher,
+      sourceType: input.sourceType,
+      title: input.title,
+      url: input.url,
+    })
+    .returning({ id: sourceDocuments.id });
+
+  if (!source) {
+    return;
+  }
+
+  await tx.insert(eventSources).values({
+    confidenceScore: 80,
+    eventId,
+    quote: input.quote,
+    sourceDocumentId: source.id,
+  });
+}
+
+async function insertCompanySignalEvent(
+  tx: DbTransaction,
+  values: typeof companyEvents.$inferInsert,
+  source: Parameters<typeof attachEventSource>[2],
+) {
+  const [event] = await tx
+    .insert(companyEvents)
+    .values(values)
+    .returning({ id: companyEvents.id });
+
+  if (!event) {
+    throw new Error("Company signal event insert failed.");
+  }
+
+  await attachEventSource(tx, event.id, source);
+}
+
+async function recordProfileSignalEvents(
+  tx: DbTransaction,
+  company: { id: string; name: string },
+  input: CompanySubmissionInput,
+  actor: ReviewActor,
+  now: Date,
+) {
+  const eventDate = dateOnly(now);
+
+  if (input.hiringStatus !== "unknown") {
+    const expiresAt = addDays(now, hiringSignalTtlDays);
+    const isHiring = input.hiringStatus === "hiring";
+    const title = isHiring ? "Hiring signal updated" : "Hiring paused";
+    const summary = isHiring
+      ? `${company.name} confirmed an active hiring signal.`
+      : `${company.name} confirmed it is not actively hiring.`;
+
+    await insertCompanySignalEvent(
+      tx,
+      {
+        announcedAt: now,
+        companyId: company.id,
+        confidenceScore: 80,
+        eventDate,
+        eventType: "hiring_update",
+        payload: {
+          expiresAt: expiresAt.toISOString(),
+          hiringPageUrl: input.hiringPageUrl,
+          hiringStatus: input.hiringStatus,
+          submittedByEmail: actor.email,
+          submissionIntent: input.submissionIntent,
+          updateKind: "hiring_signal",
+        },
+        summary,
+        title,
+        verificationStatus: "founder_confirmed",
+      },
+      {
+        publisher: company.name,
+        quote: summary,
+        sourceType: "company_site",
+        title: "Hiring page",
+        url: input.hiringPageUrl,
+      },
+    );
+  }
+
+  if (input.fundraisingStatus !== "unknown") {
+    const expiresAt = addDays(now, fundraisingSignalTtlDays);
+    const isRaising = input.fundraisingStatus === "raising";
+    const desiredRound = input.fundraisingDesiredRound ?? "the next round";
+    const title = isRaising ? `Raising ${desiredRound}` : "Fundraising paused";
+    const summary = isRaising
+      ? `${company.name} confirmed it is raising ${desiredRound}.`
+      : `${company.name} confirmed it is not actively fundraising.`;
+
+    await insertCompanySignalEvent(
+      tx,
+      {
+        announcedAt: now,
+        companyId: company.id,
+        confidenceScore: 75,
+        eventDate,
+        eventType: "funding",
+        payload: {
+          desiredRound,
+          expiresAt: expiresAt.toISOString(),
+          fundraisingStatus: input.fundraisingStatus,
+          fundraisingUrl: input.fundraisingUrl,
+          submittedByEmail: actor.email,
+          submissionIntent: input.submissionIntent,
+          updateKind: "fundraising_signal",
+        },
+        summary,
+        title,
+        verificationStatus: "founder_confirmed",
+      },
+      {
+        publisher: company.name,
+        quote: summary,
+        sourceType: "founder_submission",
+        title: "Fundraising context",
+        url: input.fundraisingUrl,
+      },
+    );
+  }
+}
+
 async function publishNewCompanyFromSubmission(
   tx: DbTransaction,
   input: CompanySubmissionInput,
@@ -664,6 +862,12 @@ async function publishNewCompanyFromSubmission(
       claimedAt: now,
       description: input.description,
       employeeBand: input.employeeBand,
+      hiringExpiresAt:
+        input.hiringStatus === "unknown"
+          ? null
+          : addDays(now, hiringSignalTtlDays),
+      hiringStatus: input.hiringStatus,
+      hiringVerifiedAt: input.hiringStatus === "unknown" ? null : now,
       lastConfirmedAt: now,
       legalName: input.legalName,
       linkedinUrl: input.linkedinUrl,
@@ -688,6 +892,7 @@ async function publishNewCompanyFromSubmission(
   await upsertHeadquarters(tx, createdCompany.id, input, now);
   await replaceCompanySectors(tx, createdCompany.id, input.sectorSlugs);
   await createApprovedClaim(tx, createdCompany.id, input, actor, now);
+  await recordProfileSignalEvents(tx, createdCompany, input, actor, now);
 
   return createdCompany;
 }
@@ -695,6 +900,7 @@ async function publishNewCompanyFromSubmission(
 async function updateExistingCompanyFromSubmission(
   tx: DbTransaction,
   input: CompanySubmissionInput,
+  actor: ReviewActor,
   now: Date,
 ) {
   if (!input.existingCompanyId) {
@@ -715,6 +921,12 @@ async function updateExistingCompanyFromSubmission(
     .set({
       description: input.description,
       employeeBand: input.employeeBand,
+      hiringExpiresAt:
+        input.hiringStatus === "unknown"
+          ? null
+          : addDays(now, hiringSignalTtlDays),
+      hiringStatus: input.hiringStatus,
+      hiringVerifiedAt: input.hiringStatus === "unknown" ? null : now,
       lastConfirmedAt: now,
       legalName: input.legalName,
       linkedinUrl: input.linkedinUrl,
@@ -739,6 +951,7 @@ async function updateExistingCompanyFromSubmission(
 
   await upsertHeadquarters(tx, updatedCompany.id, input, now);
   await replaceCompanySectors(tx, updatedCompany.id, input.sectorSlugs);
+  await recordProfileSignalEvents(tx, updatedCompany, input, actor, now);
 
   return updatedCompany;
 }
@@ -805,6 +1018,7 @@ export async function createCompanySubmission(
     const company = await updateExistingCompanyFromSubmission(
       tx,
       verifiedInput,
+      submitter,
       now,
     );
 

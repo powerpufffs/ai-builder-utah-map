@@ -6,6 +6,31 @@ const startupMapFacetSchema = z.object({
   slug: z.string(),
 });
 
+const resourceSelectionSchema = z.object({
+  context: z.array(z.string()),
+  intent: z.array(z.string()),
+  location: z.array(z.string()),
+  sector: z.array(z.string()),
+  stage: z.array(z.string()),
+});
+
+const curatedResourceSchema = z.object({
+  audience: z.array(z.string()),
+  category: z.string(),
+  email: z.string().nullable(),
+  id: z.string(),
+  industries: z.array(z.string()),
+  locations: z.array(z.string()),
+  nextStep: z.string(),
+  sourceLabel: z.string(),
+  summary: z.string(),
+  tags: resourceSelectionSchema,
+  title: z.string(),
+  topics: z.array(z.string()),
+  trustLabel: z.string(),
+  url: z.string().nullable(),
+});
+
 const startupProfileCompletenessItemSchema = z.object({
   key: z.string(),
   label: z.string(),
@@ -22,6 +47,18 @@ const startupProfileCompletenessSchema = z.object({
   totalWeight: z.number(),
 });
 
+const startupMapPictureSchema = z.object({
+  altText: z.string().nullable(),
+  byteSize: z.number(),
+  caption: z.string().nullable(),
+  contentType: z.string(),
+  id: z.string(),
+  imageUrl: z.string(),
+  sortOrder: z.number(),
+  uploadedAt: z.string(),
+  verificationStatus: z.string(),
+});
+
 const startupMapCompanySchema = z.object({
   claimedAt: z.string().nullable(),
   city: z.string().nullable(),
@@ -31,9 +68,15 @@ const startupMapCompanySchema = z.object({
   employeeBand: z.string().nullable(),
   employeeCountMax: z.number().nullable(),
   employeeCountMin: z.number().nullable(),
+  fundraisingDesiredRound: z.string().nullable(),
+  fundraisingExpiresAt: z.string().nullable(),
+  fundraisingStatus: z.string(),
+  fundraisingUpdatedAt: z.string().nullable(),
+  fundraisingUrl: z.string().nullable(),
   fundingTotalUsd: z.number().nullable(),
   fullAddress: z.string().nullable(),
   hiringExpiresAt: z.string().nullable(),
+  hiringPageUrl: z.string().nullable(),
   hiringStatus: z.string(),
   hiringVerifiedAt: z.string().nullable(),
   id: z.string(),
@@ -44,6 +87,7 @@ const startupMapCompanySchema = z.object({
   logoUrl: z.string().nullable(),
   longitude: z.number(),
   name: z.string(),
+  pictures: z.array(startupMapPictureSchema),
   profileCompleteness: startupProfileCompletenessSchema,
   revenueUsd: z.number().nullable(),
   sectors: z.array(
@@ -121,6 +165,7 @@ const startupTimelineYearBucketSchema = z.object({
 
 export const startupMapResponseSchema = z.object({
   companies: z.array(startupMapCompanySchema),
+  resources: z.array(curatedResourceSchema),
   facets: z.object({
     counties: z.array(startupMapFacetSchema),
     founded: z.array(startupMapFacetSchema),

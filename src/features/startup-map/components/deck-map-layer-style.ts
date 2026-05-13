@@ -8,6 +8,7 @@ import {
   type StartupMapHeightMetric,
 } from "../map-visualization";
 import type { StartupMapCompany } from "../types";
+import { companySignalStrokeHex } from "./deck-map-signal-style";
 
 export const TOWER_MARKER_CLEARANCE_METERS = 260;
 export const MONOGRAM_FONT_FAMILY =
@@ -308,28 +309,53 @@ function generatedBadgeColors(
   company: StartupMapCompany,
 ): GeneratedBadgeColors {
   const primarySector = company.sectors[0]?.slug;
+  const signalStroke = companySignalStrokeHex(company);
 
   if (primarySector === "fintech") {
-    return { fill: "#071a2a", stroke: "#69aee5", text: "#d8f0ff" };
+    return {
+      fill: "#071a2a",
+      stroke: signalStroke ?? "#69aee5",
+      text: "#d8f0ff",
+    };
   }
 
   if (primarySector === "bio-medical-tech") {
-    return { fill: "#102033", stroke: "#bfdff7", text: "#f1f8ff" };
+    return {
+      fill: "#102033",
+      stroke: signalStroke ?? "#bfdff7",
+      text: "#f1f8ff",
+    };
   }
 
   if (primarySector === "energy") {
-    return { fill: "#071c1c", stroke: "#8ee6c4", text: "#e5fff6" };
+    return {
+      fill: "#071c1c",
+      stroke: signalStroke ?? "#8ee6c4",
+      text: "#e5fff6",
+    };
   }
 
   if (primarySector === "consumer") {
-    return { fill: "#14182a", stroke: "#c8b6ff", text: "#f3efff" };
+    return {
+      fill: "#14182a",
+      stroke: signalStroke ?? "#c8b6ff",
+      text: "#f3efff",
+    };
   }
 
   if (primarySector === "security") {
-    return { fill: "#1a1424", stroke: "#ffb1d3", text: "#fff1f7" };
+    return {
+      fill: "#1a1424",
+      stroke: signalStroke ?? "#ffb1d3",
+      text: "#fff1f7",
+    };
   }
 
-  return { fill: "#07131f", stroke: "#8ecbff", text: "#e8f7ff" };
+  return {
+    fill: "#07131f",
+    stroke: signalStroke ?? "#8ecbff",
+    text: "#e8f7ff",
+  };
 }
 
 function generatedCompanyBadgeIconUrl(
@@ -338,9 +364,16 @@ function generatedCompanyBadgeIconUrl(
 ) {
   const colors = generatedBadgeColors(company);
   const label = companyMonogram(company);
+  const signalStroke = companySignalStrokeHex(company);
+  const strokeWidth = signalStroke ? 7 : 5;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${LOGO_ICON_ATLAS_SIZE}" height="${LOGO_ICON_ATLAS_SIZE}" viewBox="0 0 ${LOGO_ICON_ATLAS_SIZE} ${LOGO_ICON_ATLAS_SIZE}">
   <circle cx="64" cy="64" r="58" fill="${showLabel ? colors.fill : "#f8fbff"}"/>
-  <circle cx="64" cy="64" r="57" fill="none" stroke="${colors.stroke}" stroke-width="5"/>
+  ${
+    signalStroke
+      ? `<circle cx="64" cy="64" r="61" fill="none" stroke="${signalStroke}" stroke-width="3" opacity="0.82"/>`
+      : ""
+  }
+  <circle cx="64" cy="64" r="56" fill="none" stroke="${colors.stroke}" stroke-width="${strokeWidth}"/>
   ${
     showLabel
       ? `<text x="64" y="72" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="34" font-weight="800" fill="${colors.text}">${label}</text>`

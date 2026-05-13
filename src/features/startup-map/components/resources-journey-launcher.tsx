@@ -53,12 +53,13 @@ export function ResourcesJourneyLauncher({
               <p className="startup-kicker text-[var(--app-gold-text)]">
                 Guided journeys
               </p>
-              <h2 className="mt-1 font-heading text-lg font-semibold uppercase text-[var(--app-text)]">
+              <h2 className="mt-1 font-heading text-lg font-semibold text-[var(--app-text)]">
                 Help me find the right path
               </h2>
               <p className="mt-2 text-sm leading-6 text-[var(--app-muted)]">
                 Pick a fast “I want to...” journey. When you finish, Resources
-                sets the filters and refreshes the ranked businesses.
+                sets the filters and refreshes the ranked resources and
+                companies.
               </p>
             </div>
             <button

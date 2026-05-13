@@ -1,21 +1,23 @@
 "use client";
+// oxlint-disable max-lines eslint/max-lines
 
-import {
-  Check,
-  ChevronDown,
-  Pause,
-  Play,
-  SkipBack,
-  SkipForward,
-} from "lucide-react";
+import { ChevronDown, Pause, Play, SkipBack, SkipForward } from "lucide-react";
 import { memo } from "react";
 import { cn } from "@/lib/utils";
+import {
+  clampTimelineYear,
+  getTimelineFundingUsd,
+  getTimelineVisibleCompanies,
+  TIMELINE_END_YEAR,
+  TIMELINE_START_YEAR,
+} from "../timeline-scope";
 import type { StartupMapResponse, StartupTimelineYearBucket } from "../types";
 
 type TimelineRailProps = {
   className?: string | undefined;
   data: StartupMapResponse | undefined;
   isPlaying: boolean;
+  variant?: "dock" | "footer";
   year: number;
   onPlayToggle: () => void;
   onYearChange: (year: number) => void;
@@ -31,8 +33,6 @@ type TimelineCategory = {
   textColor: string;
 };
 
-const START_YEAR = 1990;
-const END_YEAR = 2026;
 const yearTicks = [1990, 1995, 2000, 2005, 2010, 2015, 2025];
 const categories: TimelineCategory[] = [
   {
@@ -87,16 +87,19 @@ function formatMoney(value: number) {
 }
 
 function emptyBuckets(): StartupTimelineYearBucket[] {
-  return Array.from({ length: END_YEAR - START_YEAR + 1 }, (_, index) => ({
-    closureCount: 0,
-    eventCount: 0,
-    exitCount: 0,
-    formationCount: 0,
-    fundingCount: 0,
-    otherCount: 0,
-    relocationCount: 0,
-    year: START_YEAR + index,
-  }));
+  return Array.from(
+    { length: TIMELINE_END_YEAR - TIMELINE_START_YEAR + 1 },
+    (_, index) => ({
+      closureCount: 0,
+      eventCount: 0,
+      exitCount: 0,
+      formationCount: 0,
+      fundingCount: 0,
+      otherCount: 0,
+      relocationCount: 0,
+      year: TIMELINE_START_YEAR + index,
+    }),
+  );
 }
 
 function ghostHeight(index: number, count: number) {
@@ -108,62 +111,70 @@ function ghostHeight(index: number, count: number) {
   return Math.round(8 + (dome + wave) * 56);
 }
 
-function summarize(data: StartupMapResponse | undefined) {
+function classNames(...classes: Array<string | false | null | undefined>) {
+  return classes.filter(Boolean).join(" ");
+}
+
+function summarize(data: StartupMapResponse | undefined, year: number) {
   const buckets = data?.timeline.yearBuckets ?? emptyBuckets();
   const maxEventCount = Math.max(
     ...buckets.map((bucket) => bucket.eventCount),
     0,
   );
   const hasDatedEvents = maxEventCount > 0;
-  let fundingUsd = 0;
-
-  for (const event of data?.timeline.events ?? []) {
-    if (event.eventType !== "funding" && event.eventType !== "valuation") {
-      continue;
-    }
-
-    fundingUsd += event.amountUsd ?? 0;
-  }
+  const events = data?.timeline.events ?? [];
+  const activeCompanyCount = getTimelineVisibleCompanies(
+    data?.companies ?? [],
+    events,
+    year,
+  ).length;
+  const cumulativeFundingUsd = getTimelineFundingUsd(
+    events,
+    year,
+    "cumulative",
+  );
+  const selectedYearFundingUsd = getTimelineFundingUsd(
+    events,
+    year,
+    "selected-year",
+  );
 
   return {
+    activeCompanyCount,
     buckets,
-    fundingUsd,
+    cumulativeFundingUsd,
     hasDatedEvents,
     maxEventCount,
-    totals: categories.map((category) => {
-      let value = 0;
-
-      for (const bucket of buckets) {
-        value += bucket[category.key];
-      }
-
-      return {
-        ...category,
-        value,
-      };
-    }),
+    selectedYearFundingUsd,
   };
 }
 
 function LegendItem({
   color,
   label,
+  metric,
   textColor,
   value,
 }: {
   color: string;
   label: string;
+  metric?: string | undefined;
   textColor: string;
   value: string;
 }) {
   return (
-    <div className="grid grid-cols-[1.5rem_minmax(0,1fr)_4rem] items-center gap-3">
-      <span className={`grid size-5 place-items-center ${color}`}>
-        <Check className="size-3 text-[#050b12]" />
-      </span>
-      <span className={`startup-action-label truncate ${textColor}`}>
-        {label}
-      </span>
+    <div className="grid grid-cols-[1rem_minmax(0,1fr)_4.75rem] items-center gap-3">
+      <span className={`size-2.5 ${color}`} />
+      <div className="min-w-0">
+        <span className={`startup-action-label block truncate ${textColor}`}>
+          {label}
+        </span>
+        {metric ? (
+          <span className="startup-kicker block truncate text-slate-600">
+            {metric}
+          </span>
+        ) : null}
+      </div>
       <span className="startup-meta text-right font-semibold text-slate-500">
         {value}
       </span>
@@ -173,6 +184,7 @@ function LegendItem({
 
 function TimelineBar({
   bucket,
+  maxBarHeight,
   hasDatedEvents,
   index,
   maxEventCount,
@@ -180,6 +192,7 @@ function TimelineBar({
   totalBuckets,
 }: {
   bucket: StartupTimelineYearBucket;
+  maxBarHeight: number;
   hasDatedEvents: boolean;
   index: number;
   maxEventCount: number;
@@ -187,8 +200,11 @@ function TimelineBar({
   totalBuckets: number;
 }) {
   const barHeight = hasDatedEvents
-    ? Math.max(4, Math.round((bucket.eventCount / maxEventCount) * 72))
-    : ghostHeight(index, totalBuckets);
+    ? Math.max(
+        4,
+        Math.round((bucket.eventCount / maxEventCount) * maxBarHeight),
+      )
+    : Math.min(maxBarHeight, ghostHeight(index, totalBuckets));
   const ghostSegments = [0.42, 0.32, 0.16, 0.1] as const;
 
   return (
@@ -234,76 +250,139 @@ function TimelineRailComponent({
   isPlaying,
   onPlayToggle,
   onYearChange,
+  variant = "footer",
   year,
 }: TimelineRailProps) {
-  const { buckets, fundingUsd, hasDatedEvents, maxEventCount, totals } =
-    summarize(data);
+  const {
+    activeCompanyCount,
+    buckets,
+    cumulativeFundingUsd,
+    hasDatedEvents,
+    maxEventCount,
+    selectedYearFundingUsd,
+  } = summarize(data, year);
+  const selectedYear = clampTimelineYear(year);
   const selectedProgress =
-    ((Math.min(END_YEAR, Math.max(START_YEAR, year)) - START_YEAR) /
-      (END_YEAR - START_YEAR)) *
+    ((selectedYear - TIMELINE_START_YEAR) /
+      (TIMELINE_END_YEAR - TIMELINE_START_YEAR)) *
     100;
-  const selectedBucket = buckets.find((bucket) => bucket.year === year);
+  const selectedBucket = buckets.find((bucket) => bucket.year === selectedYear);
+  const dock = variant === "dock";
+  const maxBarHeight = dock ? 42 : 72;
 
   return (
     <footer
       className={cn(
-        "grid min-h-44 grid-cols-[260px_minmax(0,1fr)_260px] border-t border-white/10 bg-[#050b12]/95 max-lg:grid-cols-1",
+        dock
+          ? "grid min-h-[132px] grid-cols-[116px_minmax(390px,1fr)_188px] items-stretch bg-[#050b12]/95 max-xl:grid-cols-[108px_minmax(340px,1fr)_176px] max-lg:grid-cols-1"
+          : "grid min-h-[168px] grid-cols-[220px_minmax(420px,1fr)_240px] items-stretch border-t border-white/10 bg-[#050b12]/95 max-xl:grid-cols-[200px_minmax(360px,1fr)_220px] max-lg:grid-cols-1",
         className,
       )}
     >
-      <div className="flex items-center gap-5 border-r border-white/10 px-7 max-lg:border-b max-lg:border-r-0 max-lg:py-5">
+      <div
+        className={classNames(
+          "border-r border-white/10 max-lg:border-b max-lg:border-r-0",
+          dock
+            ? "grid items-center justify-items-center gap-2 px-4 py-4"
+            : "grid grid-cols-[5rem_minmax(0,1fr)] items-center gap-4 px-6 py-5",
+        )}
+      >
         <button
           aria-label={isPlaying ? "Pause timeline" : "Play timeline"}
-          className="grid size-20 shrink-0 place-items-center rounded-full border-2 border-[#8ecbff] text-[#8ecbff] transition hover:bg-[#8ecbff] hover:text-[#050b12]"
+          className={classNames(
+            "grid place-items-center rounded-full border-2 border-[#8ecbff] text-[#8ecbff] transition hover:bg-[#8ecbff] hover:text-[#050b12]",
+            dock ? "size-14" : "size-20 max-xl:size-16",
+          )}
           type="button"
           onClick={onPlayToggle}
         >
           {isPlaying ? (
-            <Pause className="size-10 fill-current" />
+            <Pause
+              className={classNames(
+                "fill-current",
+                dock ? "size-7" : "size-10 max-xl:size-8",
+              )}
+            />
           ) : (
-            <Play className="size-10 fill-current" />
+            <Play
+              className={classNames(
+                "fill-current",
+                dock ? "size-7" : "size-10 max-xl:size-8",
+              )}
+            />
           )}
         </button>
 
-        <div className="grid gap-3">
+        <div
+          className={classNames(
+            "grid min-w-0",
+            dock ? "w-full grid-cols-[1fr_1fr] gap-1.5" : "gap-3",
+          )}
+        >
           <button
-            className="startup-action-label flex h-11 w-24 items-center justify-center gap-3 border border-white/15 bg-white/[0.035] text-slate-300"
+            className={classNames(
+              "startup-action-label flex items-center justify-center border border-white/15 bg-white/[0.035] text-slate-300",
+              dock ? "col-span-2 h-7 gap-2 text-[10px]" : "h-11 w-full gap-3",
+            )}
             type="button"
           >
             1x
-            <ChevronDown className="size-4 text-slate-500" />
+            <ChevronDown
+              className={classNames(
+                "text-slate-500",
+                dock ? "size-3" : "size-4",
+              )}
+            />
           </button>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              aria-label="Jump backward"
-              className="grid size-10 place-items-center border border-white/10 text-slate-400 transition hover:border-[#5f95c8] hover:text-white"
-              type="button"
-              onClick={() => onYearChange(Math.max(START_YEAR, year - 5))}
-            >
-              <SkipBack className="size-4" />
-            </button>
-            <button
-              aria-label="Jump forward"
-              className="grid size-10 place-items-center border border-white/10 text-slate-400 transition hover:border-[#5f95c8] hover:text-white"
-              type="button"
-              onClick={() => onYearChange(Math.min(END_YEAR, year + 5))}
-            >
-              <SkipForward className="size-4" />
-            </button>
-          </div>
+          <button
+            aria-label="Jump backward"
+            className={classNames(
+              "grid min-w-0 place-items-center border border-white/10 text-slate-400 transition hover:border-[#5f95c8] hover:text-white",
+              dock ? "h-8" : "h-10",
+            )}
+            type="button"
+            onClick={() =>
+              onYearChange(Math.max(TIMELINE_START_YEAR, selectedYear - 5))
+            }
+          >
+            <SkipBack className={dock ? "size-3.5" : "size-4"} />
+          </button>
+          <button
+            aria-label="Jump forward"
+            className={classNames(
+              "grid min-w-0 place-items-center border border-white/10 text-slate-400 transition hover:border-[#5f95c8] hover:text-white",
+              dock ? "h-8" : "h-10",
+            )}
+            type="button"
+            onClick={() =>
+              onYearChange(Math.min(TIMELINE_END_YEAR, selectedYear + 5))
+            }
+          >
+            <SkipForward className={dock ? "size-3.5" : "size-4"} />
+          </button>
         </div>
       </div>
 
-      <div className="min-w-0 px-8 py-5">
-        <div className="startup-action-label flex min-w-0 items-center gap-5 overflow-hidden text-slate-200">
-          <span className="shrink-0">CY {year}</span>
+      <div
+        className={classNames(
+          "min-w-0",
+          dock ? "px-5 py-4" : "px-8 py-5 max-xl:px-6",
+        )}
+      >
+        <div
+          className={classNames(
+            "startup-action-label flex min-w-0 items-center overflow-hidden text-slate-200",
+            dock ? "gap-3 text-[11px]" : "gap-5",
+          )}
+        >
+          <span className="shrink-0">CY {selectedYear}</span>
           <span className="shrink-0 text-slate-500">·</span>
           <span className="shrink-0">
-            {data?.summary.visibleCompanies ?? 0} active companies
+            {activeCompanyCount} active companies
           </span>
           <span className="shrink-0 text-slate-500">·</span>
           <span className="truncate">
-            {formatMoney(fundingUsd)} announced funding
+            {formatMoney(cumulativeFundingUsd)} announced funding
           </span>
           {!hasDatedEvents ? (
             <>
@@ -317,8 +396,18 @@ function TimelineRailComponent({
           ) : null}
         </div>
 
-        <div className="relative mt-4 h-28">
-          <div className="absolute inset-x-8 top-0 h-20 border-b border-white/15">
+        <div
+          className={classNames(
+            "relative px-7",
+            dock ? "mt-1 h-[76px]" : "mt-3 h-[104px]",
+          )}
+        >
+          <div
+            className={classNames(
+              "absolute inset-x-7 border-b border-white/15",
+              dock ? "top-6 h-[42px]" : "top-8 h-[52px]",
+            )}
+          >
             <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.07)_1px,transparent_1px)] bg-[size:100%_25%]" />
             <div className="relative z-10 flex h-full items-end gap-0.5">
               {buckets.map((bucket, index) => (
@@ -327,6 +416,7 @@ function TimelineRailComponent({
                   hasDatedEvents={hasDatedEvents}
                   index={index}
                   key={bucket.year}
+                  maxBarHeight={maxBarHeight}
                   maxEventCount={maxEventCount}
                   totalBuckets={buckets.length}
                   onYearChange={onYearChange}
@@ -334,29 +424,58 @@ function TimelineRailComponent({
               ))}
             </div>
             <div
-              className="pointer-events-none absolute bottom-[-1.35rem] top-[-2.2rem] z-20"
+              className={classNames(
+                "pointer-events-none absolute bottom-[-1.05rem] z-20",
+                dock ? "top-[-1.55rem]" : "top-[-1.95rem]",
+              )}
               style={{ left: `${selectedProgress}%` }}
             >
-              <span className="startup-action-label absolute left-1/2 top-0 -translate-x-1/2 rounded border border-[#8ecbff]/70 bg-[#8ecbff] px-2 py-1 text-[#050b12]">
-                {year}
+              <span
+                className={classNames(
+                  "startup-action-label absolute left-1/2 top-0 -translate-x-1/2 rounded border border-[#8ecbff]/70 bg-[#8ecbff] text-[#050b12]",
+                  dock ? "px-1.5 py-0.5 text-[10px]" : "px-2 py-1",
+                )}
+              >
+                {selectedYear}
               </span>
-              <span className="absolute bottom-0 top-7 w-0.5 -translate-x-1/2 bg-[#8ecbff]" />
-              <span className="absolute bottom-[-0.25rem] left-1/2 grid size-6 -translate-x-1/2 place-items-center rounded-full border-2 border-[#8ecbff] bg-[#050b12]">
-                <span className="size-3 rounded-full bg-[#8ecbff]" />
+              <span
+                className={classNames(
+                  "absolute bottom-0 w-0.5 -translate-x-1/2 bg-[#8ecbff]",
+                  dock ? "top-5" : "top-7",
+                )}
+              />
+              <span
+                className={classNames(
+                  "absolute bottom-[-0.2rem] left-1/2 grid -translate-x-1/2 place-items-center rounded-full border-2 border-[#8ecbff] bg-[#050b12]",
+                  dock ? "size-5" : "size-6",
+                )}
+              >
+                <span
+                  className={
+                    dock
+                      ? "size-2.5 rounded-full bg-[#8ecbff]"
+                      : "size-3 rounded-full bg-[#8ecbff]"
+                  }
+                />
               </span>
             </div>
             <input
               aria-label="Timeline year"
               className="absolute inset-0 z-30 cursor-ew-resize opacity-0"
-              max={END_YEAR}
-              min={START_YEAR}
+              max={TIMELINE_END_YEAR}
+              min={TIMELINE_START_YEAR}
               type="range"
-              value={year}
+              value={selectedYear}
               onChange={(event) => onYearChange(Number(event.target.value))}
             />
           </div>
 
-          <div className="startup-meta absolute inset-x-8 bottom-0 flex justify-between font-semibold text-slate-500">
+          <div
+            className={classNames(
+              "startup-meta absolute inset-x-7 bottom-0 flex justify-between font-semibold text-slate-500",
+              dock && "text-[10px]",
+            )}
+          >
             {yearTicks.map((tick) => (
               <button
                 className="relative pt-4 transition hover:text-[#8ecbff]"
@@ -371,22 +490,39 @@ function TimelineRailComponent({
           </div>
         </div>
 
-        <p className="startup-kicker mt-1 text-slate-600">
+        <p
+          className={classNames(
+            "startup-kicker text-slate-600",
+            dock ? "mt-0 text-[10px]" : "mt-1",
+          )}
+        >
           {selectedBucket?.eventCount ?? 0} dated events in selected year
         </p>
       </div>
 
-      <div className="grid content-center gap-4 border-l border-white/10 px-7 py-5 max-lg:border-l-0 max-lg:border-t">
-        {totals.map((item) => (
+      <div
+        className={classNames(
+          "grid content-center border-l border-white/10 max-lg:border-l-0 max-lg:border-t",
+          dock ? "gap-2 px-4 py-4" : "gap-3 px-6 py-5",
+        )}
+      >
+        <div className="flex items-center justify-between gap-3">
+          <span className="startup-kicker text-slate-600">Year ledger</span>
+          <span className="startup-meta font-semibold text-[#8ecbff]">
+            CY {selectedYear}
+          </span>
+        </div>
+        {categories.map((item) => (
           <LegendItem
             color={item.color}
             key={item.key}
             label={item.label}
+            metric={item.key === "fundingCount" ? "announced" : undefined}
             textColor={item.textColor}
             value={
               item.key === "fundingCount"
-                ? formatMoney(fundingUsd)
-                : formatCompactNumber(item.value)
+                ? formatMoney(selectedYearFundingUsd)
+                : formatCompactNumber(selectedBucket?.[item.key] ?? 0)
             }
           />
         ))}

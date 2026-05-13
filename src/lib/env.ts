@@ -17,6 +17,11 @@ const serverEnvSchema = z
     OPENAI_API_KEY: z.string().optional(),
     PERPLEXITY_API_KEY: z.string().optional(),
     RESEND_API_KEY: z.string().optional(),
+    R2_ACCESS_KEY_ID: z.string().optional(),
+    R2_ACCOUNT_ID: z.string().optional(),
+    R2_BUCKET: z.string().optional(),
+    R2_ENDPOINT: z.string().url().optional(),
+    R2_SECRET_ACCESS_KEY: z.string().optional(),
   })
   .refine((env) => env.DATABASE_URL || env.DATABASE_URL2, {
     message: "DATABASE_URL or DATABASE_URL2 is required.",

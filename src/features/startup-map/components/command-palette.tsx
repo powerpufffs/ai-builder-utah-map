@@ -4,13 +4,13 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Command } from "cmdk";
 import {
   CalendarClock,
-  Check,
   Clock3,
   Copy,
   FilePlus2,
   FilterX,
   Map,
   Network,
+  Newspaper,
   Search,
   ShieldCheck,
   Sparkles,
@@ -56,6 +56,7 @@ const viewActions: Array<{
   value: StartupMapView;
 }> = [
   { icon: Map, label: "Open map view", value: "map" },
+  { icon: Newspaper, label: "Open feed view", value: "feed" },
   { icon: Clock3, label: "Open timeline view", value: "timeline" },
   { icon: Network, label: "Open graph view", value: "graph" },
   { icon: UserRound, label: "Open profiles view", value: "profiles" },
@@ -63,6 +64,10 @@ const viewActions: Array<{
 ];
 
 const yearActions = [2026, 2020, 2015, 2010, 2000, 1990];
+
+function formatViewLabel(view: StartupMapView) {
+  return view.charAt(0).toUpperCase() + view.slice(1);
+}
 
 function locationLabel(company: StartupMapCompany) {
   return [company.city, company.county, company.state]
@@ -90,6 +95,10 @@ function CommandIcon({ icon: Icon }: { icon: LucideIcon }) {
 
 function CommandShortcut({ children }: { children: string }) {
   return <span className="startup-command-shortcut">{children}</span>;
+}
+
+function SelectedCommandState() {
+  return <span aria-hidden className="startup-command-state" />;
 }
 
 function CompanyMark({ company }: { company: StartupMapCompany }) {
@@ -200,9 +209,7 @@ export function CommandPalette({
               .join(" / ") || "Utah startup"}
           </span>
         </div>
-        {company.slug === activeCompanySlug ? (
-          <Check className="size-4" />
-        ) : null}
+        {company.slug === activeCompanySlug ? <SelectedCommandState /> : null}
       </Command.Item>
     ));
   }
@@ -224,14 +231,14 @@ export function CommandPalette({
         Startup State command menu
       </DialogPrimitive.Title>
       <DialogPrimitive.Description className="sr-only">
-        Search companies, switch views, apply investor filters, and run map
-        actions.
+        Search companies and resources, switch views, apply investor filters,
+        and run map actions.
       </DialogPrimitive.Description>
 
       <div className="startup-command-header">
         <Search className="size-5 text-[#5f95c8]" />
         <Command.Input
-          placeholder="Jump to a company, view, filter, or workflow"
+          placeholder="Jump to a company, resource, view, filter, or workflow"
           value={search}
           onValueChange={setSearch}
         />
@@ -246,7 +253,7 @@ export function CommandPalette({
       </div>
 
       <div className="startup-command-context">
-        <span>{view.toUpperCase()}</span>
+        <span>{formatViewLabel(view)}</span>
         <span>{year}</span>
         <span>{companies.length.toLocaleString()} visible companies</span>
         {selectedCompany ? <span>{selectedCompany.name}</span> : null}
@@ -305,7 +312,7 @@ export function CommandPalette({
                     : `Switch to ${action.value}`}
                 </span>
               </div>
-              {view === action.value ? <Check className="size-4" /> : null}
+              {view === action.value ? <SelectedCommandState /> : null}
             </Command.Item>
           ))}
         </Command.Group>
@@ -380,7 +387,7 @@ export function CommandPalette({
                 <p>Show {yearAction}</p>
                 <span>Jump the timeline scrubber to {yearAction}.</span>
               </div>
-              {year === yearAction ? <Check className="size-4" /> : null}
+              {year === yearAction ? <SelectedCommandState /> : null}
             </Command.Item>
           ))}
         </Command.Group>

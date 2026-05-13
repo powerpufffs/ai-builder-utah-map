@@ -21,14 +21,20 @@ export type ResourceChipGroup = {
 export type ResourceSelection = Record<ResourceSelectionDimension, string[]>;
 
 export type CuratedResource = {
+  audience: string[];
   category: string;
+  email: string | null;
   id: string;
+  industries: string[];
+  locations: string[];
   nextStep: string;
+  sourceLabel: string;
   summary: string;
   tags: ResourceSelection;
   title: string;
+  topics: string[];
   trustLabel: string;
-  url: string;
+  url: string | null;
 };
 
 export const emptyResourceSelection: ResourceSelection = {
@@ -66,9 +72,29 @@ export const resourceChipGroups: ResourceChipGroup[] = [
         slug: "peer-companies",
       },
       {
+        description: "Find coworking, maker, incubator, or office space.",
+        label: "Find workspace",
+        slug: "find-workspace",
+      },
+      {
+        description: "Find founder groups, events, mentors, and peer networks.",
+        label: "Join a community",
+        slug: "join-community",
+      },
+      {
+        description: "Find training, classes, and hands-on founder support.",
+        label: "Get training",
+        slug: "get-training",
+      },
+      {
         description: "Identify likely customers, pilots, and partners.",
         label: "Find customers / partners",
         slug: "customers-partners",
+      },
+      {
+        description: "Find hiring, apprenticeships, training, and talent help.",
+        label: "Workforce / talent help",
+        slug: "workforce-talent",
       },
       {
         description: "Move from operating business to larger market reach.",
@@ -84,6 +110,31 @@ export const resourceChipGroups: ResourceChipGroup[] = [
         description: "Move university or lab technology toward a company.",
         label: "Commercialize research",
         slug: "commercialize-research",
+      },
+      {
+        description: "Find marketing, sales, export, or customer-growth help.",
+        label: "Marketing / sales help",
+        slug: "marketing-sales",
+      },
+      {
+        description: "Find tax, finance, and business-credit resources.",
+        label: "Taxes / finance help",
+        slug: "taxes-finance",
+      },
+      {
+        description: "Find relocation and Utah market-entry support.",
+        label: "Relocate to Utah",
+        slug: "relocate-utah",
+      },
+      {
+        description: "Find intellectual property and anti-counterfeit help.",
+        label: "Protect IP",
+        slug: "protect-ip",
+      },
+      {
+        description: "Find help closing, exiting, or winding down a business.",
+        label: "Close / exit a business",
+        slug: "close-exit",
       },
       {
         description: "Find companies with current hiring signals.",
@@ -102,6 +153,11 @@ export const resourceChipGroups: ResourceChipGroup[] = [
     label: "Context",
     prompt: "What best describes you?",
     options: [
+      {
+        description: "Still orienting; show broadly relevant resources.",
+        label: "Exploring",
+        slug: "any",
+      },
       {
         description: "Building or validating a company.",
         label: "Founder",
@@ -133,6 +189,16 @@ export const resourceChipGroups: ResourceChipGroup[] = [
         slug: "job-seeker",
       },
       {
+        description: "Hiring, training, or retaining talent for a team.",
+        label: "Employer",
+        slug: "employer",
+      },
+      {
+        description: "Operating a nonprofit or community organization.",
+        label: "Nonprofit / community org",
+        slug: "nonprofit",
+      },
+      {
         description: "Supporting regional growth and ecosystem visibility.",
         label: "Ecosystem builder",
         slug: "ecosystem-builder",
@@ -152,6 +218,12 @@ export const resourceChipGroups: ResourceChipGroup[] = [
         description: "Woman-owned or woman-led business context.",
         label: "Woman-owned business",
         slug: "woman-owned",
+      },
+      {
+        description:
+          "New American, immigrant, or multicultural founder context.",
+        label: "New American / multicultural",
+        slug: "multicultural",
       },
       {
         description: "New to business formation and startup process.",
@@ -181,6 +253,16 @@ export const resourceChipGroups: ResourceChipGroup[] = [
         slug: "utah-county",
       },
       {
+        description: "Davis, Morgan, Tooele, and Weber County corridor.",
+        label: "Northern Wasatch",
+        slug: "northern-wasatch",
+      },
+      {
+        description: "Cache, Box Elder, and northern Utah communities.",
+        label: "Northern Utah",
+        slug: "northern-utah",
+      },
+      {
         description: "Ogden and Weber County.",
         label: "Weber County",
         slug: "weber-county",
@@ -189,6 +271,21 @@ export const resourceChipGroups: ResourceChipGroup[] = [
         description: "St. George and Washington County.",
         label: "Washington County",
         slug: "washington-county",
+      },
+      {
+        description: "Iron, Kane, Washington, Beaver, and Garfield counties.",
+        label: "Southern Utah",
+        slug: "southern-utah",
+      },
+      {
+        description: "Carbon, Emery, Grand, San Juan, Duchesne, and Uintah.",
+        label: "Eastern Utah",
+        slug: "eastern-utah",
+      },
+      {
+        description: "Juab, Millard, Piute, Sanpete, Sevier, and Wayne.",
+        label: "Central Utah",
+        slug: "central-utah",
       },
       {
         description: "Rural Utah communities and regional programs.",
@@ -208,14 +305,40 @@ export const resourceChipGroups: ResourceChipGroup[] = [
         slug: "saas",
       },
       {
+        description: "Software, IT, data systems, and digital services.",
+        label: "Software / IT",
+        slug: "software-it",
+      },
+      {
         description: "Food, farms, agtech, and producer operations.",
         label: "Agriculture",
         slug: "agriculture",
       },
       {
+        description: "Packaged food, consumer products, and local brands.",
+        label: "Consumer packaged goods",
+        slug: "consumer-packaged-goods",
+      },
+      {
         description: "Fabrication, industrial, hardware, and production.",
         label: "Manufacturing",
         slug: "manufacturing",
+      },
+      {
+        description: "Food service, hospitality, tourism, and restaurants.",
+        label: "Hospitality / food service",
+        slug: "hospitality-food-services",
+      },
+      {
+        description:
+          "Creative, entertainment, recreation, and arts businesses.",
+        label: "Arts / recreation",
+        slug: "arts-recreation",
+      },
+      {
+        description: "Banking, fintech, lending, and financial services.",
+        label: "Financial services",
+        slug: "financial-services",
       },
       {
         description: "Biotech, healthcare, and life sciences.",
@@ -242,12 +365,17 @@ export const resourceChipGroups: ResourceChipGroup[] = [
         label: "Aerospace / defense",
         slug: "aerospace-defense",
       },
+      {
+        description: "General resources that apply across multiple industries.",
+        label: "Other / cross-industry",
+        slug: "other-industry",
+      },
     ],
   },
   {
     dimension: "stage",
     label: "Stage",
-    prompt: "Where are you in the journey?",
+    prompt: "Where are you in the journey or support need?",
     options: [
       {
         description: "Idea, research, or concept before formation.",
@@ -275,9 +403,25 @@ export const resourceChipGroups: ResourceChipGroup[] = [
         slug: "growth",
       },
       {
+        description:
+          "Late-stage operations, workforce, expansion, or retention.",
+        label: "Late-stage growth",
+        slug: "late-stage-growth",
+      },
+      {
         description: "Established business looking to expand or modernize.",
         label: "Established",
         slug: "established",
+      },
+      {
+        description: "Entering Utah or moving operations into the state.",
+        label: "Relocation",
+        slug: "relocation",
+      },
+      {
+        description: "Winding down, selling, or exiting a business.",
+        label: "Exit / closure",
+        slug: "exit-closure",
       },
     ],
   },

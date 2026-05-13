@@ -30,6 +30,7 @@ type FilterPanelProps = {
   collapsed?: boolean | undefined;
   collapsible?: boolean | undefined;
   contentClassName?: string | undefined;
+  footer?: ReactNode | undefined;
   facets: {
     counties: StartupMapFacet[];
     founded: StartupMapFacet[];
@@ -219,6 +220,7 @@ function FilterPanelComponent({
   collapsed = false,
   collapsible = false,
   contentClassName,
+  footer,
   facets,
   onClearFilters,
   onCollapsedChange,
@@ -232,6 +234,7 @@ function FilterPanelComponent({
     (count, key) => count + state[key].length,
     0,
   );
+  const hasFooter = Boolean(footer) && !collapsed;
 
   return (
     <aside
@@ -242,13 +245,13 @@ function FilterPanelComponent({
     >
       <div
         className={cn(
-          "flex items-center justify-between border-white/10 px-5 py-4",
+          "flex h-12 items-center justify-between gap-3 border-white/10 px-4",
           collapsed ? "border-b-0" : "border-b",
         )}
       >
-        <div>
-          <p className="startup-kicker text-[#5f95c8]">FILTERS</p>
-          <p className="startup-meta mt-1 text-[#8ecbff]">
+        <div className="flex min-w-0 items-baseline gap-3">
+          <p className="startup-kicker text-[#5f95c8]">Filters</p>
+          <p className="startup-meta truncate text-[#8ecbff]">
             {visibleCompanies.toLocaleString()} /{" "}
             {totalCompanies.toLocaleString()}
           </p>
@@ -259,7 +262,7 @@ function FilterPanelComponent({
             aria-label={
               collapsed ? "Expand map filters" : "Collapse map filters"
             }
-            className="grid size-9 place-items-center border border-white/10 bg-white/[0.035] text-slate-400 transition hover:border-[#5f95c8]/70 hover:text-[#8ecbff]"
+            className="grid size-8 place-items-center border border-white/10 bg-white/[0.035] text-slate-400 transition hover:border-[#5f95c8]/70 hover:text-[#8ecbff]"
             type="button"
             onClick={() => onCollapsedChange?.(!collapsed)}
           >
@@ -278,11 +281,12 @@ function FilterPanelComponent({
       {collapsed ? null : (
         <div
           className={cn(
-            "min-h-0 flex-1 overflow-y-auto px-5 py-5 max-lg:flex-none max-lg:overflow-visible",
+            "min-h-0 overflow-y-auto px-4 py-4 [scrollbar-color:rgba(142,203,255,0.32)_transparent] [scrollbar-width:thin] max-lg:flex-none",
+            hasFooter ? "max-h-[46%] shrink-0" : "flex-1",
             contentClassName,
           )}
         >
-          <div className="space-y-6">
+          <div className="space-y-4">
             <div className="flex items-center justify-between gap-3 border border-white/10 bg-white/[0.025] px-3 py-2">
               <p className="startup-kicker text-slate-500">
                 {activeFilterCount} active
@@ -383,6 +387,12 @@ function FilterPanelComponent({
           </div>
         </div>
       )}
+
+      {hasFooter ? (
+        <div className="min-h-[10rem] flex-1 border-t border-white/10">
+          {footer}
+        </div>
+      ) : null}
     </aside>
   );
 }
@@ -394,6 +404,7 @@ export const FilterPanel = memo(FilterPanelComponent, (previous, next) => {
     previous.collapsed === next.collapsed &&
     previous.collapsible === next.collapsible &&
     previous.contentClassName === next.contentClassName &&
+    previous.footer === next.footer &&
     previous.totalCompanies === next.totalCompanies &&
     previous.visibleCompanies === next.visibleCompanies &&
     previous.onClearFilters === next.onClearFilters &&

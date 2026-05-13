@@ -3,6 +3,7 @@ import type { StartupMapCompany } from "./types";
 export type StartupProfileBadgeTone =
   | "blue"
   | "cyan"
+  | "gold"
   | "green"
   | "muted"
   | "orange"
@@ -46,6 +47,31 @@ export function isExpired(value: string | null) {
   }
 
   return new Date(value).getTime() < Date.now();
+}
+
+export function isActiveHiringSignal(company: StartupMapCompany) {
+  return (
+    company.hiringStatus === "hiring" && !isExpired(company.hiringExpiresAt)
+  );
+}
+
+export function isActiveRaisingSignal(company: StartupMapCompany) {
+  return (
+    company.fundraisingStatus === "raising" &&
+    !isExpired(company.fundraisingExpiresAt)
+  );
+}
+
+export function profileSignalRingColor(company: StartupMapCompany) {
+  if (isActiveRaisingSignal(company)) {
+    return "#f2c96d";
+  }
+
+  if (isActiveHiringSignal(company)) {
+    return "#8bd17c";
+  }
+
+  return null;
 }
 
 function isVerifiedStatus(status: string) {
@@ -109,6 +135,15 @@ export function buildProfileBadges(
     badges.push({
       label: isExpired(company.hiringExpiresAt) ? "Hiring stale" : "Hiring",
       tone: isExpired(company.hiringExpiresAt) ? "yellow" : "cyan",
+    });
+  }
+
+  if (company.fundraisingStatus === "raising") {
+    badges.push({
+      label: isExpired(company.fundraisingExpiresAt)
+        ? "Raising stale"
+        : "Raising",
+      tone: isExpired(company.fundraisingExpiresAt) ? "yellow" : "gold",
     });
   }
 

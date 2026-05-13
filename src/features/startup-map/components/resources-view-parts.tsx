@@ -1,4 +1,4 @@
-import { MapPin, ShieldCheck } from "lucide-react";
+import { ExternalLink, Mail, MapPin, ShieldCheck } from "lucide-react";
 import type { ResourceSearchResult } from "../resource-ranking";
 import type { StartupMapCompany, StartupTimelineEvent } from "../types";
 
@@ -75,6 +75,114 @@ function MatchReasons({ reasons }: { reasons: string[] }) {
   );
 }
 
+function formatResourceList(values: string[], fallback: string) {
+  if (values.length === 0) {
+    return fallback;
+  }
+
+  if (values.length >= 20) {
+    return "Statewide";
+  }
+
+  const visibleValues = values.slice(0, 3);
+  const remainder = values.length - visibleValues.length;
+
+  return remainder > 0
+    ? `${visibleValues.join(", ")} +${remainder}`
+    : visibleValues.join(", ");
+}
+
+function ResourceResultCard({ result }: { result: ResourceSearchResult }) {
+  if (result.kind !== "resource") {
+    return null;
+  }
+
+  const resource = result.resource;
+
+  return (
+    <article className="border border-[var(--app-border)] bg-[var(--app-panel-soft)] p-5 transition hover:border-[var(--app-cyan-border)] hover:bg-[var(--app-panel)]">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <p className="startup-kicker text-[var(--app-subtle)]">
+            {resource.category}
+          </p>
+          <h2 className="mt-2 font-heading text-xl font-semibold text-[var(--app-text)]">
+            {result.title}
+          </h2>
+          <p className="startup-meta mt-2 text-[var(--app-subtle)]">
+            {formatResourceList(resource.locations, "Utah")} /{" "}
+            {formatResourceList(resource.audience, "Broad audience")}
+          </p>
+        </div>
+        <span className="startup-kicker border border-[var(--app-cyan-border)] bg-[var(--app-cyan-soft)] px-2 py-1 text-[var(--app-gold-text)]">
+          {resultFitLabel(result.score)}
+        </span>
+      </div>
+
+      <p className="mt-4 line-clamp-4 text-sm leading-6 text-[var(--app-text-soft)]">
+        {result.summary}
+      </p>
+      <MatchReasons reasons={result.matchReasons} />
+
+      <div className="mt-5 grid grid-cols-3 border-y border-[var(--app-border)] bg-[var(--app-bg-45)] max-sm:grid-cols-1">
+        <div className="border-r border-[var(--app-border)] px-3 py-3 max-sm:border-b max-sm:border-r-0">
+          <p className="startup-kicker text-[var(--app-subtle)]">Audience</p>
+          <p className="mt-1 truncate font-mono text-sm text-[var(--app-text)]">
+            {formatResourceList(resource.audience, "Any")}
+          </p>
+        </div>
+        <div className="border-r border-[var(--app-border)] px-3 py-3 max-sm:border-b max-sm:border-r-0">
+          <p className="startup-kicker text-[var(--app-subtle)]">Coverage</p>
+          <p className="mt-1 truncate font-mono text-sm text-[var(--app-text)]">
+            {formatResourceList(resource.locations, "Utah")}
+          </p>
+        </div>
+        <div className="px-3 py-3">
+          <p className="startup-kicker text-[var(--app-subtle)]">Topics</p>
+          <p className="mt-1 truncate font-mono text-sm text-[var(--app-text)]">
+            {formatResourceList(resource.topics, "Resource")}
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-4 border border-[var(--app-border)] bg-[var(--app-panel-soft)] px-4 py-4">
+        <p className="startup-kicker text-[var(--app-subtle)]">
+          Source / next step
+        </p>
+        <p className="mt-3 text-sm leading-6 text-[var(--app-text-soft)]">
+          {result.nextStep}
+        </p>
+        <p className="startup-meta mt-2 text-[var(--app-subtle)]">
+          {resource.sourceLabel} / {result.trustLabel}
+        </p>
+      </div>
+
+      <div className="mt-5 flex flex-wrap gap-2">
+        {resource.url ? (
+          <a
+            className="startup-action-label inline-flex h-10 items-center justify-center gap-2 border border-[var(--app-border)] px-3 text-[var(--app-text-soft)] transition hover:border-[var(--app-cyan-border)] hover:text-[var(--app-text)]"
+            href={resource.url}
+            rel="noreferrer"
+            target="_blank"
+          >
+            Open resource
+            <ExternalLink className="size-4" />
+          </a>
+        ) : null}
+        {resource.email ? (
+          <a
+            className="startup-action-label inline-flex h-10 items-center justify-center gap-2 border border-[var(--app-border)] px-3 text-[var(--app-text-soft)] transition hover:border-[var(--app-cyan-border)] hover:text-[var(--app-text)]"
+            href={`mailto:${resource.email}`}
+          >
+            Email contact
+            <Mail className="size-4" />
+          </a>
+        ) : null}
+      </div>
+    </article>
+  );
+}
+
 function CompanyResultCard({
   onOpenAddBusiness,
   onSelectCompany,
@@ -120,7 +228,7 @@ function CompanyResultCard({
           <p className="startup-kicker text-[var(--app-subtle)]">
             Company profile
           </p>
-          <h2 className="mt-2 font-heading text-xl font-semibold uppercase text-[var(--app-text)]">
+          <h2 className="mt-2 font-heading text-xl font-semibold text-[var(--app-text)]">
             {result.title}
           </h2>
           <p className="startup-meta mt-2 text-[var(--app-subtle)]">
@@ -255,6 +363,10 @@ export function ResultCard({
   selectedCompanySlug,
   timelineEvents,
 }: ResultCardProps) {
+  if (result.kind === "resource") {
+    return <ResourceResultCard result={result} />;
+  }
+
   return (
     <CompanyResultCard
       result={result}

@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  AlertTriangle,
-  CheckCircle2,
-  Database,
-  FileWarning,
-  RadioTower,
-} from "lucide-react";
+import { AlertTriangle, Database, FileWarning, RadioTower } from "lucide-react";
 import type { StartupMapResponse } from "../types";
 
 export function MetricCard({
@@ -46,7 +40,7 @@ export function InsufficientDataState({
         </div>
         <div className="min-w-0">
           <p className="font-mono text-xs font-semibold text-[#a9bed3]">
-            HISTORICAL COVERAGE GAP
+            Historical coverage gap
           </p>
           <h2 className="mt-3 font-heading text-2xl font-semibold text-white">
             Timeline data is not sufficiently sourced yet.
@@ -96,7 +90,7 @@ export function InsufficientDataState({
         <div className="border border-white/10 bg-white/[0.025] p-4">
           <RadioTower className="size-5 text-[#8ecbff]" />
           <p className="mt-3 font-heading text-sm font-semibold text-white">
-            Wait for evidence
+            Wait for source
           </p>
           <p className="mt-2 text-sm leading-6 text-slate-400">
             Funding, exit, and shutdown events should come from Form D, SEC,
@@ -104,7 +98,7 @@ export function InsufficientDataState({
           </p>
         </div>
         <div className="border border-white/10 bg-white/[0.025] p-4">
-          <CheckCircle2 className="size-5 text-[#7cd395]" />
+          <Database className="size-5 text-[#7cd395]" />
           <p className="mt-3 font-heading text-sm font-semibold text-white">
             Ready for enrichment
           </p>

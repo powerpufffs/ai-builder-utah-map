@@ -132,6 +132,33 @@ Use `--storage=public` only when we intentionally want to download and self-host
 assets under `public/company-logos`. The default `remote` mode avoids checking
 logo binaries into the repo.
 
+## Founding Year Enrichment
+
+Founding years are written back to the seed CSV because the map timeline already
+derives `founded` events from the structured `companies.year_founded` field.
+The enrichment script adds provenance columns beside the year so estimates stay
+auditable:
+
+```sh
+pnpm run db:enrich:founding-years -- --refresh
+```
+
+Use `--curated-only` after adding reviewed overrides to update only known
+corrections without rerunning web search:
+
+```sh
+pnpm run db:enrich:founding-years -- --refresh --curated-only
+```
+
+Confidence labels:
+
+- `sourced-high`: direct source or curated profile evidence.
+- `sourced-medium`: useful third-party profile evidence that should still be
+  checked during admin review.
+- `estimated-domain`: domain registration year used as a proxy.
+- `estimated-stage`: explicit educated guess from stage, employee band, and
+  public profile context.
+
 ## News Announcement Enrichment
 
 Dry run against two companies:

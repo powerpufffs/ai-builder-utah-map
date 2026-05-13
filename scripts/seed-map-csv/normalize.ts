@@ -21,6 +21,7 @@ export type NormalizedSeedRow = {
   employeeBand: string | null;
   employeeCountMin: number | null;
   employeeCountMax: number | null;
+  yearFounded: number | null;
   sectorName: string | null;
   sectorSlug: string | null;
   fullAddress: string | null;
@@ -158,6 +159,23 @@ function employeeRange(value: string | null) {
   return ranges[normalized] ?? { min: null, max: null };
 }
 
+function parseYearFounded(value: string | null) {
+  if (!value) {
+    return null;
+  }
+
+  const match = value.match(/\b(18|19|20)\d{2}\b/);
+
+  if (!match) {
+    return null;
+  }
+
+  const year = Number.parseInt(match[0], 10);
+  const currentYear = new Date().getFullYear();
+
+  return year >= 1800 && year <= currentYear ? year : null;
+}
+
 function normalizeStage(value: string | null) {
   if (!value) {
     return { name: null, slug: null };
@@ -241,6 +259,7 @@ function normalizeRow(
   const sector = normalizeSector(clean(raw.Section));
   const employeeBand = clean(raw["# of Employees"]);
   const employees = employeeRange(employeeBand);
+  const yearFounded = parseYearFounded(clean(raw["Year Founded"]));
   const fullAddress = clean(raw["Full Address"]);
   const address = parseAddress(fullAddress);
   const baseSlug = slugify(name);
@@ -266,6 +285,7 @@ function normalizeRow(
     employeeBand,
     employeeCountMin: employees.min,
     employeeCountMax: employees.max,
+    yearFounded,
     sectorName: sector.name,
     sectorSlug: sector.slug,
     fullAddress,
@@ -314,6 +334,7 @@ function mergeRows(rows: NormalizedSeedRow[]) {
       row.employeeCountMin ?? existing.employeeCountMin;
     existing.employeeCountMax =
       row.employeeCountMax ?? existing.employeeCountMax;
+    existing.yearFounded = row.yearFounded ?? existing.yearFounded;
     existing.sectorName = row.sectorName ?? existing.sectorName;
     existing.sectorSlug = row.sectorSlug ?? existing.sectorSlug;
     existing.city = row.city ?? existing.city;

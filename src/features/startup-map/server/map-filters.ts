@@ -8,6 +8,10 @@ import {
   valueInRange,
   type RangeFilterOption,
 } from "../filter-options";
+import {
+  isActiveHiringSignal,
+  isActiveRaisingSignal,
+} from "../profile-incentives";
 import type {
   StartupMapCompany,
   StartupMapFacet,
@@ -152,7 +156,11 @@ function matchesSignal(company: StartupMapCompany, signal: string) {
   }
 
   if (signal === "hiring") {
-    return company.hiringStatus === "hiring";
+    return isActiveHiringSignal(company);
+  }
+
+  if (signal === "raising") {
+    return isActiveRaisingSignal(company);
   }
 
   if (signal === "recently-confirmed") {
@@ -308,7 +316,7 @@ export function applyFilters(
       revenueOptions.some((option) => valueInRange(company.revenueUsd, option));
     const signalMatches =
       filters.signals.length === 0 ||
-      filters.signals.every((signal) => matchesSignal(company, signal));
+      filters.signals.some((signal) => matchesSignal(company, signal));
 
     return (
       sectorMatches &&

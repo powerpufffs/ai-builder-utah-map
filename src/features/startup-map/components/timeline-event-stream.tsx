@@ -105,12 +105,12 @@ export function EventStream({
     <aside className="min-h-0 border-r border-white/10 bg-[#07131f]/90 max-lg:border-b max-lg:border-r-0">
       <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
         <div>
-          <p className="startup-section-title text-white">EVENT STREAM</p>
+          <p className="startup-section-title text-white">Event stream</p>
           <p className="startup-meta mt-1 text-slate-500">
-            Evidence-backed milestones
+            Source-backed milestones
           </p>
         </div>
-        <span className="startup-meta text-slate-400">ALL EVENTS</span>
+        <span className="startup-meta text-slate-400">All events</span>
       </div>
 
       <div className="relative min-h-0 overflow-y-auto px-5 py-5 max-lg:max-h-none max-lg:overflow-visible">
@@ -169,7 +169,7 @@ export function EventStream({
         {events.length === 0 ? (
           <div className="mt-6 border border-[#a9bed3]/30 bg-[#07131f]/50 p-4">
             <p className="startup-kicker text-[#a9bed3]">
-              NO DATED EVENTS LOADED
+              No dated events loaded
             </p>
             <p className="startup-body mt-2 text-slate-400">
               The event model is ready, but this seed only contains current

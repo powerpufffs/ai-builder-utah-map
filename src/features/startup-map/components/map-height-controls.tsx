@@ -92,7 +92,7 @@ export function MapHeightControls({
                 {option.label}
                 {pending ? (
                   <span className="text-[10px] leading-none text-[#a9bed3]">
-                    PENDING
+                    Pending
                   </span>
                 ) : null}
               </span>

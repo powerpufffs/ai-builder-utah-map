@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   bigint,
   boolean,
@@ -21,7 +22,7 @@ import {
   sourceTypeEnum,
   verificationStatusEnum,
 } from "./enums";
-import { timestamps } from "./shared";
+import { timestamps, tsvector } from "./shared";
 
 export const stages = pgTable(
   "stages",
@@ -80,6 +81,12 @@ export const companies = pgTable(
       .notNull(),
     publishedAt: timestamp("published_at", { withTimezone: true }).defaultNow(),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
+    searchText: text("search_text").generatedAlwaysAs(
+      sql`coalesce("name", '') || ' ' || coalesce("legal_name", '') || ' ' || coalesce("normalized_website_domain", '') || ' ' || coalesce("website_url", '') || ' ' || coalesce("linkedin_url", '') || ' ' || coalesce("description", '') || ' ' || coalesce("employee_band", '')`,
+    ),
+    searchVector: tsvector("search_vector").generatedAlwaysAs(
+      sql`setweight(to_tsvector('english', coalesce("name", '')), 'A') || setweight(to_tsvector('english', coalesce("legal_name", '')), 'A') || setweight(to_tsvector('english', coalesce("description", '')), 'B') || setweight(to_tsvector('english', coalesce("normalized_website_domain", '') || ' ' || coalesce("website_url", '') || ' ' || coalesce("linkedin_url", '')), 'C') || setweight(to_tsvector('english', coalesce("employee_band", '')), 'D')`,
+    ),
     ...timestamps,
   },
   (table) => [
@@ -91,6 +98,11 @@ export const companies = pgTable(
     index("companies_stage_idx").on(table.stageId),
     index("companies_lifecycle_status_idx").on(table.lifecycleStatus),
     index("companies_hiring_status_idx").on(table.hiringStatus),
+    index("companies_search_vector_idx").using("gin", table.searchVector),
+    index("companies_search_text_trgm_idx").using(
+      "gin",
+      table.searchText.op("gin_trgm_ops"),
+    ),
   ],
 );
 
@@ -192,6 +204,12 @@ export const companyLocations = pgTable(
       () => sourceDocuments.id,
       { onDelete: "set null" },
     ),
+    searchText: text("search_text").generatedAlwaysAs(
+      sql`coalesce("label", '') || ' ' || coalesce("full_address", '') || ' ' || coalesce("address_line_1", '') || ' ' || coalesce("city", '') || ' ' || coalesce("county", '') || ' ' || coalesce("state", '') || ' ' || coalesce("postal_code", '') || ' ' || coalesce("country", '')`,
+    ),
+    searchVector: tsvector("search_vector").generatedAlwaysAs(
+      sql`setweight(to_tsvector('english', coalesce("city", '') || ' ' || coalesce("county", '') || ' ' || coalesce("state", '')), 'A') || setweight(to_tsvector('english', coalesce("full_address", '')), 'B') || setweight(to_tsvector('english', coalesce("label", '') || ' ' || coalesce("address_line_1", '') || ' ' || coalesce("postal_code", '') || ' ' || coalesce("country", '')), 'C')`,
+    ),
     ...timestamps,
   },
   (table) => [
@@ -206,6 +224,14 @@ export const companyLocations = pgTable(
     index("company_locations_coordinates_idx").on(
       table.latitude,
       table.longitude,
+    ),
+    index("company_locations_search_vector_idx").using(
+      "gin",
+      table.searchVector,
+    ),
+    index("company_locations_search_text_trgm_idx").using(
+      "gin",
+      table.searchText.op("gin_trgm_ops"),
     ),
   ],
 );

@@ -28,6 +28,7 @@ export const startupMapUrlParsers = {
   stage: parseAsArrayOf(parseAsString).withDefault([]),
   view: parseAsStringEnum([
     "map",
+    "feed",
     "timeline",
     "graph",
     "profiles",

@@ -154,7 +154,7 @@ export function ResourceFilterSidebar({
           <p className="startup-kicker text-[var(--app-gold-text)]">
             Guided filters
           </p>
-          <p className="mt-1 font-mono text-xs uppercase text-[var(--app-muted)]">
+          <p className="mt-1 font-mono text-xs text-[var(--app-muted)]">
             Step {currentStep} of {resourceChipGroups.length}
           </p>
           <p className="mt-2 text-xs leading-5 text-[var(--app-subtle)]">

@@ -52,7 +52,7 @@ export function DetailRow({
 }) {
   return (
     <div className="border-b border-white/10 px-4 py-3 last:border-b-0">
-      <p className="font-mono text-[10px] font-semibold uppercase text-slate-500">
+      <p className="font-mono text-[10px] font-semibold text-slate-500">
         {label}
       </p>
       <p className="mt-1 break-words text-sm text-slate-200">
@@ -72,7 +72,7 @@ export function SubmissionQueue({
   return (
     <aside className="border-r border-white/10 max-xl:border-b max-xl:border-r-0">
       <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
-        <p className="font-heading text-sm font-semibold uppercase text-white">
+        <p className="font-heading text-sm font-semibold text-white">
           Company submissions
         </p>
         <button
@@ -113,7 +113,7 @@ export function SubmissionQueue({
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="truncate font-heading text-sm font-semibold uppercase text-white">
+                  <p className="truncate font-heading text-sm font-semibold text-white">
                     {submission.companyName}
                   </p>
                   <p className="mt-1 truncate font-mono text-[11px] text-slate-500">

@@ -18,7 +18,6 @@ import type { ReactNode } from "react";
 type StartupMapStandardViewProps = {
   children: ReactNode;
   addBusinessDisabled?: boolean | undefined;
-  copied: boolean;
   data: StartupMapResponse | undefined;
   filterState: Pick<StartupMapUrlState, StartupMapFilterKey>;
   isPending: boolean;
@@ -42,7 +41,6 @@ type StartupMapStandardViewProps = {
   onOpenCommand: () => void;
   onOpenFocusedProfile: (companySlug: string) => void;
   onPlayToggle: () => void;
-  onShare: () => void;
   onToggleArray: (
     key: StartupMapFilterKey,
     value: string,
@@ -55,7 +53,6 @@ type StartupMapStandardViewProps = {
 export function StartupMapStandardView({
   children,
   addBusinessDisabled = false,
-  copied,
   data,
   filterState,
   isPending,
@@ -67,7 +64,6 @@ export function StartupMapStandardView({
   onOpenCommand,
   onOpenFocusedProfile,
   onPlayToggle,
-  onShare,
   onToggleArray,
   onViewChange,
   onYearChange,
@@ -85,13 +81,11 @@ export function StartupMapStandardView({
     <main className="startup-state-shell flex h-screen w-screen min-h-[760px] flex-col overflow-hidden bg-[#050b12] text-slate-100 max-lg:h-auto max-lg:min-h-screen max-lg:overflow-y-auto">
       <MapHeader
         addBusinessDisabled={addBusinessDisabled}
-        copied={copied}
         q={q}
         view={view}
         onOpenAddBusiness={onOpenAddBusiness}
         onOpenCommand={onOpenCommand}
         onOpenAdmin={onOpenAdmin}
-        onShare={onShare}
         onViewChange={onViewChange}
       />
       <section
@@ -99,7 +93,7 @@ export function StartupMapStandardView({
           "grid min-h-0 flex-1 max-lg:flex-none max-lg:grid-cols-1",
           view === "admin"
             ? "grid-cols-1"
-            : view === "resources"
+            : view === "feed" || view === "resources"
               ? "grid-cols-1"
               : view === "timeline"
                 ? "grid-cols-[320px_minmax(0,1fr)_420px] max-2xl:grid-cols-[260px_minmax(0,1fr)]"
@@ -123,7 +117,7 @@ export function StartupMapStandardView({
             "relative min-h-0 max-lg:order-1",
             view === "admin"
               ? "max-lg:h-auto"
-              : view === "timeline"
+              : view === "timeline" || view === "feed"
                 ? "max-lg:h-auto"
                 : "max-lg:h-[520px] max-sm:h-[440px]",
           ].join(" ")}

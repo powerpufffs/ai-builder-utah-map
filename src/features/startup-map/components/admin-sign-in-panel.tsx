@@ -47,7 +47,7 @@ export function AdminSignInPanel({
           </div>
           <div>
             <p className="startup-kicker text-[#5f95c8]">Admin auth</p>
-            <h1 className="mt-3 font-heading text-3xl font-semibold uppercase text-white">
+            <h1 className="mt-3 font-heading text-3xl font-semibold text-white">
               Verify workspace access
             </h1>
             <p className="startup-body mt-4 text-slate-300">

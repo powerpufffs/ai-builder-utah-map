@@ -54,7 +54,7 @@ export function AdminWorkspacePanel({
   return (
     <aside className="max-lg:hidden">
       <div className="border-b border-white/10 px-5 py-4">
-        <p className="font-heading text-sm font-semibold uppercase text-white">
+        <p className="font-heading text-sm font-semibold text-white">
           Workspace admins
         </p>
       </div>
@@ -68,9 +68,7 @@ export function AdminWorkspacePanel({
           }}
         >
           <label className="block">
-            <span className="font-mono text-[10px] uppercase text-slate-500">
-              Email
-            </span>
+            <span className="font-mono text-[10px] text-slate-500">Email</span>
             <input
               className="mt-2 h-10 w-full border border-white/10 bg-white/[0.04] px-3 text-sm text-white outline-none transition focus:border-[#5f95c8]"
               required
@@ -80,9 +78,7 @@ export function AdminWorkspacePanel({
             />
           </label>
           <label className="mt-3 block">
-            <span className="font-mono text-[10px] uppercase text-slate-500">
-              Name
-            </span>
+            <span className="font-mono text-[10px] text-slate-500">Name</span>
             <input
               className="mt-2 h-10 w-full border border-white/10 bg-white/[0.04] px-3 text-sm text-white outline-none transition focus:border-[#5f95c8]"
               value={adminName}
@@ -90,9 +86,7 @@ export function AdminWorkspacePanel({
             />
           </label>
           <label className="mt-3 block">
-            <span className="font-mono text-[10px] uppercase text-slate-500">
-              Role
-            </span>
+            <span className="font-mono text-[10px] text-slate-500">Role</span>
             <select
               className="mt-2 h-10 w-full border border-white/10 bg-[#081522] px-3 text-sm text-white outline-none transition focus:border-[#5f95c8]"
               value={adminRole}
@@ -108,7 +102,7 @@ export function AdminWorkspacePanel({
             </select>
           </label>
           <button
-            className="mt-4 inline-flex h-10 w-full items-center justify-center gap-2 bg-[#5f95c8] px-3 font-mono text-xs font-semibold uppercase text-[#050b12] transition hover:bg-[#8ee8df] disabled:opacity-60"
+            className="mt-4 inline-flex h-10 w-full items-center justify-center gap-2 bg-[#5f95c8] px-3 font-mono text-xs font-semibold text-[#050b12] transition hover:bg-[#8ee8df] disabled:opacity-60"
             disabled={isPending}
             type="submit"
           >
@@ -137,11 +131,11 @@ export function AdminWorkspacePanel({
                   {admin.email}
                 </p>
               </div>
-              <span className="border border-white/10 px-2 py-1 font-mono text-[10px] uppercase text-slate-400">
+              <span className="border border-white/10 px-2 py-1 font-mono text-[10px] text-slate-400">
                 {admin.role}
               </span>
             </div>
-            <p className="mt-3 font-mono text-[10px] uppercase text-slate-500">
+            <p className="mt-3 font-mono text-[10px] text-slate-500">
               Invited {formatAdminDate(admin.invitedAt)}
             </p>
           </div>
@@ -149,7 +143,7 @@ export function AdminWorkspacePanel({
       </div>
 
       <div className="border-y border-white/10 px-5 py-4">
-        <p className="font-heading text-sm font-semibold uppercase text-white">
+        <p className="font-heading text-sm font-semibold text-white">
           Profile ownership
         </p>
       </div>
@@ -163,7 +157,7 @@ export function AdminWorkspacePanel({
           }}
         >
           <label className="block">
-            <span className="font-mono text-[10px] uppercase text-slate-500">
+            <span className="font-mono text-[10px] text-slate-500">
               Company slug
             </span>
             <input
@@ -177,7 +171,7 @@ export function AdminWorkspacePanel({
             />
           </label>
           <label className="mt-3 block">
-            <span className="font-mono text-[10px] uppercase text-slate-500">
+            <span className="font-mono text-[10px] text-slate-500">
               Owner email
             </span>
             <input
@@ -189,7 +183,7 @@ export function AdminWorkspacePanel({
             />
           </label>
           <label className="mt-3 block">
-            <span className="font-mono text-[10px] uppercase text-slate-500">
+            <span className="font-mono text-[10px] text-slate-500">
               Owner name
             </span>
             <input
@@ -200,7 +194,7 @@ export function AdminWorkspacePanel({
           </label>
           <div className="mt-4 grid grid-cols-2 gap-2">
             <button
-              className="inline-flex h-10 items-center justify-center gap-2 bg-[#5f95c8] px-3 font-mono text-xs font-semibold uppercase text-[#050b12] transition hover:bg-[#8ee8df] disabled:opacity-60"
+              className="inline-flex h-10 items-center justify-center gap-2 bg-[#5f95c8] px-3 font-mono text-xs font-semibold text-[#050b12] transition hover:bg-[#8ee8df] disabled:opacity-60"
               disabled={isOwnershipPending}
               type="submit"
             >
@@ -208,7 +202,7 @@ export function AdminWorkspacePanel({
               Set owner
             </button>
             <button
-              className="inline-flex h-10 items-center justify-center gap-2 border border-[#a9bed3]/60 px-3 font-mono text-xs font-semibold uppercase text-[#a9bed3] transition hover:bg-[#a9bed3]/10 disabled:opacity-60"
+              className="inline-flex h-10 items-center justify-center gap-2 border border-[#a9bed3]/60 px-3 font-mono text-xs font-semibold text-[#a9bed3] transition hover:bg-[#a9bed3]/10 disabled:opacity-60"
               disabled={isOwnershipPending}
               type="button"
               onClick={() => onOverrideOwnership("remove")}
@@ -248,7 +242,7 @@ export function AdminWorkspacePanel({
                   {ownership.companySlug}
                 </p>
               </div>
-              <span className="border border-[#5f95c8]/40 bg-[#5f95c8]/10 px-2 py-1 font-mono text-[10px] uppercase text-[#5f95c8]">
+              <span className="border border-[#5f95c8]/40 bg-[#5f95c8]/10 px-2 py-1 font-mono text-[10px] text-[#5f95c8]">
                 {ownership.role}
               </span>
             </div>
@@ -258,7 +252,7 @@ export function AdminWorkspacePanel({
             <p className="mt-1 truncate font-mono text-[10px] text-slate-500">
               {ownership.email ?? "No email"}
             </p>
-            <p className="mt-3 font-mono text-[10px] uppercase text-slate-500">
+            <p className="mt-3 font-mono text-[10px] text-slate-500">
               Verified {formatAdminDate(ownership.verifiedAt)}
             </p>
           </div>

@@ -13,6 +13,7 @@ import {
   type CameraState,
   type CompanyFlyToRequest,
 } from "./deck-map";
+import { FeedView } from "./feed-view";
 import { MapHeightControls } from "./map-height-controls";
 import { ProfilesView } from "./profiles-view";
 import { ResourcesView } from "./resources-view";
@@ -29,13 +30,17 @@ import {
   removeInternalMapUrlState,
   toggleValue,
 } from "./startup-map-app-utils";
-import { TimelineView } from "./timeline-view";
 import {
   hasSourcedHeightData,
   normalizeMapHeightScale,
   startupMapHeightScale,
   type StartupMapHeightMetric,
 } from "../map-visualization";
+import {
+  getTimelineVisibleCompanies,
+  TIMELINE_END_YEAR,
+  TIMELINE_START_YEAR,
+} from "../timeline-scope";
 import { useCliffTuning } from "../use-cliff-tuning";
 import {
   buildResourceSelection,
@@ -70,7 +75,7 @@ const DEFAULT_HEIGHT_SCALE = normalizeMapHeightScale(
 );
 
 function hrefWithMapSearch(
-  pathname: "/" | "/resources",
+  pathname: "/" | "/feed" | "/resources",
   state: StartupMapUrlState,
   patch?: Partial<StartupMapUrlState>,
 ) {
@@ -81,6 +86,7 @@ function hrefWithMapSearch(
 export function StartupMapApp() {
   const pathname = usePathname();
   const router = useRouter();
+  const isFeedRoute = pathname === "/feed";
   const isResourcesRoute = pathname === "/resources";
   const [urlState, setUrlState] = useQueryStates(startupMapUrlParsers, {
     history: "replace",
@@ -90,7 +96,9 @@ export function StartupMapApp() {
   });
   const effectiveView: StartupMapView = isResourcesRoute
     ? "resources"
-    : urlState.view;
+    : isFeedRoute
+      ? "feed"
+      : urlState.view;
   const {
     county,
     founded,
@@ -103,7 +111,6 @@ export function StartupMapApp() {
     signal,
     stage,
   } = urlState;
-  const [copied, setCopied] = useState(false);
   const [companyFlyToRequest, setCompanyFlyToRequest] =
     useState<CompanyFlyToRequest | null>(null);
   const [isAddBusinessOpen, setIsAddBusinessOpen] = useState(false);
@@ -165,7 +172,9 @@ export function StartupMapApp() {
     }
     persistCanvasSnapshot(cameraRef.current);
   }, [heightMetric, heightScale, mapCanvasHydrated, persistCanvasSnapshot]);
-  const isMapCanvasView = effectiveView === "map" || effectiveView === "graph";
+  const isTimelineMapView = effectiveView === "timeline";
+  const isMapCanvasView =
+    effectiveView === "map" || effectiveView === "graph" || isTimelineMapView;
   const apiUrl = useMemo(
     () =>
       buildMapDataUrl({
@@ -227,7 +236,29 @@ export function StartupMapApp() {
     mapQuery.data?.facets.sectors.length,
   );
   const allCompanies = allMapQuery.data?.companies ?? companies;
-  const mapCompanies = isMapCanvasView ? allCompanies : companies;
+  const mapTimelineEvents =
+    (isMapCanvasView ? allMapQuery.data : mapQuery.data)?.timeline.events ??
+    EMPTY_TIMELINE_EVENTS;
+  const mapCompanies = useMemo(() => {
+    const baseCompanies = isMapCanvasView ? allCompanies : companies;
+
+    if (!isTimelineMapView) {
+      return baseCompanies;
+    }
+
+    return getTimelineVisibleCompanies(
+      baseCompanies,
+      mapTimelineEvents,
+      urlState.year,
+    );
+  }, [
+    allCompanies,
+    companies,
+    isMapCanvasView,
+    isTimelineMapView,
+    mapTimelineEvents,
+    urlState.year,
+  ]);
   const hasFundingHeightData = useMemo(
     () => hasSourcedHeightData(mapCompanies, "funding"),
     [mapCompanies],
@@ -298,7 +329,10 @@ export function StartupMapApp() {
     }
     const interval = window.setInterval(() => {
       void setUrlState((current) => ({
-        year: current.year >= 2026 ? 1990 : current.year + 1,
+        year:
+          current.year >= TIMELINE_END_YEAR
+            ? TIMELINE_START_YEAR
+            : current.year + 1,
       }));
     }, 700);
     return () => window.clearInterval(interval);
@@ -358,10 +392,7 @@ export function StartupMapApp() {
       void setUrlState(
         {
           company: companySlug,
-          view:
-            urlState.view === "admin" || urlState.view === "timeline"
-              ? "map"
-              : urlState.view,
+          view: urlState.view === "admin" ? "map" : urlState.view,
         },
         { history: "push" },
       );
@@ -389,7 +420,11 @@ export function StartupMapApp() {
         router.push(hrefWithMapSearch("/resources", urlState));
         return;
       }
-      if (isResourcesRoute) {
+      if (nextView === "feed") {
+        router.push(hrefWithMapSearch("/feed", urlState));
+        return;
+      }
+      if (isResourcesRoute || isFeedRoute) {
         if (nextView === "map") {
           router.push(hrefWithMapSearch("/", urlState, { view: "map" }));
           return;
@@ -399,7 +434,7 @@ export function StartupMapApp() {
       }
       void setUrlState({ view: nextView });
     },
-    [isResourcesRoute, router, setUrlState, urlState],
+    [isFeedRoute, isResourcesRoute, router, setUrlState, urlState],
   );
   const handleSearchChange = useCallback(
     (query: string) => void setUrlState({ company: null, q: query }),
@@ -503,11 +538,7 @@ export function StartupMapApp() {
     setAddBusinessMode("add");
   };
   const handleShare = useCallback(() => {
-    void navigator.clipboard.writeText(window.location.href).then(() => {
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1400);
-      return undefined;
-    });
+    void navigator.clipboard.writeText(window.location.href);
   }, []);
   function renderWorkspace() {
     if (effectiveView === "admin") {
@@ -530,14 +561,22 @@ export function StartupMapApp() {
     if (!mapQuery.data) {
       return <div className="h-full bg-[#050b12]" />;
     }
-    if (effectiveView === "timeline") {
+    if (effectiveView === "feed") {
       return (
-        <TimelineView
+        <FeedView
           data={mapQuery.data}
-          selectedCompany={selectedCompany ?? companies[0] ?? null}
-          selectedYear={urlState.year}
+          filterState={filterState}
+          profileAttentionKey={profileAttentionKey}
+          selectedCompany={selectedCompany}
+          submissionFormReady={submissionFacetCatalogReady}
+          timelineEvents={mapQuery.data.timeline.events}
+          onClearFilters={handleClearFilters}
+          onCloseProfile={handleCloseProfile}
+          onOpenAddBusiness={handleOpenAddBusiness}
+          onOpenFocusedProfile={navigateToFocusedResourceProfile}
           onSelectCompany={handleSelectCompany}
-          onYearChange={handleYearChange}
+          onToggleArray={handleToggleArray}
+          onViewTimeline={() => handleViewChange("timeline")}
         />
       );
     }
@@ -631,9 +670,14 @@ export function StartupMapApp() {
       </>
     );
   }
-  const showFilterChrome = !["admin", "resources"].includes(effectiveView);
-  const showProfileChrome = !["admin", "resources"].includes(effectiveView);
-  const showTimelineRail = showFilterChrome && effectiveView !== "profiles";
+  const showFilterChrome = !["admin", "feed", "resources"].includes(
+    effectiveView,
+  );
+  const showProfileChrome = !["admin", "feed", "resources"].includes(
+    effectiveView,
+  );
+  const showTimelineRail =
+    showFilterChrome && !["feed", "profiles"].includes(effectiveView);
   const mapHeightChrome = useMemo(
     () =>
       urlState.internal ? (
@@ -665,7 +709,6 @@ export function StartupMapApp() {
       <div className="startup-state-shell contents">
         <StartupMapHudView
           addBusinessDisabled={!submissionFacetCatalogReady}
-          copied={copied}
           data={mapQuery.data}
           mapHeightChrome={mapHeightChrome}
           filterState={filterState}
@@ -689,7 +732,6 @@ export function StartupMapApp() {
           onOpenFocusedProfile={navigateToFocusedResourceProfile}
           onPlayToggle={handlePlayToggle}
           onSelectFilterResult={handleCommandSelectCompany}
-          onShare={handleShare}
           onToggleArray={handleToggleArray}
           onViewChange={handleViewChange}
           onYearChange={handleYearChange}
@@ -704,7 +746,6 @@ export function StartupMapApp() {
     <div className="startup-state-shell contents">
       <StartupMapStandardView
         addBusinessDisabled={!submissionFacetCatalogReady}
-        copied={copied}
         data={mapQuery.data}
         filterState={filterState}
         isPending={mapQuery.isPending}
@@ -725,7 +766,6 @@ export function StartupMapApp() {
         onOpenCommand={() => setIsCommandOpen(true)}
         onOpenFocusedProfile={navigateToFocusedResourceProfile}
         onPlayToggle={handlePlayToggle}
-        onShare={handleShare}
         onToggleArray={handleToggleArray}
         onViewChange={handleViewChange}
         onYearChange={handleYearChange}

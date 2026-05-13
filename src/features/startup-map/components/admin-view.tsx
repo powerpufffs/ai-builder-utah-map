@@ -62,9 +62,7 @@ function EvidenceValue({ submission }: { submission: CompanySubmission }) {
     .filter(Boolean)
     .join(" / ");
 
-  return (
-    <DetailRow label="Evidence" value={summary || "No evidence supplied"} />
-  );
+  return <DetailRow label="Source" value={summary || "No source supplied"} />;
 }
 
 function SubmissionDetail({
@@ -94,10 +92,10 @@ function SubmissionDetail({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <StatusPill status={submission.status} />
-          <h2 className="mt-4 font-heading text-4xl font-semibold uppercase text-white max-md:text-3xl">
+          <h2 className="mt-4 font-heading text-4xl font-semibold text-white max-md:text-3xl">
             {submission.companyName}
           </h2>
-          <p className="mt-3 font-mono text-xs uppercase text-slate-500">
+          <p className="mt-3 font-mono text-xs text-slate-500">
             Submitted {formatAdminDate(submission.createdAt)}
           </p>
         </div>
@@ -117,7 +115,7 @@ function SubmissionDetail({
       <div className="mt-7 grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div>
           <section className="border border-white/10 bg-white/[0.025] p-5">
-            <p className="font-mono text-xs font-semibold uppercase text-slate-500">
+            <p className="font-mono text-xs font-semibold text-slate-500">
               Description
             </p>
             <p className="mt-4 whitespace-pre-wrap text-sm leading-7 text-slate-300">
@@ -126,11 +124,11 @@ function SubmissionDetail({
           </section>
 
           <section className="mt-5 border border-white/10 bg-white/[0.025] p-5">
-            <p className="font-mono text-xs font-semibold uppercase text-slate-500">
+            <p className="font-mono text-xs font-semibold text-slate-500">
               Reviewer decision
             </p>
             <label className="mt-4 block">
-              <span className="font-mono text-[10px] uppercase text-slate-500">
+              <span className="font-mono text-[10px] text-slate-500">
                 Reviewer
               </span>
               <div className="mt-2 h-10 border border-white/10 bg-white/[0.04] px-3 py-2 font-mono text-xs text-slate-300">
@@ -138,12 +136,12 @@ function SubmissionDetail({
               </div>
             </label>
             <label className="mt-4 block">
-              <span className="font-mono text-[10px] uppercase text-slate-500">
+              <span className="font-mono text-[10px] text-slate-500">
                 Decision note
               </span>
               <textarea
                 className="mt-2 min-h-24 w-full resize-y border border-white/10 bg-white/[0.04] px-3 py-3 text-sm text-white outline-none transition focus:border-[#5f95c8]"
-                placeholder="Evidence checked, duplicate reason, or info needed."
+                placeholder="Source checked, duplicate reason, or info needed."
                 value={decisionNote}
                 onChange={(event) => onDecisionNoteChange(event.target.value)}
               />
@@ -215,7 +213,7 @@ function DetailMetric({
 }) {
   return (
     <div className="border-r border-white/10 px-4 py-3 last:border-r-0">
-      <p className="font-mono text-[10px] uppercase text-slate-500">{label}</p>
+      <p className="font-mono text-[10px] text-slate-500">{label}</p>
       <p className="mt-1 font-mono text-sm text-white">{value}</p>
     </div>
   );
@@ -243,7 +241,7 @@ function ReviewButton({
 
   return (
     <button
-      className={`inline-flex h-11 items-center justify-center gap-2 px-3 font-mono text-xs font-semibold uppercase transition disabled:opacity-50 ${className}`}
+      className={`inline-flex h-11 items-center justify-center gap-2 px-3 font-mono text-xs font-semibold transition disabled:opacity-50 ${className}`}
       disabled={disabled}
       type="button"
       onClick={onClick}
@@ -401,20 +399,20 @@ export function AdminView({
       <div className="border-b border-white/10 px-7 py-6">
         <div className="flex flex-wrap items-start justify-between gap-5">
           <div>
-            <p className="font-mono text-xs font-semibold uppercase text-[#5f95c8]">
+            <p className="font-mono text-xs font-semibold text-[#5f95c8]">
               Admin workspace
             </p>
-            <h1 className="mt-3 font-heading text-4xl font-semibold uppercase text-white max-md:text-3xl">
+            <h1 className="mt-3 font-heading text-4xl font-semibold text-white max-md:text-3xl">
               Review intake
             </h1>
-            <p className="mt-3 font-mono text-xs uppercase text-slate-500">
+            <p className="mt-3 font-mono text-xs text-slate-500">
               Signed in as {reviewerEmail} / {adminMe.role}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <button
               className={cn(
-                "inline-flex h-11 items-center justify-center gap-2 border px-4 font-mono text-xs font-semibold uppercase transition",
+                "inline-flex h-11 items-center justify-center gap-2 border px-4 font-mono text-xs font-semibold transition",
                 addBusinessDisabled
                   ? "cursor-not-allowed border-white/10 text-slate-600"
                   : "border-[#8ecbff]/70 text-[#8ecbff] hover:bg-[#8ecbff]/10",
@@ -432,7 +430,7 @@ export function AdminView({
               Add business
             </button>
             <button
-              className="inline-flex h-11 items-center justify-center gap-2 border border-white/10 px-4 font-mono text-xs font-semibold uppercase text-slate-400 transition hover:border-[#a9bed3]/60 hover:text-[#a9bed3]"
+              className="inline-flex h-11 items-center justify-center gap-2 border border-white/10 px-4 font-mono text-xs font-semibold text-slate-400 transition hover:border-[#a9bed3]/60 hover:text-[#a9bed3]"
               type="button"
               onClick={() => {
                 void authClient.signOut({
@@ -454,7 +452,7 @@ export function AdminView({
               className="border border-white/10 bg-white/[0.025] px-4 py-3"
               key={status}
             >
-              <p className="font-mono text-[10px] font-semibold uppercase text-slate-500">
+              <p className="font-mono text-[10px] font-semibold text-slate-500">
                 {statusLabels[status]}
               </p>
               <p className="mt-2 font-mono text-2xl text-white">
@@ -488,7 +486,7 @@ export function AdminView({
             <div className="grid h-full min-h-[620px] place-items-center p-8">
               <div className="max-w-md border border-white/10 bg-white/[0.025] p-6 text-center">
                 <ShieldCheck className="mx-auto size-8 text-[#5f95c8]" />
-                <h2 className="mt-4 font-heading text-xl font-semibold uppercase text-white">
+                <h2 className="mt-4 font-heading text-xl font-semibold text-white">
                   No review item selected
                 </h2>
               </div>

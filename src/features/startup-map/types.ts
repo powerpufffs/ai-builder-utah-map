@@ -1,7 +1,10 @@
+import type { CuratedResource } from "./resource-taxonomy";
+
 export type MapProviderKind = "maplibre" | "mapbox";
 
 export type StartupMapView =
   | "map"
+  | "feed"
   | "timeline"
   | "graph"
   | "profiles"
@@ -40,12 +43,25 @@ export type StartupProfileCompleteness = {
   totalWeight: number;
 };
 
+export type StartupMapPicture = {
+  altText: string | null;
+  byteSize: number;
+  caption: string | null;
+  contentType: string;
+  id: string;
+  imageUrl: string;
+  sortOrder: number;
+  uploadedAt: string;
+  verificationStatus: string;
+};
+
 export type StartupMapCompany = {
   id: string;
   slug: string;
   name: string;
   description: string | null;
   logoUrl: string | null;
+  pictures: StartupMapPicture[];
   websiteUrl: string | null;
   linkedinUrl: string | null;
   yearFounded: number | null;
@@ -56,6 +72,12 @@ export type StartupMapCompany = {
   employeeCountMax: number | null;
   fundingTotalUsd: number | null;
   lifecycleStatus: string;
+  fundraisingDesiredRound: string | null;
+  fundraisingExpiresAt: string | null;
+  fundraisingStatus: string;
+  fundraisingUpdatedAt: string | null;
+  fundraisingUrl: string | null;
+  hiringPageUrl: string | null;
   hiringStatus: string;
   hiringVerifiedAt: string | null;
   hiringExpiresAt: string | null;
@@ -150,6 +172,7 @@ export type StartupTimelineCoverage = {
 
 export type StartupMapResponse = {
   companies: StartupMapCompany[];
+  resources: CuratedResource[];
   facets: {
     counties: StartupMapFacet[];
     founded: StartupMapFacet[];

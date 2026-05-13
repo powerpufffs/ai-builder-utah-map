@@ -6,15 +6,18 @@ import {
   Building2,
   BriefcaseBusiness,
   Camera,
-  CheckCircle2,
+  DollarSign,
   ExternalLink,
+  ImagePlus,
   Link2,
   Newspaper,
   MapPin,
   ShieldCheck,
   X,
 } from "lucide-react";
-import { memo } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import Image from "next/image";
+import { memo, useRef, useState } from "react";
 import {
   buildTimelineItems,
   DetailStat,
@@ -97,6 +100,14 @@ function buildCompactDossierFacts(
   ];
 }
 
+function responseErrorMessage(value: unknown) {
+  if (typeof value !== "object" || value === null || !("error" in value)) {
+    return null;
+  }
+
+  return typeof value.error === "string" ? value.error : null;
+}
+
 function ProfilePanelComponent({
   attentionKey = 0,
   className,
@@ -110,6 +121,10 @@ function ProfilePanelComponent({
   submissionFormReady = true,
   timelineEvents = [],
 }: ProfilePanelProps) {
+  const queryClient = useQueryClient();
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const [isUploadingPhotos, setIsUploadingPhotos] = useState(false);
+  const [photoUploadError, setPhotoUploadError] = useState<string | null>(null);
   const selectedCompany = company ?? fallbackCompany;
   const intakeDisabled = !submissionFormReady;
   const isVerified =
@@ -136,6 +151,49 @@ function ProfilePanelComponent({
     : [];
   const compactDossierFacts =
     compact && selectedCompany ? buildCompactDossierFacts(selectedCompany) : [];
+  const galleryPictures = selectedCompany?.pictures ?? [];
+
+  async function uploadPhotos(files: File[]) {
+    if (!selectedCompany || files.length === 0) {
+      return;
+    }
+
+    setIsUploadingPhotos(true);
+    setPhotoUploadError(null);
+
+    const formData = new FormData();
+
+    for (const file of files) {
+      formData.append("photos", file);
+    }
+
+    formData.set("altText", `${selectedCompany.name} company photo`);
+
+    try {
+      const response = await fetch(
+        `/api/map/companies/${selectedCompany.id}/pictures`,
+        {
+          body: formData,
+          method: "POST",
+        },
+      );
+      const body: unknown = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        throw new Error(
+          responseErrorMessage(body) ?? `Upload failed with ${response.status}`,
+        );
+      }
+
+      await queryClient.invalidateQueries({ queryKey: ["startup-map"] });
+    } catch (error) {
+      setPhotoUploadError(
+        error instanceof Error ? error.message : "Photo upload failed.",
+      );
+    } finally {
+      setIsUploadingPhotos(false);
+    }
+  }
 
   return (
     <aside
@@ -179,6 +237,7 @@ function ProfilePanelComponent({
             >
               <ProfileLogo
                 compact={compact}
+                company={selectedCompany}
                 logoUrl={selectedCompany.logoUrl}
                 name={selectedCompany.name}
               />
@@ -195,7 +254,9 @@ function ProfilePanelComponent({
                     {selectedCompany.name}
                   </h1>
                   {isVerified ? (
-                    <CheckCircle2 className="size-5 shrink-0 fill-[#5f95c8] text-[#050b12]" />
+                    <span className="startup-meta shrink-0 text-[var(--app-muted)]">
+                      Verified
+                    </span>
                   ) : null}
                 </div>
 
@@ -280,7 +341,7 @@ function ProfilePanelComponent({
                       </p>
                       <p
                         className={cn(
-                          "startup-section-title mt-0.5 truncate uppercase",
+                          "startup-section-title mt-0.5 truncate",
                           fact.tone === "muted"
                             ? "text-slate-500"
                             : "text-slate-100",
@@ -365,12 +426,24 @@ function ProfilePanelComponent({
             ) : null}
 
             {!compact ? (
-              <div className="grid grid-cols-2 border-b border-white/10 bg-[#050b12]/45 max-sm:grid-cols-1">
+              <div className="grid grid-cols-3 border-b border-white/10 bg-[#050b12]/45 max-sm:grid-cols-1">
                 <div className="border-r border-white/10 px-3.5 py-3 max-sm:border-b max-sm:border-r-0">
                   <p className="startup-label text-slate-500">Hiring now</p>
-                  <div className="mt-1.5 inline-flex min-w-24 border border-[#5f95c8]/30 bg-[#5f95c8]/10 px-2.5 py-1">
-                    <span className="startup-metric-value text-[#5f95c8]">
+                  <div className="mt-1.5 inline-flex min-w-24 border border-[#8bd17c]/30 bg-[#8bd17c]/10 px-2.5 py-1">
+                    <span className="startup-metric-value text-[#8bd17c]">
                       {hiringLabel(selectedCompany.hiringStatus)}
+                    </span>
+                  </div>
+                </div>
+                <div className="border-r border-white/10 px-3.5 py-3 max-sm:border-b max-sm:border-r-0">
+                  <p className="startup-label text-slate-500">Raising</p>
+                  <div className="mt-1.5 inline-flex min-w-24 border border-[#f2c96d]/35 bg-[#f2c96d]/10 px-2.5 py-1">
+                    <span className="startup-metric-value text-[#f2c96d]">
+                      {selectedCompany.fundraisingStatus === "raising"
+                        ? (selectedCompany.fundraisingDesiredRound ?? "Yes")
+                        : selectedCompany.fundraisingStatus === "not_raising"
+                          ? "No"
+                          : "Unknown"}
                     </span>
                   </div>
                 </div>
@@ -379,7 +452,10 @@ function ProfilePanelComponent({
                   <p className="startup-metric-value mt-1.5 inline-flex items-center gap-1.5 text-slate-100">
                     {formatProfileDate(selectedCompany.lastConfirmedAt)}
                     {hasRecentConfirmation ? (
-                      <CheckCircle2 className="size-4 text-[#5f95c8]" />
+                      <span
+                        aria-label="recently confirmed"
+                        className="size-1.5 rounded-full bg-[var(--app-muted)]"
+                      />
                     ) : null}
                   </p>
                 </div>
@@ -409,13 +485,37 @@ function ProfilePanelComponent({
                 <Link2 className="size-4" />
               </ProfileLink>
             </div>
+            {!compact ? (
+              <div className="grid grid-cols-2 border-b border-white/10">
+                <ProfileLink
+                  href={
+                    selectedCompany.hiringStatus === "hiring"
+                      ? selectedCompany.hiringPageUrl
+                      : null
+                  }
+                  label="Jobs"
+                >
+                  <Newspaper className="size-4" />
+                </ProfileLink>
+                <ProfileLink
+                  href={
+                    selectedCompany.fundraisingStatus === "raising"
+                      ? selectedCompany.fundraisingUrl
+                      : null
+                  }
+                  label="Raise"
+                >
+                  <DollarSign className="size-4" />
+                </ProfileLink>
+              </div>
+            ) : null}
             {compact ? (
               <div className="grid grid-cols-2 gap-2 px-3 pb-3">
                 <ProfileLink
                   compact
                   href={
                     selectedCompany.hiringStatus === "hiring"
-                      ? selectedCompany.websiteUrl
+                      ? selectedCompany.hiringPageUrl
                       : null
                   }
                   label="Jobs"
@@ -424,10 +524,14 @@ function ProfilePanelComponent({
                 </ProfileLink>
                 <ProfileLink
                   compact
-                  href={selectedCompany.logoUrl}
-                  label="Photos"
+                  href={
+                    selectedCompany.fundraisingStatus === "raising"
+                      ? selectedCompany.fundraisingUrl
+                      : null
+                  }
+                  label="Raise"
                 >
-                  <Camera className="size-4" />
+                  <DollarSign className="size-4" />
                 </ProfileLink>
               </div>
             ) : null}
@@ -501,6 +605,86 @@ function ProfilePanelComponent({
             </section>
 
             <section className="border-t border-white/10 pt-4">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="startup-label text-slate-500">Photos</p>
+                  <p className="startup-kicker mt-1 text-[#8ecbff]">
+                    {galleryPictures.length} uploaded
+                  </p>
+                </div>
+                <input
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  className="hidden"
+                  multiple
+                  ref={photoInputRef}
+                  type="file"
+                  onChange={(event) => {
+                    const input = event.currentTarget;
+                    const files = Array.from(input.files ?? []);
+
+                    input.value = "";
+                    void uploadPhotos(files);
+                  }}
+                />
+                <button
+                  className={cn(
+                    "startup-action-label inline-flex h-9 shrink-0 items-center justify-center gap-2 border border-[#5f95c8]/60 px-3 text-[#5f95c8] transition hover:bg-[#5f95c8]/10",
+                    isUploadingPhotos &&
+                      "cursor-wait opacity-60 hover:bg-transparent",
+                  )}
+                  disabled={isUploadingPhotos}
+                  type="button"
+                  onClick={() => photoInputRef.current?.click()}
+                >
+                  <ImagePlus className="size-4" />
+                  {isUploadingPhotos ? "Uploading" : "Upload"}
+                </button>
+              </div>
+              {galleryPictures.length > 0 ? (
+                <div className="mt-3 grid grid-cols-3 gap-2">
+                  {galleryPictures.map((picture) => (
+                    <a
+                      className="group relative aspect-square overflow-hidden border border-white/10 bg-white/[0.035]"
+                      href={picture.imageUrl}
+                      key={picture.id}
+                      rel="noreferrer"
+                      target="_blank"
+                    >
+                      <Image
+                        alt={picture.altText ?? `${selectedCompany.name} photo`}
+                        className="size-full object-cover transition duration-200 group-hover:scale-105"
+                        fill
+                        loading="lazy"
+                        sizes="(max-width: 768px) 30vw, 140px"
+                        src={picture.imageUrl}
+                        unoptimized
+                      />
+                      {picture.caption ? (
+                        <span className="startup-body-compact absolute inset-x-0 bottom-0 line-clamp-2 bg-black/65 px-2 py-1.5 text-slate-200">
+                          {picture.caption}
+                        </span>
+                      ) : null}
+                    </a>
+                  ))}
+                </div>
+              ) : (
+                <div className="mt-3 grid min-h-28 place-items-center border border-white/10 bg-white/[0.025] px-4 text-center">
+                  <div>
+                    <Camera className="mx-auto size-5 text-slate-600" />
+                    <p className="startup-body-compact mt-2 text-slate-500">
+                      No company photos uploaded yet.
+                    </p>
+                  </div>
+                </div>
+              )}
+              {photoUploadError ? (
+                <p className="startup-body-compact mt-2 border border-[#d6687a]/40 bg-[#d6687a]/10 px-3 py-2 text-[#d6687a]">
+                  {photoUploadError}
+                </p>
+              ) : null}
+            </section>
+
+            <section className="border-t border-white/10 pt-4">
               <div className="flex items-center justify-between gap-4">
                 <p className="startup-label text-slate-500">Timeline</p>
                 {timelineEvents.length === 0 ? (
@@ -521,7 +705,7 @@ function ProfilePanelComponent({
             </section>
 
             <section className="border-t border-white/10 pt-4">
-              <p className="startup-label text-slate-500">Evidence</p>
+              <p className="startup-label text-slate-500">Sources</p>
               <div className="mt-3 grid grid-cols-2 gap-2">
                 {evidence.map((item) => (
                   <span
@@ -595,6 +779,50 @@ function ProfilePanelComponent({
           ) : null}
           {!compact ? (
             <>
+              <button
+                className={cn(
+                  "startup-action-label flex h-10 w-full items-center justify-center gap-2 border border-[#8bd17c]/60 px-4 text-[#8bd17c] transition hover:bg-[#8bd17c]/10",
+                  intakeDisabled &&
+                    "cursor-not-allowed border-white/10 text-slate-500 hover:bg-transparent",
+                )}
+                disabled={intakeDisabled}
+                title={
+                  intakeDisabled
+                    ? "Wait until map data finishes loading before submitting."
+                    : undefined
+                }
+                type="button"
+                onClick={() =>
+                  selectedCompany
+                    ? onAddBusiness?.(selectedCompany, "hiring")
+                    : undefined
+                }
+              >
+                <BriefcaseBusiness className="size-4" />
+                Hiring signal
+              </button>
+              <button
+                className={cn(
+                  "startup-action-label flex h-10 w-full items-center justify-center gap-2 border border-[#f2c96d]/65 px-4 text-[#f2c96d] transition hover:bg-[#f2c96d]/10",
+                  intakeDisabled &&
+                    "cursor-not-allowed border-white/10 text-slate-500 hover:bg-transparent",
+                )}
+                disabled={intakeDisabled}
+                title={
+                  intakeDisabled
+                    ? "Wait until map data finishes loading before submitting."
+                    : undefined
+                }
+                type="button"
+                onClick={() =>
+                  selectedCompany
+                    ? onAddBusiness?.(selectedCompany, "fundraising")
+                    : undefined
+                }
+              >
+                <DollarSign className="size-4" />
+                Raising signal
+              </button>
               <button
                 className={cn(
                   "startup-action-label flex h-10 w-full items-center justify-center gap-2 border border-[#8ecbff]/70 px-4 text-[#8ecbff] transition hover:bg-[#8ecbff]/10",

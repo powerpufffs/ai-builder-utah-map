@@ -5,7 +5,10 @@ import { useMemo, useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
-import type { StartupProfileBadgeTone } from "../profile-incentives";
+import {
+  profileSignalRingColor,
+  type StartupProfileBadgeTone,
+} from "../profile-incentives";
 import type { StartupMapCompany, StartupTimelineEvent } from "../types";
 
 type TimelineItem = {
@@ -44,40 +47,38 @@ export function formatTitleCase(value: string) {
 
 export function formatUpper(
   value: string | null | undefined,
-  fallback = "UNKNOWN",
+  fallback = "Unknown",
 ) {
   if (!value) {
     return fallback;
   }
 
-  return formatTitleCase(value).toUpperCase();
+  return formatTitleCase(value);
 }
 
 export function formatProfileDate(value: string | null) {
   if (!value) {
-    return "SEED IMPORT";
+    return "Seed import";
   }
 
-  return profileDateFormatter.format(new Date(value)).toUpperCase();
+  return profileDateFormatter.format(new Date(value));
 }
 
 export function hiringLabel(status: string) {
   if (status === "hiring") {
-    return "YES";
+    return "Yes";
   }
 
   if (status === "not_hiring") {
-    return "NO";
+    return "No";
   }
 
-  return "UNKNOWN";
+  return "Unknown";
 }
 
 function formatEventDate(event: StartupTimelineEvent) {
   if (event.eventDate) {
-    return eventDateFormatter
-      .format(new Date(`${event.eventDate}T12:00:00`))
-      .toUpperCase();
+    return eventDateFormatter.format(new Date(`${event.eventDate}T12:00:00`));
   }
 
   return event.year?.toString() ?? "TBD";
@@ -101,22 +102,22 @@ function formatAmount(amount: number | null) {
 
 function confidenceLabel(score: number) {
   if (score >= 70) {
-    return "HIGH";
+    return "High";
   }
 
   if (score >= 45) {
-    return "MEDIUM";
+    return "Medium";
   }
 
-  return "LOW";
+  return "Low";
 }
 
 function confidenceClass(label: string) {
-  if (label === "HIGH") {
+  if (label === "High") {
     return "text-[#8bd17c]";
   }
 
-  if (label === "MEDIUM") {
+  if (label === "Medium") {
     return "text-[#8ecbff]";
   }
 
@@ -229,15 +230,15 @@ export function buildTimelineItems(
   const fallbackItems: TimelineItem[] = [
     {
       amountLabel: null,
-      confidenceLabel: "LOW",
-      dateLabel: "BUILDER DAY",
+      confidenceLabel: "Low",
+      dateLabel: "Builder Day",
       eventTypeLabel: "Seed",
       id: "seed-profile",
       sourceLabel: "Seed CSV",
       sourcePreviewLabel: "Seed CSV",
       sources: [],
       summary:
-        "Current profile fields are loaded, but dated ecosystem events still need evidence.",
+        "Current profile fields are loaded, but dated ecosystem events still need sources.",
       title: "Seed profile imported",
     },
   ];
@@ -245,7 +246,7 @@ export function buildTimelineItems(
   if (company.yearFounded) {
     fallbackItems.push({
       amountLabel: null,
-      confidenceLabel: "MEDIUM",
+      confidenceLabel: "Medium",
       dateLabel: company.yearFounded.toString(),
       eventTypeLabel: "Founded",
       id: "founded-field",
@@ -260,8 +261,8 @@ export function buildTimelineItems(
   if (company.stage) {
     fallbackItems.push({
       amountLabel: null,
-      confidenceLabel: "LOW",
-      dateLabel: "CURRENT",
+      confidenceLabel: "Low",
+      dateLabel: "Current",
       eventTypeLabel: "Profile",
       id: "stage-field",
       sourceLabel: "Seed CSV",
@@ -275,8 +276,8 @@ export function buildTimelineItems(
   if (company.city) {
     fallbackItems.push({
       amountLabel: null,
-      confidenceLabel: "LOW",
-      dateLabel: "CURRENT",
+      confidenceLabel: "Low",
+      dateLabel: "Current",
       eventTypeLabel: "Location",
       id: "location-field",
       sourceLabel: `${formatTitleCase(company.coordinatePrecision)} coordinate`,
@@ -313,15 +314,17 @@ export function StatusBadge({
   const toneClass =
     tone === "yellow"
       ? "border-[#8ecbff]/45 bg-[#8ecbff]/10 text-[#8ecbff]"
-      : tone === "orange"
-        ? "border-[#a9bed3]/45 bg-[#a9bed3]/10 text-[#a9bed3]"
-        : tone === "green"
-          ? "border-[#8bd17c]/45 bg-[#8bd17c]/10 text-[#8bd17c]"
-          : tone === "blue"
-            ? "border-[#8ecbff]/45 bg-[#8ecbff]/10 text-[#8ecbff]"
-            : tone === "muted"
-              ? "border-white/15 bg-white/[0.035] text-slate-400"
-              : "border-[#5f95c8]/45 bg-[#5f95c8]/10 text-[#5f95c8]";
+      : tone === "gold"
+        ? "border-[#f2c96d]/50 bg-[#f2c96d]/10 text-[#f2c96d]"
+        : tone === "orange"
+          ? "border-[#a9bed3]/45 bg-[#a9bed3]/10 text-[#a9bed3]"
+          : tone === "green"
+            ? "border-[#8bd17c]/45 bg-[#8bd17c]/10 text-[#8bd17c]"
+            : tone === "blue"
+              ? "border-[#8ecbff]/45 bg-[#8ecbff]/10 text-[#8ecbff]"
+              : tone === "muted"
+                ? "border-white/15 bg-white/[0.035] text-slate-400"
+                : "border-[#5f95c8]/45 bg-[#5f95c8]/10 text-[#5f95c8]";
 
   return (
     <span
@@ -338,10 +341,12 @@ export function StatusBadge({
 
 export function ProfileLogo({
   compact = false,
+  company,
   logoUrl,
   name,
 }: {
   compact?: boolean | undefined;
+  company?: StartupMapCompany | null | undefined;
   logoUrl: string | null;
   name: string;
 }) {
@@ -355,6 +360,7 @@ export function ProfileLogo({
     .slice(0, 2)
     .map((part) => part.charAt(0).toUpperCase())
     .join("");
+  const ringColor = company ? profileSignalRingColor(company) : null;
 
   return (
     <div
@@ -362,6 +368,14 @@ export function ProfileLogo({
         "relative grid shrink-0 place-items-center overflow-hidden border border-white/15 bg-[#07131f] p-1 shadow-[0_0_28px_rgba(99,210,198,0.14)]",
         compact ? "size-11" : "size-14",
       )}
+      style={
+        ringColor
+          ? {
+              borderColor: ringColor,
+              boxShadow: `0 0 28px ${ringColor}33`,
+            }
+          : undefined
+      }
     >
       <div
         className={cn(
@@ -507,9 +521,7 @@ export function TimelineRow({
                 {item.sourcePreviewLabel}
               </span>
               {hasSources ? (
-                <span className="startup-meta text-[#5f95c8]">
-                  Open evidence
-                </span>
+                <span className="startup-meta text-[#5f95c8]">Open source</span>
               ) : null}
             </div>
           </summary>

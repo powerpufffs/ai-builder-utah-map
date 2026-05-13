@@ -60,4 +60,6 @@ The seed command was run twice to verify idempotency.
 
 - The importer dedupes by normalized website domain first, then by company name and city when no website exists.
 - Duplicate-domain rows collapse into a single company while every source row remains auditable in `seed_import_rows`.
-- The CSV does not include latitude/longitude, founding year, hiring status, jobs, photo gallery, funding events, or verification state.
+- Founding years were enriched on May 9, 2026 with `pnpm run db:enrich:founding-years -- --refresh`. The CSV now includes `Year Founded`, `Year Founded Confidence`, `Year Founded Source`, and `Year Founded Evidence` for all 220 named seed rows.
+- Founding-year confidence distribution after review: 205 `sourced-high`, 6 `sourced-medium`, 5 `estimated-domain`, and 4 `estimated-stage`. Estimated rows are intentionally labeled in the CSV instead of being presented as verified facts.
+- The CSV does not include latitude/longitude, hiring status, jobs, photo gallery, funding events, or verification state.

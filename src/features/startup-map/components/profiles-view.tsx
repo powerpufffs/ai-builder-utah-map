@@ -3,7 +3,6 @@
 import {
   BriefcaseBusiness,
   Building2,
-  CheckCircle2,
   Gauge,
   ShieldAlert,
   Sparkles,
@@ -100,7 +99,7 @@ function ProfileListItem({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate font-heading text-sm font-semibold uppercase text-white">
+          <p className="truncate font-heading text-sm font-semibold text-white">
             {company.name}
           </p>
           <p className="startup-meta mt-1 truncate text-slate-500">
@@ -109,7 +108,9 @@ function ProfileListItem({
           </p>
         </div>
         {company.profileCompleteness.level === "investor_ready" ? (
-          <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-[#5f95c8]" />
+          <span className="startup-meta mt-0.5 shrink-0 text-slate-400">
+            Ready
+          </span>
         ) : null}
       </div>
 
@@ -233,8 +234,8 @@ export function ProfilesView({
     <div className="h-full min-h-0 overflow-y-auto bg-[#050b12] p-6 max-lg:overflow-visible max-sm:p-4">
       <div className="flex flex-wrap items-start justify-between gap-5">
         <div>
-          <p className="startup-kicker text-[#5f95c8]">PROFILES</p>
-          <h1 className="mt-3 font-heading text-3xl font-semibold uppercase text-white">
+          <p className="startup-kicker text-[#5f95c8]">Profiles</p>
+          <h1 className="mt-3 font-heading text-3xl font-semibold text-white">
             Ecosystem lists
           </h1>
           <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-400">
@@ -245,7 +246,7 @@ export function ProfilesView({
           </p>
         </div>
         <div className="border border-white/10 px-4 py-3 text-right">
-          <p className="startup-kicker text-slate-500">VISIBLE PROFILES</p>
+          <p className="startup-kicker text-slate-500">Visible profiles</p>
           <p className="mt-1 font-mono text-2xl text-[#8ecbff]">
             {data.summary.visibleCompanies.toLocaleString()}
           </p>

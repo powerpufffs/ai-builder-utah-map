@@ -126,7 +126,7 @@ export function ResourcesCompanyFocus({
               <p className="startup-kicker text-[var(--app-gold-text)]">
                 Focused company brief
               </p>
-              <h1 className="mt-3 font-heading text-5xl font-semibold uppercase tracking-tight text-[var(--app-text)] max-md:text-4xl">
+              <h1 className="mt-3 font-heading text-5xl font-semibold tracking-tight text-[var(--app-text)] max-md:text-4xl">
                 {company.name}
               </h1>
               <p className="mt-4 max-w-4xl text-base leading-8 text-[var(--app-text-soft)]">
@@ -160,7 +160,7 @@ export function ResourcesCompanyFocus({
                       style={{ backgroundImage: `url(${company.logoUrl})` }}
                     />
                   ) : (
-                    <span className="font-heading text-2xl font-semibold uppercase">
+                    <span className="font-heading text-2xl font-semibold">
                       {company.name.slice(0, 2)}
                     </span>
                   )}
@@ -169,7 +169,7 @@ export function ResourcesCompanyFocus({
                   <p className="startup-kicker text-[var(--app-subtle)]">
                     Company banner
                   </p>
-                  <p className="mt-1 truncate font-heading text-lg font-semibold uppercase text-[var(--app-text)]">
+                  <p className="mt-1 truncate font-heading text-lg font-semibold text-[var(--app-text)]">
                     {company.name}
                   </p>
                 </div>
@@ -255,7 +255,7 @@ export function ResourcesCompanyFocus({
           <div className="flex items-center gap-3">
             <TrendingUp className="size-5 text-[var(--app-cyan-text)]" />
             <div>
-              <p className="font-heading text-xl font-semibold uppercase text-[var(--app-text)]">
+              <p className="font-heading text-xl font-semibold text-[var(--app-text)]">
                 Timeline and history
               </p>
               <p className="startup-meta mt-1 text-[var(--app-subtle)]">

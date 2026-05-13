@@ -140,6 +140,10 @@ function escapeTooltip(value: string) {
     .replaceAll("'", "&#039;");
 }
 
+function formatCompanyCount(count: number) {
+  return `${count.toLocaleString()} ${count === 1 ? "company" : "companies"}`;
+}
+
 function DeckMapComponent({
   cliffTuning,
   companies,
@@ -496,8 +500,8 @@ function DeckMapComponent({
                 ? {
                     html: isCliffCell(object)
                       ? [
-                          `<strong>${escapeTooltip(object.primaryCompany.city ?? "Utah")} cliff cell</strong>`,
-                          `${object.count.toLocaleString()} companies`,
+                          `<strong>${escapeTooltip(object.primaryCompany.city ?? "Utah")}</strong>`,
+                          formatCompanyCount(object.count),
                           `Height: ${escapeTooltip(formatCliffValue(object.value, heightMetric))}`,
                         ].join("<br/>")
                       : [

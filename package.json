@@ -27,9 +27,11 @@
     "db:studio": "drizzle-kit studio",
     "db:check": "drizzle-kit check",
     "db:enrich:news": "tsx scripts/enrich-news.ts",
+    "db:enrich:founding-years": "tsx scripts/enrich-founding-years.ts",
     "db:enrich:logos": "tsx scripts/enrich-logos.ts",
     "db:promote:events": "tsx scripts/promote-enriched-events.ts",
     "db:seed:map-csv": "tsx scripts/seed-map-csv.ts",
+    "db:seed:resources": "tsx scripts/seed-builder-day-resources.ts",
     "db:enrich:geocodes": "tsx scripts/enrich-geocodes.ts",
     "repo:whitespace": "git diff --check",
     "audit:prod": "pnpm audit --prod",
@@ -48,6 +50,7 @@
     "*.{json,jsonc,css,md,mdx,yml,yaml}": "prettier --write"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1045.0",
     "@base-ui/react": "^1.4.1",
     "@deck.gl/core": "^9.3.2",
     "@deck.gl/layers": "^9.3.2",

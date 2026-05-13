@@ -10,7 +10,7 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-plex-sans);
   --font-mono: var(--font-plex-mono);
-  --font-heading: var(--font-space-grotesk);
+  --font-heading: var(--font-libre-franklin);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -286,7 +286,7 @@
 }
 
 .startup-brand {
-  font-family: var(--font-space-grotesk);
+  font-family: var(--font-libre-franklin);
   font-size: 1rem;
   font-weight: 600;
   letter-spacing: 0;
@@ -294,12 +294,11 @@
 }
 
 .startup-nav-label {
-  font-family: var(--font-space-grotesk);
-  font-size: 0.8125rem;
+  font-family: var(--font-libre-franklin);
+  font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: 0;
-  line-height: 1rem;
-  text-transform: uppercase;
+  line-height: 1.125rem;
 }
 
 .startup-kicker {
@@ -308,7 +307,6 @@
   font-weight: 600;
   letter-spacing: 0;
   line-height: 0.875rem;
-  text-transform: uppercase;
 }
 
 .startup-label {
@@ -317,7 +315,6 @@
   font-weight: 600;
   letter-spacing: 0;
   line-height: 0.9375rem;
-  text-transform: uppercase;
 }
 
 .startup-meta {
@@ -329,7 +326,7 @@
 }
 
 .startup-section-title {
-  font-family: var(--font-space-grotesk);
+  font-family: var(--font-libre-franklin);
   font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: 0;
@@ -337,34 +334,31 @@
 }
 
 .startup-profile-title {
-  font-family: var(--font-space-grotesk);
+  font-family: var(--font-libre-franklin);
   font-size: 1.875rem;
   font-weight: 600;
   letter-spacing: 0;
   line-height: 2.125rem;
-  text-transform: uppercase;
 }
 
 .startup-profile-title-compact {
-  font-family: var(--font-space-grotesk);
+  font-family: var(--font-libre-franklin);
   font-size: 1.375rem;
   font-weight: 600;
   letter-spacing: 0;
   line-height: 1.55rem;
-  text-transform: uppercase;
 }
 
 .startup-metric-value {
-  font-family: var(--font-space-grotesk);
+  font-family: var(--font-libre-franklin);
   font-size: 1.125rem;
   font-weight: 600;
   letter-spacing: 0;
   line-height: 1.375rem;
-  text-transform: uppercase;
 }
 
 .startup-tab-label {
-  font-family: var(--font-space-grotesk);
+  font-family: var(--font-libre-franklin);
   font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: 0;
@@ -377,7 +371,6 @@
   font-weight: 600;
   letter-spacing: 0;
   line-height: 1rem;
-  text-transform: uppercase;
 }
 
 .startup-body {
@@ -581,7 +574,6 @@
   font-size: 0.625rem;
   font-weight: 600;
   line-height: 0.875rem;
-  text-transform: uppercase;
   color: var(--app-subtle);
 }
 
@@ -609,7 +601,6 @@
   font-size: 0.625rem;
   font-weight: 600;
   line-height: 0.875rem;
-  text-transform: uppercase;
   color: var(--app-subtle);
 }
 
@@ -633,7 +624,7 @@
 .startup-command [cmdk-item] p {
   overflow: hidden;
   color: currentColor;
-  font-family: var(--font-space-grotesk);
+  font-family: var(--font-libre-franklin);
   font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.125rem;
@@ -645,7 +636,7 @@
   [cmdk-item]
   span:not(.startup-command-icon):not(.startup-command-shortcut):not(
     .startup-command-company-mark
-  ) {
+  ):not(.startup-command-state) {
   display: block;
   overflow: hidden;
   color: var(--app-subtle);
@@ -656,22 +647,15 @@
 }
 
 .startup-command [cmdk-item][data-selected="true"] {
-  border-color: color-mix(in srgb, var(--app-cyan-border, #5f95c8) 70%, white);
-  background:
-    linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--app-cyan-text) 13%, transparent),
-      transparent 72%
-    ),
-    var(--app-panel-strong);
+  border-color: var(--app-border-strong);
+  background: var(--app-panel-strong);
   color: var(--app-text);
-  transform: translateX(2px);
 }
 
 .startup-command [cmdk-item][data-selected="true"] .startup-command-icon {
-  border-color: var(--app-cyan-border, rgb(95 149 200 / 55%));
-  background: var(--app-cyan-soft, rgb(95 149 200 / 12%));
-  color: var(--app-cyan-text, #5f95c8);
+  border-color: var(--app-border-strong);
+  background: var(--app-panel-strong);
+  color: var(--app-text-soft);
 }
 
 .startup-command-icon,
@@ -687,11 +671,20 @@
 }
 
 .startup-command-company-mark {
-  border-color: color-mix(in srgb, var(--app-gold-text) 44%, transparent);
-  color: #8ecbff;
+  border-color: var(--app-border-strong);
+  color: var(--app-text-soft);
   font-family: var(--font-plex-mono);
   font-size: 0.75rem;
   font-weight: 600;
+}
+
+.startup-command-state {
+  width: 0.375rem;
+  height: 0.375rem;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  background: var(--app-text-soft);
+  opacity: 0.85;
 }
 
 .startup-command-shortcut {
@@ -702,7 +695,6 @@
   font-size: 0.625rem;
   font-weight: 600;
   line-height: 0.875rem;
-  text-transform: uppercase;
   color: var(--app-subtle);
 }
 
@@ -718,7 +710,7 @@
 }
 
 .startup-command-empty p {
-  font-family: var(--font-space-grotesk);
+  font-family: var(--font-libre-franklin);
   font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.125rem;
@@ -741,7 +733,6 @@
   font-size: 0.625rem;
   font-weight: 600;
   line-height: 0.875rem;
-  text-transform: uppercase;
   color: var(--app-subtle);
 }
 

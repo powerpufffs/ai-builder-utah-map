@@ -4,7 +4,6 @@ import { Command } from "cmdk";
 import {
   Building2,
   CalendarClock,
-  Check,
   Clock3,
   Map,
   Sparkles,
@@ -41,6 +40,10 @@ function CommandIcon({ icon: Icon }: { icon: LucideIcon }) {
   );
 }
 
+function SelectedCommandState() {
+  return <span aria-hidden className="startup-command-state" />;
+}
+
 function FacetCommandItem({
   active,
   count,
@@ -69,7 +72,7 @@ function FacetCommandItem({
             : `${count.toLocaleString()} companies`}
         </span>
       </div>
-      {active ? <Check className="size-4" /> : null}
+      {active ? <SelectedCommandState /> : null}
     </Command.Item>
   );
 }

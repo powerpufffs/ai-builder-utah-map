@@ -9,6 +9,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { companies, sourceDocuments } from "./catalog";
+import { ecosystemResources } from "./resources";
 
 export const seedImportBatches = pgTable(
   "seed_import_batches",
@@ -44,6 +45,9 @@ export const seedImportRows = pgTable(
     companyId: uuid("company_id").references(() => companies.id, {
       onDelete: "set null",
     }),
+    resourceId: uuid("resource_id").references(() => ecosystemResources.id, {
+      onDelete: "set null",
+    }),
     rawRow: jsonb("raw_row").$type<Record<string, unknown>>().notNull(),
     normalizedRow: jsonb("normalized_row")
       .$type<Record<string, unknown>>()
@@ -60,5 +64,6 @@ export const seedImportRows = pgTable(
     ),
     index("seed_import_rows_batch_hash_idx").on(table.batchId, table.rowHash),
     index("seed_import_rows_company_idx").on(table.companyId),
+    index("seed_import_rows_resource_idx").on(table.resourceId),
   ],
 );

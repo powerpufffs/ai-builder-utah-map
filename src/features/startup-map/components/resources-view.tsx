@@ -78,8 +78,8 @@ export function ResourcesView({
 }: ResourcesViewProps) {
   const [filtersOpen, setFiltersOpen] = useState(true);
   const ranking = useMemo(
-    () => rankResourceResults(selection, data.companies),
-    [data.companies, selection],
+    () => rankResourceResults(selection, data.companies, data.resources),
+    [data.companies, data.resources, selection],
   );
   const focusedCompany = selectedCompanySlug
     ? (data.companies.find((company) => company.slug === selectedCompanySlug) ??
@@ -108,15 +108,16 @@ export function ResourcesView({
           <div className="max-w-4xl">
             <div className="inline-flex items-center gap-3 border border-[var(--app-cyan-border)] bg-[var(--app-cyan-soft)] px-3 py-2 text-[var(--app-gold-text)]">
               <Search className="size-4" />
-              <span className="startup-kicker">RESOURCES HUD</span>
+              <span className="startup-kicker">Resources</span>
             </div>
-            <h1 className="mt-5 font-heading text-4xl font-semibold uppercase tracking-tight text-[var(--app-text)] max-md:text-3xl">
-              Find what Utah can do next
+            <h1 className="mt-5 font-heading text-4xl font-semibold tracking-tight text-[var(--app-text)] max-md:text-3xl">
+              Find the right Utah resource or company
             </h1>
             <p className="mt-4 max-w-3xl text-sm leading-7 text-[var(--app-muted)]">
-              Founders do not need a library. They need a guide that already
-              understands their situation, then points them to the businesses,
-              peers, and market signals most relevant to their next move.
+              Use the Builder Day resource list alongside the startup map. Tell
+              the system what you need, then get ranked programs, workspaces,
+              funding paths, workforce support, trade help, peer companies, and
+              market signals.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -164,19 +165,19 @@ export function ResourcesView({
               value={formatNumber(ranking.results.length)}
             />
             <Metric
+              icon={Sparkles}
+              label="Resource matches"
+              value={formatNumber(ranking.stats.resourceResultCount)}
+            />
+            <Metric
               icon={Building2}
               label="Company matches"
               value={formatNumber(ranking.stats.companyResultCount)}
             />
             <Metric
-              icon={Sparkles}
-              label="Hiring now"
-              value={formatNumber(ranking.stats.hiringNowCount)}
-            />
-            <Metric
               icon={ShieldCheck}
-              label="Trusted profiles"
-              value={formatNumber(ranking.stats.verifiedOrClaimedCount)}
+              label="Direct contacts"
+              value={formatNumber(ranking.stats.directContactResourceCount)}
             />
           </div>
 
@@ -186,11 +187,12 @@ export function ResourcesView({
                 Ranked recommendations
               </p>
               <p className="startup-meta mt-1 text-[var(--app-subtle)]">
-                Businesses scored with transparent match reasons.
+                Resources and businesses scored with transparent match reasons.
               </p>
             </div>
             <p className="startup-kicker text-[var(--app-gold-text)]">
-              {ranking.stats.companyResultCount} businesses
+              {ranking.stats.resourceResultCount} resources /{" "}
+              {ranking.stats.companyResultCount} companies
             </p>
           </div>
 

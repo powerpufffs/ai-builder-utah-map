@@ -58,7 +58,7 @@ function CoverageBadge({
 
   return (
     <span className={`border px-2 py-1 font-mono text-[10px] ${className}`}>
-      {label.toUpperCase()}
+      {label}
     </span>
   );
 }
@@ -68,7 +68,7 @@ function EmptyFilterState() {
     <div className="grid h-full place-items-center bg-[#050b12] p-8">
       <div className="max-w-xl border border-white/10 bg-white/[0.025] p-6">
         <p className="font-mono text-xs font-semibold text-[#a9bed3]">
-          NO MATCHING PROFILES
+          No matching profiles
         </p>
         <h2 className="mt-4 font-heading text-2xl font-semibold text-white">
           The current filters produce an empty timeline.
@@ -245,7 +245,7 @@ function CompanyTimelineState({
       ) : (
         <div className="mt-5 border border-white/10 bg-[#050b12]/70 p-4">
           <p className="font-mono text-xs font-semibold text-[#a9bed3]">
-            NO DATED EVENTS
+            No dated events
           </p>
           <p className="mt-2 text-sm leading-6 text-slate-400">
             This profile has current seed data, but no sourced founding,
@@ -305,7 +305,7 @@ export function TimelineView({
           <div>
             <div className="flex items-center gap-3">
               <p className="font-mono text-xs font-semibold text-[#5f95c8]">
-                TIMELINE VIEW
+                Timeline view
               </p>
               <CoverageBadge level={coverage.level} />
             </div>
@@ -319,7 +319,7 @@ export function TimelineView({
           </div>
           <div className="hidden border border-white/10 px-4 py-3 text-right lg:block">
             <p className="font-mono text-[10px] text-slate-500">
-              SELECTED YEAR
+              Selected year
             </p>
             <p className="mt-1 font-mono text-2xl text-[#8ecbff]">
               {selectedYear}
@@ -381,7 +381,7 @@ export function TimelineView({
                   Timeline density only counts dated `company_events` and
                   structured `year_founded` profile fields. Current stage,
                   sector, and employee data is shown separately so we do not
-                  confuse present-day coverage with historical evidence.
+                  confuse present-day coverage with historical sources.
                 </p>
               </div>
             </div>

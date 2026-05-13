@@ -13,12 +13,23 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import { useRef, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 import type { StartupMapCompany, StartupMapResponse } from "../types";
 
-export type AddBusinessDialogMode = "add" | "claim" | "edit";
+export type AddBusinessDialogMode =
+  | "add"
+  | "claim"
+  | "edit"
+  | "fundraising"
+  | "hiring";
 
 type AddBusinessDialogProps = {
   facets: StartupMapResponse["facets"];
@@ -69,9 +80,9 @@ const wizardSteps: Array<{
     title: "Company details",
   },
   {
-    description: "Attach evidence and publish with a visible audit trail.",
+    description: "Attach a source and publish with a visible audit trail.",
     id: "proof",
-    label: "Evidence",
+    label: "Source",
     title: "Review and publish",
   },
 ];
@@ -86,6 +97,11 @@ const companyStepFields = [
   "county",
   "yearFounded",
   "employeeBand",
+  "hiringStatus",
+  "hiringPageUrl",
+  "fundraisingStatus",
+  "fundraisingDesiredRound",
+  "fundraisingUrl",
   "description",
 ];
 
@@ -193,27 +209,54 @@ export function AddBusinessDialog({
   const [stepError, setStepError] = useState<string | null>(null);
   const dismissTimersRef = useRef<number[]>([]);
   const catalogReady = facets.sectors.length > 0;
-  const isClaimingExistingProfile = Boolean(initialCompany);
-  const isEditingExistingProfile = mode === "edit" && Boolean(initialCompany);
+  const isSignalMode = mode === "hiring" || mode === "fundraising";
+  const isClaimingExistingProfile = mode === "claim" && Boolean(initialCompany);
+  const isEditingExistingProfile =
+    (mode === "edit" || isSignalMode) && Boolean(initialCompany);
+  const locksIdentityFields = mode === "claim" && Boolean(initialCompany);
+  const submissionIntent =
+    mode === "add" || mode === "claim" ? mode : ("edit" as const);
   const activeStep = wizardSteps[activeStepIndex] ?? wizardSteps[0]!;
   const isFinalStep = activeStepIndex === wizardSteps.length - 1;
 
-  if (!open) {
-    return null;
-  }
-
-  function clearDismissTimers() {
+  const clearDismissTimers = useCallback(function clearDismissTimers() {
     for (const timer of dismissTimersRef.current) {
       window.clearTimeout(timer);
     }
     dismissTimersRef.current = [];
-  }
+  }, []);
 
-  function dismissWithFade() {
-    clearDismissTimers();
-    setIsDismissing(true);
-    const closeTimer = window.setTimeout(onClose, dismissFadeMs);
-    dismissTimersRef.current = [closeTimer];
+  const dismissWithFade = useCallback(
+    function dismissWithFade() {
+      clearDismissTimers();
+      setIsDismissing(true);
+      const closeTimer = window.setTimeout(onClose, dismissFadeMs);
+      dismissTimersRef.current = [closeTimer];
+    },
+    [clearDismissTimers, onClose],
+  );
+
+  useEffect(() => {
+    if (!open) {
+      return undefined;
+    }
+
+    function handleEscapeKey(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        dismissWithFade();
+      }
+    }
+
+    window.addEventListener("keydown", handleEscapeKey);
+
+    return () => {
+      window.removeEventListener("keydown", handleEscapeKey);
+    };
+  }, [dismissWithFade, open]);
+
+  if (!open) {
+    return null;
   }
 
   function scheduleSuccessDismiss() {
@@ -270,7 +313,39 @@ export function AddBusinessDialog({
         return false;
       }
 
-      return validateVisibleFields(form, companyStepFields);
+      if (!validateVisibleFields(form, companyStepFields)) {
+        return false;
+      }
+
+      const hiringStatus = getFormControl(form, "hiringStatus");
+      const hiringPageUrl = getFormControl(form, "hiringPageUrl");
+      const fundraisingStatus = getFormControl(form, "fundraisingStatus");
+      const fundraisingDesiredRound = getFormControl(
+        form,
+        "fundraisingDesiredRound",
+      );
+
+      if (
+        hiringStatus?.value === "hiring" &&
+        hiringPageUrl &&
+        hiringPageUrl.value.trim().length === 0
+      ) {
+        setStepError("Hiring signals need a jobs or careers URL.");
+        reportInvalidField(hiringPageUrl);
+        return false;
+      }
+
+      if (
+        fundraisingStatus?.value === "raising" &&
+        fundraisingDesiredRound &&
+        fundraisingDesiredRound.value.trim().length === 0
+      ) {
+        setStepError("Raising signals need a desired round.");
+        reportInvalidField(fundraisingDesiredRound);
+        return false;
+      }
+
+      return true;
     }
 
     return validateVisibleFields(form, proofStepFields);
@@ -378,6 +453,11 @@ export function AddBusinessDialog({
       evidenceNote: stringValue(formData, "evidenceNote"),
       evidenceUrl: stringValue(formData, "evidenceUrl"),
       existingCompanyId: initialCompany?.id ?? null,
+      fundraisingDesiredRound: stringValue(formData, "fundraisingDesiredRound"),
+      fundraisingStatus: stringValue(formData, "fundraisingStatus"),
+      fundraisingUrl: stringValue(formData, "fundraisingUrl"),
+      hiringPageUrl: stringValue(formData, "hiringPageUrl"),
+      hiringStatus: stringValue(formData, "hiringStatus"),
       legalName: stringValue(formData, "legalName"),
       linkedinUrl: stringValue(formData, "linkedinUrl"),
       sectorSlugs: formData
@@ -389,7 +469,7 @@ export function AddBusinessDialog({
       submittedByName: stringValue(formData, "submittedByName"),
       submitterRelationship: stringValue(formData, "submitterRelationship"),
       submitterTitle: stringValue(formData, "submitterTitle"),
-      submissionIntent: stringValue(formData, "submissionIntent") || mode,
+      submissionIntent: stringValue(formData, "submissionIntent") || "edit",
       verificationMethod: stringValue(formData, "verificationMethod"),
       websiteUrl: stringValue(formData, "websiteUrl"),
       yearFounded: stringValue(formData, "yearFounded"),
@@ -436,16 +516,26 @@ export function AddBusinessDialog({
   const isPublished = submissionState.status === "success";
   const canSubmit =
     !isSubmitting && !isPublished && catalogReady && Boolean(verifiedEmail);
-  const title = isEditingExistingProfile
-    ? "Edit company info"
-    : isClaimingExistingProfile
-      ? "Claim or update this profile"
-      : "Add your business to the map";
-  const publishLabel = isEditingExistingProfile
-    ? "Publish edit"
-    : isClaimingExistingProfile
-      ? "Claim profile"
-      : "Publish";
+  const title =
+    mode === "hiring"
+      ? "Update hiring signal"
+      : mode === "fundraising"
+        ? "Update raising signal"
+        : isEditingExistingProfile
+          ? "Edit company info"
+          : isClaimingExistingProfile
+            ? "Claim or update this profile"
+            : "Add your business to the map";
+  const publishLabel =
+    mode === "hiring"
+      ? "Publish hiring"
+      : mode === "fundraising"
+        ? "Publish raising"
+        : isEditingExistingProfile
+          ? "Publish edit"
+          : isClaimingExistingProfile
+            ? "Claim profile"
+            : "Publish";
   const intentDescription = isEditingExistingProfile
     ? "Verified-email edits update the public profile immediately. Admins can still correct ownership or content."
     : isClaimingExistingProfile
@@ -507,7 +597,10 @@ export function AddBusinessDialog({
               <div className="grid grid-cols-3 gap-2 md:grid-cols-1 md:gap-3">
                 {wizardSteps.map((step, index) => {
                   const isActive = step.id === activeStep.id;
-                  const isComplete = index < activeStepIndex;
+                  const isComplete =
+                    (step.id === "account" && Boolean(verifiedEmail)) ||
+                    (step.id === "proof" && isPublished) ||
+                    (step.id !== "account" && index < activeStepIndex);
                   const canSelect =
                     index <= furthestStepIndex ||
                     (Boolean(verifiedEmail) && index === 1);
@@ -533,14 +626,19 @@ export function AddBusinessDialog({
                       <span
                         className={cn(
                           "startup-kicker flex items-center justify-between gap-2",
-                          isActive || isComplete
-                            ? "text-[#8ecbff]"
-                            : "text-slate-600",
+                          isComplete
+                            ? "text-[#8bd17c]"
+                            : isActive
+                              ? "text-[#8ecbff]"
+                              : "text-slate-600",
                         )}
                       >
                         <span>0{index + 1}</span>
                         {isComplete ? (
-                          <CheckCircle2 className="size-4" />
+                          <CheckCircle2
+                            aria-label={`${step.label} complete`}
+                            className="size-4"
+                          />
                         ) : null}
                       </span>
                       <span className="startup-action-label mt-2 block text-slate-200">
@@ -580,107 +678,80 @@ export function AddBusinessDialog({
               ) : null}
 
               <section hidden={activeStep.id !== "account"}>
-                <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
-                  <div>
-                    <p className="startup-kicker text-[#5f95c8]">
-                      Step 01 / Account
-                    </p>
-                    <h3 className="mt-3 font-heading text-2xl font-semibold uppercase text-white">
-                      Verify before editing the public map
-                    </h3>
-                    <p className="startup-body mt-3 text-slate-300">
-                      Use a work email so the map can show a clear claim or
-                      update trail. Signed-in users can skip this step.
-                    </p>
+                <div className="max-w-3xl">
+                  <p className="startup-kicker text-[#5f95c8]">
+                    Step 01 / Account
+                  </p>
+                  <h3 className="mt-3 font-heading text-2xl font-semibold text-white">
+                    Verify before editing the public map
+                  </h3>
+                  <p className="startup-body mt-3 text-slate-300">
+                    Use a work email so the map can show a clear claim or update
+                    trail. Signed-in users can skip this step.
+                  </p>
 
-                    <label className="mt-6 block">
-                      <span className="startup-label text-slate-500">
-                        Work email *
-                      </span>
-                      <input
-                        autoComplete="email"
-                        className={inputClassName}
-                        name="submittedByEmail"
-                        placeholder="ada@example.com"
-                        readOnly={Boolean(verifiedEmail)}
-                        required
-                        type="email"
-                        value={verifiedEmail || emailValue}
-                        onChange={(event) => {
-                          setEmailValue(event.target.value);
-                          setSignInState({ status: "idle" });
-                          setStepError(null);
-                        }}
-                      />
-                    </label>
+                  <label className="mt-6 block">
+                    <span className="startup-label text-slate-500">
+                      Work email *
+                    </span>
+                    <input
+                      autoComplete="email"
+                      className={inputClassName}
+                      name="submittedByEmail"
+                      placeholder="ada@example.com"
+                      readOnly={Boolean(verifiedEmail)}
+                      required
+                      type="email"
+                      value={verifiedEmail || emailValue}
+                      onChange={(event) => {
+                        setEmailValue(event.target.value);
+                        setSignInState({ status: "idle" });
+                        setStepError(null);
+                      }}
+                    />
+                  </label>
 
-                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                      <button
-                        className="startup-action-label inline-flex h-12 items-center justify-center gap-2 border border-[#8ecbff]/60 px-3 text-[#8ecbff] transition hover:bg-[#8ecbff]/10 disabled:opacity-60"
-                        disabled={
-                          Boolean(verifiedEmail) ||
-                          signInState.status === "sending"
-                        }
-                        type="button"
-                        onClick={() => void handleSendMagicLink()}
-                      >
-                        <Mail className="size-4" />
-                        {verifiedEmail
-                          ? "Email verified"
-                          : signInState.status === "sending"
-                            ? "Sending"
-                            : "Send sign-in link"}
-                      </button>
-                      {verifiedEmail ? (
-                        <button
-                          className="startup-action-label inline-flex h-12 items-center justify-center gap-2 bg-[#8ecbff] px-3 text-[#050b12] transition hover:bg-[#b9e1ff]"
-                          type="button"
-                          onClick={() => goToStep(1)}
-                        >
-                          Skip to profile
-                          <ArrowRight className="size-4" />
-                        </button>
-                      ) : null}
-                    </div>
-
-                    {signInState.status === "sent" ? (
-                      <div className="startup-body-compact mt-4 border border-[#8ecbff]/40 bg-[#8ecbff]/10 px-3 py-2 text-[#8ecbff]">
-                        Sign-in link sent to {signInState.email}. In local
-                        development, the link is also printed in the Next.js
-                        server logs.
-                      </div>
-                    ) : null}
-                    {signInState.status === "error" ? (
-                      <div className="startup-body-compact mt-4 border border-[#d6687a]/40 bg-[#d6687a]/10 px-3 py-2 text-[#d6687a]">
-                        {signInState.message}
-                      </div>
-                    ) : null}
-                  </div>
-
-                  <div className="border border-[#5f95c8]/30 bg-[#5f95c8]/10 p-4">
-                    <div className="flex items-center gap-3">
-                      <ShieldCheck className="size-5 text-[#8ecbff]" />
-                      <div>
-                        <p className="startup-label text-slate-400">
-                          Account status
-                        </p>
-                        <p className="startup-kicker mt-1 text-[#8ecbff]">
-                          {verifiedEmail ? "SIGNED IN" : "MAGIC LINK REQUIRED"}
-                        </p>
-                      </div>
-                    </div>
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    <button
+                      className="startup-action-label inline-flex h-12 items-center justify-center gap-2 border border-[#8ecbff]/60 px-3 text-[#8ecbff] transition hover:bg-[#8ecbff]/10 disabled:opacity-60"
+                      disabled={
+                        Boolean(verifiedEmail) ||
+                        signInState.status === "sending"
+                      }
+                      type="button"
+                      onClick={() => void handleSendMagicLink()}
+                    >
+                      <Mail className="size-4" />
+                      {verifiedEmail
+                        ? "Email verified"
+                        : signInState.status === "sending"
+                          ? "Sending"
+                          : "Send sign-in link"}
+                    </button>
                     {verifiedEmail ? (
-                      <span className="startup-kicker mt-4 inline-flex items-center gap-2 border border-[#8bd17c]/40 bg-[#8bd17c]/10 px-3 py-1.5 text-[#8bd17c]">
-                        <CheckCircle2 className="size-4" />
-                        {verifiedEmail}
-                      </span>
-                    ) : (
-                      <p className="startup-body-compact mt-4 text-slate-300">
-                        The next step unlocks after the email session is
-                        verified.
-                      </p>
-                    )}
+                      <button
+                        className="startup-action-label inline-flex h-12 items-center justify-center gap-2 bg-[#8ecbff] px-3 text-[#050b12] transition hover:bg-[#b9e1ff]"
+                        type="button"
+                        onClick={() => goToStep(1)}
+                      >
+                        Skip to profile
+                        <ArrowRight className="size-4" />
+                      </button>
+                    ) : null}
                   </div>
+
+                  {signInState.status === "sent" ? (
+                    <div className="startup-body-compact mt-4 border border-[#8ecbff]/40 bg-[#8ecbff]/10 px-3 py-2 text-[#8ecbff]">
+                      Sign-in link sent to {signInState.email}. In local
+                      development, the link is also printed in the Next.js
+                      server logs.
+                    </div>
+                  ) : null}
+                  {signInState.status === "error" ? (
+                    <div className="startup-body-compact mt-4 border border-[#d6687a]/40 bg-[#d6687a]/10 px-3 py-2 text-[#d6687a]">
+                      {signInState.message}
+                    </div>
+                  ) : null}
                 </div>
               </section>
 
@@ -691,10 +762,16 @@ export function AddBusinessDialog({
                       Company name *
                     </span>
                     <input
-                      className={inputClassName}
+                      className={cn(
+                        inputClassName,
+                        locksIdentityFields
+                          ? "cursor-not-allowed bg-white/[0.025] text-slate-500 focus:border-white/10"
+                          : "",
+                      )}
                       maxLength={160}
                       name="companyName"
                       placeholder="Example Robotics"
+                      readOnly={locksIdentityFields}
                       required
                       defaultValue={initialCompany?.name ?? ""}
                     />
@@ -705,10 +782,16 @@ export function AddBusinessDialog({
                       Legal name
                     </span>
                     <input
-                      className={inputClassName}
+                      className={cn(
+                        inputClassName,
+                        locksIdentityFields
+                          ? "cursor-not-allowed bg-white/[0.025] text-slate-500 focus:border-white/10"
+                          : "",
+                      )}
                       maxLength={180}
                       name="legalName"
                       placeholder="Example Robotics, Inc."
+                      readOnly={locksIdentityFields}
                     />
                   </label>
 
@@ -844,6 +927,92 @@ export function AddBusinessDialog({
                     </select>
                   </label>
 
+                  <div className="border border-[#8bd17c]/30 bg-[#8bd17c]/10 p-4 md:col-span-2">
+                    <p className="startup-kicker text-[#8bd17c]">
+                      Hiring flair
+                    </p>
+                    <div className="mt-4 grid gap-4 md:grid-cols-2">
+                      <label>
+                        <span className="startup-label text-slate-500">
+                          Hiring status
+                        </span>
+                        <select
+                          className={selectClassName}
+                          name="hiringStatus"
+                          defaultValue={
+                            initialCompany?.hiringStatus ?? "unknown"
+                          }
+                        >
+                          <option value="unknown">Unknown</option>
+                          <option value="hiring">Hiring</option>
+                          <option value="not_hiring">Not hiring</option>
+                        </select>
+                      </label>
+                      <label>
+                        <span className="startup-label text-slate-500">
+                          Jobs or careers URL
+                        </span>
+                        <input
+                          className={inputClassName}
+                          name="hiringPageUrl"
+                          placeholder="example.com/careers"
+                          type="text"
+                          defaultValue={initialCompany?.hiringPageUrl ?? ""}
+                        />
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="border border-[#f2c96d]/35 bg-[#f2c96d]/10 p-4 md:col-span-2">
+                    <p className="startup-kicker text-[#f2c96d]">
+                      Raising flair
+                    </p>
+                    <div className="mt-4 grid gap-4 md:grid-cols-3">
+                      <label>
+                        <span className="startup-label text-slate-500">
+                          Fundraising status
+                        </span>
+                        <select
+                          className={selectClassName}
+                          name="fundraisingStatus"
+                          defaultValue={
+                            initialCompany?.fundraisingStatus ?? "unknown"
+                          }
+                        >
+                          <option value="unknown">Unknown</option>
+                          <option value="raising">Raising</option>
+                          <option value="not_raising">Not raising</option>
+                        </select>
+                      </label>
+                      <label>
+                        <span className="startup-label text-slate-500">
+                          Desired round
+                        </span>
+                        <input
+                          className={inputClassName}
+                          maxLength={80}
+                          name="fundraisingDesiredRound"
+                          placeholder="Seed, Series A, growth"
+                          defaultValue={
+                            initialCompany?.fundraisingDesiredRound ?? ""
+                          }
+                        />
+                      </label>
+                      <label>
+                        <span className="startup-label text-slate-500">
+                          Fundraising URL
+                        </span>
+                        <input
+                          className={inputClassName}
+                          name="fundraisingUrl"
+                          placeholder="deck, memo, or contact page"
+                          type="text"
+                          defaultValue={initialCompany?.fundraisingUrl ?? ""}
+                        />
+                      </label>
+                    </div>
+                  </div>
+
                   <label className="md:col-span-2">
                     <span className="startup-label text-slate-500">
                       Description *
@@ -872,8 +1041,8 @@ export function AddBusinessDialog({
                           </p>
                           <p className="startup-kicker mt-1 text-[#8ecbff]">
                             {verifiedEmail
-                              ? "SIGNED IN"
-                              : "MAGIC LINK REQUIRED"}
+                              ? "Signed in"
+                              : "Magic link required"}
                           </p>
                         </div>
                       </div>
@@ -940,16 +1109,14 @@ export function AddBusinessDialog({
                         Verified sign-in email
                       </option>
                       <option value="domain_email">Company-domain email</option>
-                      <option value="public_evidence">
-                        Public evidence URL
-                      </option>
+                      <option value="public_evidence">Public source URL</option>
                       <option value="linkedin">LinkedIn/company profile</option>
                     </select>
                   </label>
 
                   <label>
                     <span className="startup-label text-slate-500">
-                      Evidence URL
+                      Source URL
                     </span>
                     <input
                       className={inputClassName}
@@ -969,7 +1136,7 @@ export function AddBusinessDialog({
                       name="evidenceNote"
                       placeholder={
                         isEditingExistingProfile
-                          ? "Note what changed and add public evidence where helpful."
+                          ? "Note what changed and add a public source where helpful."
                           : isClaimingExistingProfile
                             ? "Note how you are connected to this profile."
                             : "Add context for the public record."
@@ -997,7 +1164,11 @@ export function AddBusinessDialog({
                 value={initialCompany?.id ?? ""}
               />
               <input name="state" type="hidden" value="UT" />
-              <input name="submissionIntent" type="hidden" value={mode} />
+              <input
+                name="submissionIntent"
+                type="hidden"
+                value={submissionIntent}
+              />
 
               {submissionState.status === "success" ? (
                 <div className="startup-meta mt-5 border border-[#5f95c8]/40 bg-[#5f95c8]/10 px-4 py-3 text-[#5f95c8]">
@@ -1071,7 +1242,7 @@ export function AddBusinessDialog({
                   <CheckCircle2 className="size-10" />
                 </div>
                 <p className="startup-kicker mt-5 text-[#8bd17c]">Published</p>
-                <h3 className="mt-3 font-heading text-3xl font-semibold uppercase text-white">
+                <h3 className="mt-3 font-heading text-3xl font-semibold text-white">
                   Submission received
                 </h3>
                 <p className="startup-body mt-3 text-slate-300">

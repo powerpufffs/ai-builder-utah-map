@@ -28,6 +28,16 @@ import {
   radiusForCompany,
 } from "./deck-map-layer-style";
 import {
+  companySignalBadgeBackgroundColor,
+  companySignalBadgeBorderColor,
+  companySignalBadgeText,
+  companySignalBadgeTextColor,
+  companySignalHaloColor,
+  companySignalKind,
+  companySignalStrokeColor,
+  companySignalStrokeWidthBoost,
+} from "./deck-map-signal-style";
+import {
   buildFlatLogoIconLayer,
   buildFlatLogoOverlayLayer,
   buildPerspectiveLogoIconLayer,
@@ -93,6 +103,9 @@ export function buildDeckMapLayers({
   const companiesWithLogos = companies.filter(companyHasLogo);
   const companiesWithoutLogos = companies.filter(
     (company) => !companyHasLogo(company),
+  );
+  const signalCompanies = companies.filter((company) =>
+    companySignalKind(company),
   );
   const cliffLineColor: [number, number, number, number] =
     mapMode === "light"
@@ -203,6 +216,65 @@ export function buildDeckMapLayers({
       )
     : [];
   const pointLayerData = isExtruded && !isFlat ? [] : companies;
+  const flatSignalHaloLayer = new ScatterplotLayer<StartupMapCompany>({
+    id: "startup-company-flat-signal-halos",
+    billboard: true,
+    data: isFlat ? signalCompanies : [],
+    filled: true,
+    getFillColor: (company) =>
+      withFocusAlpha(
+        companySignalHaloColor(company, mapMode) ?? [0, 0, 0, 0],
+        focusAlphaForCompany(
+          company,
+          selectedSlug,
+          focusedCompanySlugs,
+          mapMode,
+        ),
+      ),
+    getLineColor: (company) =>
+      withFocusAlpha(
+        companySignalStrokeColor(company, mapMode) ?? [0, 0, 0, 0],
+        focusAlphaForCompany(
+          company,
+          selectedSlug,
+          focusedCompanySlugs,
+          mapMode,
+        ),
+      ),
+    getLineWidth: (company) =>
+      (company.slug === selectedSlug ? 3.2 : 2.4) * markerScale,
+    getPosition: (company) => [company.longitude, company.latitude, 8],
+    getRadius: (company) =>
+      clampNumber(
+        flatMetricRadiusForCompany(
+          company,
+          heightMetric,
+          normalizedHeightScale,
+          selectedSlug,
+        ) *
+          flatSpringScale *
+          markerScale +
+          (company.slug === selectedSlug ? 13 : 10) * markerScale,
+        17 * markerScale,
+        44 * markerScale,
+      ),
+    lineWidthUnits: "pixels",
+    pickable: false,
+    radiusUnits: "pixels",
+    stroked: true,
+    updateTriggers: {
+      getFillColor: [focusedCompanySlugs, mapMode, selectedSlug],
+      getLineColor: [focusedCompanySlugs, mapMode, selectedSlug],
+      getLineWidth: [markerScale, selectedSlug],
+      getRadius: [
+        flatSpringScale,
+        heightMetric,
+        markerScale,
+        normalizedHeightScale,
+        selectedSlug,
+      ],
+    },
+  });
   const pointLayer = new ScatterplotLayer<StartupMapCompany>({
     id: isExtruded ? "startup-company-ground-points" : "startup-companies",
     data: pointLayerData,
@@ -221,7 +293,8 @@ export function buildDeckMapLayers({
       ),
     getLineColor: (company) =>
       withFocusAlpha(
-        mapMode === "light" ? [9, 22, 36, 145] : [132, 205, 255, 205],
+        companySignalStrokeColor(company, mapMode) ??
+          (mapMode === "light" ? [9, 22, 36, 145] : [132, 205, 255, 205]),
         focusAlphaForCompany(
           company,
           selectedSlug,
@@ -230,13 +303,13 @@ export function buildDeckMapLayers({
         ),
       ),
     getLineWidth: (company) =>
-      isFlat
+      (isFlat
         ? company.slug === selectedSlug
           ? 1.8
           : 1.15
         : company.slug === selectedSlug
           ? 2
-          : 0.6,
+          : 0.6) * companySignalStrokeWidthBoost(company),
     getPosition: (company) => [company.longitude, company.latitude],
     getRadius: (company) =>
       isFlat
@@ -280,6 +353,90 @@ export function buildDeckMapLayers({
       if (info.object) {
         onSelectCompany(info.object);
       }
+    },
+  });
+  const flatSignalChipLayer = new TextLayer<StartupMapCompany>({
+    id: "startup-company-flat-signal-chips",
+    background: true,
+    backgroundBorderRadius: 7,
+    backgroundPadding: [6, 3],
+    billboard: true,
+    characterSet: "auto",
+    data: isFlat ? signalCompanies : [],
+    fontFamily:
+      "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif",
+    fontSettings: { sdf: true },
+    fontWeight: 900,
+    getAlignmentBaseline: "center",
+    getBackgroundColor: (company) =>
+      withFocusAlpha(
+        companySignalBadgeBackgroundColor(company, mapMode),
+        focusAlphaForCompany(
+          company,
+          selectedSlug,
+          focusedCompanySlugs,
+          mapMode,
+        ),
+      ),
+    getBorderColor: (company) =>
+      withFocusAlpha(
+        companySignalBadgeBorderColor(company, mapMode),
+        focusAlphaForCompany(
+          company,
+          selectedSlug,
+          focusedCompanySlugs,
+          mapMode,
+        ),
+      ),
+    getBorderWidth: () => (mapMode === "light" ? 1.25 : 1),
+    getColor: companySignalBadgeTextColor,
+    getPixelOffset: (company) => {
+      const markerRadius =
+        flatMetricRadiusForCompany(
+          company,
+          heightMetric,
+          normalizedHeightScale,
+          selectedSlug,
+        ) *
+        flatSpringScale *
+        markerScale;
+
+      return [
+        0,
+        -clampNumber(
+          markerRadius +
+            (company.slug === selectedSlug ? 19 : 16) * markerScale,
+          20 * markerScale,
+          42 * markerScale,
+        ),
+      ];
+    },
+    getPosition: (company) => [company.longitude, company.latitude, 60],
+    getSize: (company) =>
+      clampNumber(
+        (companySignalBadgeText(company).length > 6 ? 8.2 : 9.4) * markerScale,
+        8,
+        12.5 * markerScale,
+      ),
+    getText: companySignalBadgeText,
+    getTextAnchor: "middle",
+    outlineColor: mapMode === "light" ? [255, 255, 255, 80] : [0, 0, 0, 120],
+    outlineWidth: 0.03,
+    pickable: false,
+    sizeUnits: "pixels",
+    updateTriggers: {
+      getBackgroundColor: [focusedCompanySlugs, mapMode, selectedSlug],
+      getBorderColor: [focusedCompanySlugs, mapMode, selectedSlug],
+      getBorderWidth: [mapMode],
+      getPixelOffset: [
+        flatSpringScale,
+        heightMetric,
+        markerScale,
+        normalizedHeightScale,
+        selectedSlug,
+      ],
+      getSize: [markerScale],
+      getText: [signalCompanies],
     },
   });
   const flatLogoIconLayer =
@@ -363,6 +520,9 @@ export function buildDeckMapLayers({
     },
   });
   const towerMarkerData = isExtruded ? visibleCliffCells : [];
+  const towerSignalMarkerData = towerMarkerData.filter((cell) =>
+    companySignalKind(markerCompanyForCliffCell(cell, selectedSlug)),
+  );
   const towerLogoIconData = towerMarkerData.filter((cell) =>
     companyHasLogo(markerCompanyForCliffCell(cell, selectedSlug)),
   );
@@ -375,7 +535,12 @@ export function buildDeckMapLayers({
     data: towerMarkerData,
     filled: true,
     getFillColor: (cell) =>
-      cliffCellHasSelectedCompany(cell, selectedSlug)
+      companySignalHaloColor(
+        markerCompanyForCliffCell(cell, selectedSlug),
+        mapMode,
+        visibleCliffOpacity,
+      ) ??
+      (cliffCellHasSelectedCompany(cell, selectedSlug)
         ? [
             142,
             203,
@@ -396,12 +561,17 @@ export function buildDeckMapLayers({
                   mapMode,
                 ),
             ),
-          ],
+          ]),
     getLineColor: (cell) =>
       withFocusAlpha(
-        mapMode === "light"
-          ? [10, 74, 123, Math.round(190 * visibleCliffOpacity)]
-          : [215, 236, 255, Math.round(210 * visibleCliffOpacity)],
+        companySignalStrokeColor(
+          markerCompanyForCliffCell(cell, selectedSlug),
+          mapMode,
+          visibleCliffOpacity,
+        ) ??
+          (mapMode === "light"
+            ? [10, 74, 123, Math.round(190 * visibleCliffOpacity)]
+            : [215, 236, 255, Math.round(210 * visibleCliffOpacity)]),
         focusAlphaForCliffCell(
           cell,
           selectedSlug,
@@ -410,7 +580,10 @@ export function buildDeckMapLayers({
         ),
       ),
     getLineWidth: (cell) =>
-      cliffCellHasSelectedCompany(cell, selectedSlug) ? 2.5 : 1.5,
+      (cliffCellHasSelectedCompany(cell, selectedSlug) ? 2.5 : 1.5) *
+      companySignalStrokeWidthBoost(
+        markerCompanyForCliffCell(cell, selectedSlug),
+      ),
     getPosition: (cell) => [
       cell.longitude,
       cell.latitude,
@@ -469,9 +642,14 @@ export function buildDeckMapLayers({
       ),
     getLineColor: (cell) =>
       withFocusAlpha(
-        mapMode === "light"
-          ? [8, 28, 48, Math.round(170 * visibleCliffOpacity)]
-          : [244, 249, 255, Math.round(215 * visibleCliffOpacity)],
+        companySignalStrokeColor(
+          markerCompanyForCliffCell(cell, selectedSlug),
+          mapMode,
+          visibleCliffOpacity,
+        ) ??
+          (mapMode === "light"
+            ? [8, 28, 48, Math.round(170 * visibleCliffOpacity)]
+            : [244, 249, 255, Math.round(215 * visibleCliffOpacity)]),
         focusAlphaForCliffCell(
           cell,
           selectedSlug,
@@ -480,7 +658,10 @@ export function buildDeckMapLayers({
         ),
       ),
     getLineWidth: (cell) =>
-      cliffCellHasSelectedCompany(cell, selectedSlug) ? 2.2 : 1.2,
+      (cliffCellHasSelectedCompany(cell, selectedSlug) ? 2.2 : 1.2) *
+      companySignalStrokeWidthBoost(
+        markerCompanyForCliffCell(cell, selectedSlug),
+      ),
     getPosition: (cell) => [
       cell.longitude,
       cell.latitude,
@@ -610,6 +791,110 @@ export function buildDeckMapLayers({
       getText: [selectedSlug],
     },
   });
+  const towerSignalChipLayer = new TextLayer<StartupMapCliffCell>({
+    id: "startup-company-tower-signal-chips",
+    background: true,
+    backgroundBorderRadius: 7,
+    backgroundPadding: [6, 3],
+    billboard: true,
+    characterSet: "auto",
+    data: towerSignalMarkerData,
+    fontFamily:
+      "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif",
+    fontSettings: { sdf: true },
+    fontWeight: 900,
+    getAlignmentBaseline: "center",
+    getBackgroundColor: (cell) =>
+      withFocusAlpha(
+        companySignalBadgeBackgroundColor(
+          markerCompanyForCliffCell(cell, selectedSlug),
+          mapMode,
+          visibleCliffOpacity,
+        ),
+        focusAlphaForCliffCell(
+          cell,
+          selectedSlug,
+          focusedCompanySlugs,
+          mapMode,
+        ),
+      ),
+    getBorderColor: (cell) =>
+      withFocusAlpha(
+        companySignalBadgeBorderColor(
+          markerCompanyForCliffCell(cell, selectedSlug),
+          mapMode,
+          visibleCliffOpacity,
+        ),
+        focusAlphaForCliffCell(
+          cell,
+          selectedSlug,
+          focusedCompanySlugs,
+          mapMode,
+        ),
+      ),
+    getBorderWidth: () => (mapMode === "light" ? 1.25 : 1),
+    getColor: (cell) =>
+      companySignalBadgeTextColor(
+        markerCompanyForCliffCell(cell, selectedSlug),
+      ),
+    getPixelOffset: (cell) => [
+      0,
+      -(
+        (cliffCellHasSelectedCompany(cell, selectedSlug) ? 26 : 21) *
+        markerScale *
+        markerFlipScale
+      ),
+    ],
+    getPosition: (cell) => [
+      cell.longitude,
+      cell.latitude,
+      markerElevationForCliffCell(
+        cell,
+        normalizedHeightScale,
+        normalizedCliffTuning.verticalDamping,
+      ) + 28,
+    ],
+    getSize: (cell) =>
+      clampNumber(
+        (companySignalBadgeText(markerCompanyForCliffCell(cell, selectedSlug))
+          .length > 6
+          ? 7.9
+          : 9.1) *
+          markerScale *
+          markerFlipScale,
+        7.5,
+        12 * markerScale,
+      ),
+    getText: (cell) =>
+      companySignalBadgeText(markerCompanyForCliffCell(cell, selectedSlug)),
+    getTextAnchor: "middle",
+    outlineColor: mapMode === "light" ? [255, 255, 255, 80] : [0, 0, 0, 120],
+    outlineWidth: 0.03,
+    pickable: false,
+    sizeUnits: "pixels",
+    updateTriggers: {
+      getBackgroundColor: [
+        focusedCompanySlugs,
+        mapMode,
+        selectedSlug,
+        visibleCliffOpacity,
+      ],
+      getBorderColor: [
+        focusedCompanySlugs,
+        mapMode,
+        selectedSlug,
+        visibleCliffOpacity,
+      ],
+      getBorderWidth: [mapMode],
+      getPixelOffset: [markerFlipScale, markerScale, selectedSlug],
+      getPosition: [
+        normalizedHeightScale,
+        normalizedCliffTuning.verticalDamping,
+      ],
+      getSize: [markerFlipScale, markerScale, selectedSlug],
+      getText: [selectedSlug],
+    },
+  });
   const perspectiveLogoIconLayer =
     companiesWithLogos.length > 0
       ? buildPerspectiveLogoIconLayer({
@@ -683,16 +968,19 @@ export function buildDeckMapLayers({
   });
 
   return [
+    flatSignalHaloLayer,
     pointLayer,
     ...cliffLayers,
     ...(flatLogoIconLayer ? [flatLogoIconLayer] : []),
     ...(flatLogoOverlayLayer ? [flatLogoOverlayLayer] : []),
     flatLogoLayer,
+    flatSignalChipLayer,
     towerHaloLayer,
     towerCoreLayer,
     ...(towerLogoIconLayer ? [towerLogoIconLayer] : []),
     ...(towerLogoOverlayLayer ? [towerLogoOverlayLayer] : []),
     towerLogoLayer,
+    towerSignalChipLayer,
     ...(perspectiveLogoIconLayer ? [perspectiveLogoIconLayer] : []),
     ...(perspectiveLogoOverlayLayer ? [perspectiveLogoOverlayLayer] : []),
     perspectiveFallbackLogoLayer,
